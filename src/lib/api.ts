@@ -171,6 +171,7 @@ async function request<T>(url: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   getMe: () => request<{ user: User | null }>('/api/auth/me'),
+  getAuthProviders: () => request<{ linkedin: boolean; google: boolean }>('/api/auth/providers'),
   register: (body: {
     name: string;
     email: string;

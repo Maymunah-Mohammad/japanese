@@ -20,6 +20,7 @@ import { EventsPage } from './pages/EventsPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AuthPage } from './pages/AuthPage';
 import { HankoBadge } from './components/HankoBadge';
+import { Footer } from './components/Footer';
 import { GenderProvider } from './lib/gender';
 
 type SectionId = 'dashboard' | 'lessons' | 'events' | 'leaderboard' | 'auth';
@@ -31,6 +32,7 @@ export const App: React.FC = () => {
   const [recentLogs, setRecentLogs] = useState<PracticeLogItem[]>([]);
   const [seals, setSeals] = useState<UserSeal[]>([]);
   const [selectedLessonChar, setSelectedLessonChar] = useState<string | null>(null);
+  const [oauthError, setOauthError] = useState<string | null>(null);
 
   const loadAccountData = useCallback(async () => {
     try {
@@ -52,6 +54,18 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authErr = params.get('authError');
+    const loginProvider = params.get('login');
+    if (authErr) {
+      setOauthError(authErr);
+      setSection('auth');
+      window.history.replaceState({}, '', '/');
+    } else if (loginProvider) {
+      setOauthError(null);
+      setSection('dashboard');
+      window.history.replaceState({}, '', '/');
+    }
     loadAccountData();
   }, [loadAccountData]);
 
@@ -100,9 +114,11 @@ export const App: React.FC = () => {
             onClick={() => setSection('dashboard')}
             className="flex items-center gap-2.5 group"
           >
-            <div className="w-10 h-10 rounded-xl bg-navy flex items-center justify-center shadow-xs group-hover:bg-vermilion transition">
-              <span className="font-jp-serif text-xl font-bold text-washi">墨</span>
-            </div>
+            <img
+              src="/logo.png"
+              alt="شعار سُومي"
+              className="w-11 h-11 object-contain transition group-hover:scale-105"
+            />
             <div className="text-right">
               <div className="font-bold text-navy text-base leading-none">سُومي</div>
               <div className="text-[11px] text-ink-muted mt-0.5">تعلم الكتابة اليابانية</div>
@@ -180,7 +196,7 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-10">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
         {section === 'dashboard' && (
           <DashboardPage
             user={user}
@@ -227,7 +243,9 @@ export const App: React.FC = () => {
 
         {section === 'auth' && (
           <AuthPage
+            initialError={oauthError}
             onSuccess={async (loggedUser) => {
+              setOauthError(null);
               setUser(loggedUser);
               await loadAccountData();
               setSection('dashboard');
@@ -235,6 +253,8 @@ export const App: React.FC = () => {
           />
         )}
       </main>
+
+      <Footer />
 
       {/* Bottom Tab Bar for Mobile / iPad Portrait */}
       <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-washi-border px-2 py-1.5">

@@ -10,9 +10,9 @@
   "dir": "rtl",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/logo.png",
+      "sizes": "640x640",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ]

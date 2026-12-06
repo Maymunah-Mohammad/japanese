@@ -112,9 +112,19 @@ db.exec(`
   );
 `);
 
-// Safe migration for existing databases created before gender support
+// Safe migration for existing databases created before gender / OAuth support
 try {
   db.exec(`ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'female'`);
+} catch {
+  // Column already exists
+}
+try {
+  db.exec(`ALTER TABLE users ADD COLUMN linkedin_id TEXT`);
+} catch {
+  // Column already exists
+}
+try {
+  db.exec(`ALTER TABLE users ADD COLUMN google_id TEXT`);
 } catch {
   // Column already exists
 }

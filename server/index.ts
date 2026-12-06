@@ -1,6 +1,7 @@
 import http from 'node:http';
 import path from 'node:path';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -17,9 +18,27 @@ import {
 import { seedDatabase } from './seed.js';
 import { liveEngine, type LiveMode, type LiveScope } from './liveEngine.js';
 
+// Load local .env file if present (without overriding existing process.env vars)
+const envPath = path.resolve(process.cwd(), '.env');
+if (fs.existsSync(envPath)) {
+  const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('#')) continue;
+    const eqIdx = line.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = line.slice(0, eqIdx).trim();
+    const val = line.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, '');
+    if (key && process.env[key] === undefined) {
+      process.env[key] = val;
+    }
+  }
+}
+
 seedDatabase();
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT ?? 3456);
 
 app.use(cors({ origin: true, credentials: true }));
@@ -141,6 +160,256 @@ app.post('/api/auth/logout', (req, res) => {
   }
   res.clearCookie('sumi_session');
   res.json({ ok: true });
+});
+
+// ---------------- OAUTH (LINKEDIN & GOOGLE) ----------------
+function getRequestBaseUrl(req: express.Request): string {
+  const explicit = process.env.APP_BASE_URL?.trim().replace(/\/+$/, '');
+  if (explicit) return explicit;
+  const protoHeader = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0].trim();
+  const proto = protoHeader || req.protocol || 'http';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || `localhost:${PORT}`;
+  return `${proto}://${host}`;
+}
+
+function upsertOAuthUser(opts: {
+  provider: 'linkedin' | 'google';
+  providerId: string;
+  email: string;
+  name: string;
+}): number {
+  const idCol = opts.provider === 'linkedin' ? 'linkedin_id' : 'google_id';
+  const cleanEmail = opts.email.trim().toLowerCase();
+  const cleanName = opts.name.trim().slice(0, 40) || 'متعلم سُومي';
+
+  const byProvider = db
+    .prepare(`SELECT id FROM users WHERE ${idCol} = ?`)
+    .get(opts.providerId) as { id: number } | undefined;
+  if (byProvider) return Number(byProvider.id);
+
+  const byEmail = db
+    .prepare('SELECT id FROM users WHERE email = ?')
+    .get(cleanEmail) as { id: number } | undefined;
+  if (byEmail) {
+    db.prepare(`UPDATE users SET ${idCol} = ? WHERE id = ?`).run(opts.providerId, byEmail.id);
+    return Number(byEmail.id);
+  }
+
+  const randomPass = hashPassword(crypto.randomBytes(24).toString('hex'));
+  const result = db
+    .prepare(
+      `INSERT INTO users (name, email, password_hash, hanko_text, hanko_color, ${idCol})
+       VALUES (?, ?, ?, '桜', '#C83E37', ?)`
+    )
+    .run(cleanName, cleanEmail, randomPass, opts.providerId);
+
+  const userId = Number(result.lastInsertRowid);
+  awardSeal(userId, 'welcome_ink', 'ختم البداية', '初', '#C83E37');
+  return userId;
+}
+
+app.get('/api/auth/providers', (_req, res) => {
+  res.json({
+    linkedin: Boolean(process.env.LINKEDIN_CLIENT_ID && process.env.LINKEDIN_CLIENT_SECRET),
+    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+  });
+});
+
+app.get('/api/auth/linkedin', (req, res) => {
+  const clientId = process.env.LINKEDIN_CLIENT_ID;
+  const clientSecret = process.env.LINKEDIN_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    res.redirect('/?authError=' + encodeURIComponent('تسجيل الدخول عبر LinkedIn غير مفعّل بعد.'));
+    return;
+  }
+
+  const state = crypto.randomBytes(20).toString('hex');
+  const redirectUri = `${getRequestBaseUrl(req)}/api/auth/linkedin/callback`;
+
+  res.cookie('sumi_oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 10 * 60 * 1000,
+  });
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    state,
+    scope: 'openid profile email',
+  });
+
+  res.redirect(`https://www.linkedin.com/oauth/v2/authorization?${params.toString()}`);
+});
+
+app.get('/api/auth/linkedin/callback', async (req, res) => {
+  const { code, state, error, error_description } = req.query;
+  const savedState = req.cookies?.sumi_oauth_state;
+  res.clearCookie('sumi_oauth_state');
+
+  if (error) {
+    const msg = String(error_description || 'تم إلغاء تسجيل الدخول عبر LinkedIn.');
+    res.redirect('/?authError=' + encodeURIComponent(msg));
+    return;
+  }
+
+  if (!code || !state || !savedState || String(state) !== String(savedState)) {
+    res.redirect(
+      '/?authError=' + encodeURIComponent('انتهت جلسة التحقق من LinkedIn. يرجى المحاولة مرة أخرى.')
+    );
+    return;
+  }
+
+  const clientId = process.env.LINKEDIN_CLIENT_ID ?? '';
+  const clientSecret = process.env.LINKEDIN_CLIENT_SECRET ?? '';
+  const redirectUri = `${getRequestBaseUrl(req)}/api/auth/linkedin/callback`;
+
+  try {
+    const tokenRes = await fetch('https://www.linkedin.com/oauth/v2/accessToken', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: String(code),
+        redirect_uri: redirectUri,
+        client_id: clientId,
+        client_secret: clientSecret,
+      }),
+    });
+
+    const tokenData = (await tokenRes.json()) as { access_token?: string; error_description?: string };
+    if (!tokenRes.ok || !tokenData.access_token) {
+      throw new Error(tokenData.error_description || 'تعذر الحصول على رمز الدخول من LinkedIn.');
+    }
+
+    const userRes = await fetch('https://api.linkedin.com/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = (await userRes.json()) as {
+      sub?: string;
+      name?: string;
+      given_name?: string;
+      family_name?: string;
+      email?: string;
+    };
+
+    if (!userRes.ok || !profile.sub) {
+      throw new Error('تعذر قراءة بيانات الحساب من LinkedIn.');
+    }
+
+    const fullName =
+      profile.name ||
+      [profile.given_name, profile.family_name].filter(Boolean).join(' ') ||
+      'عضو LinkedIn';
+    const email = profile.email || `linkedin_${profile.sub}@sumi.local`;
+
+    const userId = upsertOAuthUser({
+      provider: 'linkedin',
+      providerId: profile.sub,
+      email,
+      name: fullName,
+    });
+
+    const sessionToken = createSessionToken(userId);
+    res.cookie('sumi_session', sessionToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+    res.redirect('/?login=linkedin');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'تعذر إكمال تسجيل الدخول عبر LinkedIn.';
+    res.redirect('/?authError=' + encodeURIComponent(msg));
+  }
+});
+
+app.get('/api/auth/google', (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    res.redirect('/?authError=' + encodeURIComponent('تسجيل الدخول عبر Google غير مفعّل بعد.'));
+    return;
+  }
+
+  const state = crypto.randomBytes(20).toString('hex');
+  const redirectUri = `${getRequestBaseUrl(req)}/api/auth/google/callback`;
+
+  res.cookie('sumi_oauth_state', state, {
+    httpOnly: true,
+    sameSite: 'lax',
+    maxAge: 10 * 60 * 1000,
+  });
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: clientId,
+    redirect_uri: redirectUri,
+    state,
+    scope: 'openid email profile',
+    prompt: 'select_account',
+  });
+
+  res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+app.get('/api/auth/google/callback', async (req, res) => {
+  const { code, state, error } = req.query;
+  const savedState = req.cookies?.sumi_oauth_state;
+  res.clearCookie('sumi_oauth_state');
+
+  if (error || !code || !state || !savedState || String(state) !== String(savedState)) {
+    res.redirect('/?authError=' + encodeURIComponent('تعذر التحقق من حساب Google.'));
+    return;
+  }
+
+  const clientId = process.env.GOOGLE_CLIENT_ID ?? '';
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET ?? '';
+  const redirectUri = `${getRequestBaseUrl(req)}/api/auth/google/callback`;
+
+  try {
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        code: String(code),
+        redirect_uri: redirectUri,
+        client_id: clientId,
+        client_secret: clientSecret,
+      }),
+    });
+    const tokenData = (await tokenRes.json()) as { access_token?: string };
+    if (!tokenRes.ok || !tokenData.access_token) {
+      throw new Error('تعذر الحصول على رمز الدخول من Google.');
+    }
+
+    const userRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = (await userRes.json()) as { sub?: string; name?: string; email?: string };
+    if (!userRes.ok || !profile.sub || !profile.email) {
+      throw new Error('تعذر قراءة بيانات الحساب من Google.');
+    }
+
+    const userId = upsertOAuthUser({
+      provider: 'google',
+      providerId: profile.sub,
+      email: profile.email,
+      name: profile.name || profile.email.split('@')[0],
+    });
+
+    const sessionToken = createSessionToken(userId);
+    res.cookie('sumi_session', sessionToken, {
+      httpOnly: true,
+      sameSite: 'lax',
+      maxAge: 30 * 24 * 60 * 60 * 1000,
+    });
+    res.redirect('/?login=google');
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'تعذر إكمال تسجيل الدخول عبر Google.';
+    res.redirect('/?authError=' + encodeURIComponent(msg));
+  }
 });
 
 app.patch('/api/profile', (req: AuthedRequest, res) => {
