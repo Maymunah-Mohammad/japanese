@@ -155,16 +155,7 @@ export const Footer: React.FC = () => {
                 </ul>
                 <h4 className="font-bold text-navy pt-1">٣. التحكم في حسابك</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
-                  يمكنك تعديل بيانات ملفك الشخصي في أي وقت من لوحة التحكم، أو التواصل معنا عبر{' '}
-                  <a
-                    href={PORTFOLIO_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-vermilion font-bold underline"
-                  >
-                    ملف الأعمال
-                  </a>{' '}
-                  لأي استفسار يتعلق بالخصوصية أو حذف البيانات.
+                  يمكنك تعديل بيانات ملفك الشخصي في أي وقت من لوحة التحكم، أو التواصل معنا لأي استفسار يتعلق بالخصوصية أو حذف البيانات.
                 </p>
               </div>
             ) : (
