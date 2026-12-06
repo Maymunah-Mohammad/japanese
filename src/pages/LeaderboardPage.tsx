@@ -1,0 +1,204 @@
+import React, { useEffect, useState } from 'react';
+import { Trophy, Sparkles, CheckCircle2, Feather } from 'lucide-react';
+import { api, type LeaderboardEntry } from '../lib/api';
+import { HankoBadge } from '../components/HankoBadge';
+import { useGender } from '../lib/gender';
+
+export const LeaderboardPage: React.FC = () => {
+  const { g } = useGender();
+  const [period, setPeriod] = useState<'weekly' | 'all'>('weekly');
+  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(true);
+    api
+      .getLeaderboard(period)
+      .then((res) => setEntries(res.entries))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [period]);
+
+  const topThree = entries.slice(0, 3);
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="bg-navy text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
+          番付
+        </div>
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-washi/85 bg-white/10 px-3 py-1 rounded-full">
+              <Trophy className="w-3.5 h-3.5 text-vermilion" />
+              <span>تصنيف هادئ مبني على الإتقان والدقة</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold">لوحة الصدارة</h1>
+            <p className="text-sm text-washi/80">
+              النقاط تعكس جمال الخط ودقة المسارات والمشاركة في الجلسات التفاعلية.
+            </p>
+          </div>
+
+          <div className="flex bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 self-start sm:self-center">
+            <button
+              type="button"
+              onClick={() => setPeriod('weekly')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                period === 'weekly' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
+              }`}
+            >
+              هذا الأسبوع
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeriod('all')}
+              className={`px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                period === 'all' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
+              }`}
+            >
+              الترتيب العام
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="text-center py-16 text-sm text-ink-muted">جاري تحميل لوحة الصدارة...</div>
+      ) : (
+        <>
+          {/* Top 3 Editorial Podium */}
+          {topThree.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              {topThree.map((entry, idx) => {
+                const points = period === 'weekly' ? entry.weeklyPoints : entry.totalPoints;
+                const isFirst = idx === 0;
+                return (
+                  <div
+                    key={entry.id}
+                    className={`rounded-3xl p-6 border transition flex flex-col items-center text-center gap-3 ${
+                      isFirst
+                        ? 'bg-navy text-white border-navy md:order-2 md:-translate-y-2 shadow-md'
+                        : idx === 1
+                          ? 'bg-white border-washi-border text-navy md:order-1 shadow-xs'
+                          : 'bg-washi-deep/55 border-washi-border text-ink md:order-3'
+                    }`}
+                  >
+                    <div
+                      className={`px-3 py-0.5 rounded-full text-xs font-bold ${
+                        isFirst
+                          ? 'bg-vermilion text-white'
+                          : 'bg-washi text-navy border border-washi-border'
+                      }`}
+                    >
+                      المركز #{entry.rank}
+                    </div>
+                    <HankoBadge
+                      text={entry.hankoText}
+                      color={isFirst ? '#F5EFE6' : entry.hankoColor}
+                      size="lg"
+                    />
+                    <div>
+                      <h3 className="font-bold text-lg">{entry.name}</h3>
+                      <div
+                        className={`text-xs mt-0.5 ${
+                          isFirst ? 'text-washi/75' : 'text-ink-muted'
+                        }`}
+                      >
+                        {entry.rankTitle} · <span className="font-jp-serif">{entry.rankJp}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1.5 text-2xl font-bold text-vermilion">
+                      <Sparkles className="w-5 h-5" />
+                      <span>{points.toLocaleString('ar-EG')}</span>
+                    </div>
+                    <div
+                      className={`w-full pt-3 border-t flex items-center justify-around text-xs ${
+                        isFirst ? 'border-white/15 text-washi/85' : 'border-washi-border text-ink-muted'
+                      }`}
+                    >
+                      <span>{entry.masteredCount} حرف متقن</span>
+                      <span>دقة {entry.avgAccuracy || 0}%</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Full Rankings Table */}
+          <div className="bg-white border border-washi-border rounded-3xl overflow-hidden shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-right border-collapse">
+                <thead>
+                  <tr className="bg-washi/80 border-b border-washi-border text-xs text-navy font-bold">
+                    <th className="py-3.5 px-4 w-16">الترتيب</th>
+                    <th className="py-3.5 px-4">المتعلم</th>
+                    <th className="py-3.5 px-4">الدرجة</th>
+                    <th className="py-3.5 px-4 text-center">الحروف المتقنة</th>
+                    <th className="py-3.5 px-4 text-center">متوسط الدقة</th>
+                    <th className="py-3.5 px-4 text-left">نقاط الإتقان</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-washi-border/70 text-sm">
+                  {entries.map((entry) => {
+                    const points = period === 'weekly' ? entry.weeklyPoints : entry.totalPoints;
+                    return (
+                      <tr
+                        key={entry.id}
+                        className={`transition ${
+                          entry.isCurrentUser
+                            ? 'bg-vermilion-soft/55 font-semibold'
+                            : 'hover:bg-washi/40'
+                        }`}
+                      >
+                        <td className="py-3.5 px-4 font-bold text-navy">#{entry.rank}</td>
+                        <td className="py-3.5 px-4">
+                          <div className="flex items-center gap-3">
+                            <HankoBadge text={entry.hankoText} color={entry.hankoColor} size="sm" />
+                            <div>
+                              <div className="font-bold text-ink flex items-center gap-1.5">
+                                <span>{entry.name}</span>
+                                {entry.isCurrentUser && (
+                                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-vermilion text-white">
+                                    {g('أنتِ', 'أنت')}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="text-[11px] text-ink-muted line-clamp-1">
+                                {entry.bio}
+                              </div>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3.5 px-4 text-xs text-navy whitespace-nowrap">
+                          {entry.rankTitle}{' '}
+                          <span className="font-jp-serif text-vermilion">({entry.rankJp})</span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-navy">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-vermilion" />
+                            {entry.masteredCount}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-center">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-ink">
+                            <Feather className="w-3.5 h-3.5 text-navy" />
+                            {entry.avgAccuracy || 0}%
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-left font-bold text-navy">
+                          {points.toLocaleString('ar-EG')}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+};

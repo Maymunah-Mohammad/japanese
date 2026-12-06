@@ -1,0 +1,799 @@
+import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { getStroke } from 'perfect-freehand';
+import {
+  RotateCcw,
+  Play,
+  PenTool,
+  Feather,
+  Pencil,
+  CheckCircle2,
+  AlertCircle,
+  Grid,
+  Hand,
+  Undo2,
+  Sparkles,
+} from 'lucide-react';
+import {
+  pointsToSmoothSvgPath,
+  type KanaChar,
+  type StrokePoint,
+} from '../data/kanaData';
+import {
+  evaluateFullCharacter,
+  evaluateSingleStroke,
+  speakJapanese,
+} from '../lib/strokeEvaluator';
+import { useGender } from '../lib/gender';
+
+export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
+export type BrushKind = 'brush' | 'pen' | 'pencil';
+
+interface RawPoint {
+  x: number;
+  y: number;
+  pressure: number;
+}
+
+interface StoredStroke {
+  raw: RawPoint[];
+  norm: StrokePoint[];
+  color: string;
+  brush: BrushKind;
+}
+
+interface WritingCanvasProps {
+  kana: KanaChar;
+  mode: WritingMode;
+  compact?: boolean;
+  resetSignal?: number;
+  guideOpacity?: number;
+  onComplete?: (result: {
+    accuracy: number;
+    strokesCount: number;
+    dataUrl: string;
+    feedbackAr: string;
+    directionMistakes?: number;
+    retryMistakes?: number;
+    strokeScores?: number[];
+  }) => void;
+  submitLabel?: string;
+}
+
+const BRUSH_PRESETS: Record<
+  BrushKind,
+  { label: string; size: number; thinning: number; smoothing: number; streamline: number; opacity: number }
+> = {
+  brush: { label: 'فرشاة سُومي', size: 17, thinning: 0.72, smoothing: 0.55, streamline: 0.52, opacity: 0.96 },
+  pen: { label: 'قلم حبر', size: 10, thinning: 0.22, smoothing: 0.5, streamline: 0.5, opacity: 1 },
+  pencil: { label: 'قلم رصاص', size: 8, thinning: 0.35, smoothing: 0.45, streamline: 0.45, opacity: 0.78 },
+};
+
+const INK_COLORS = [
+  { id: 'sumi', label: 'أسود الحبر', hex: '#141414' },
+  { id: 'navy', label: 'كحلي ياباني', hex: '#162447' },
+  { id: 'vermilion', label: 'أحمر الختم', hex: '#C83E37' },
+];
+
+function getSvgPathFromStroke(stroke: number[][]): string {
+  if (!stroke.length) return '';
+  const d = stroke.reduce(
+    (acc, [x0, y0], i, arr) => {
+      const [x1, y1] = arr[(i + 1) % arr.length];
+      acc.push(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2);
+      return acc;
+    },
+    ['M', ...stroke[0], 'Q']
+  );
+  d.push('Z');
+  return d.join(' ');
+}
+
+export const WritingCanvas: React.FC<WritingCanvasProps> = ({
+  kana,
+  mode,
+  compact = false,
+  resetSignal = 0,
+  guideOpacity,
+  onComplete,
+  submitLabel,
+}) => {
+  const { gender, g } = useGender();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const [brush, setBrush] = useState<BrushKind>('brush');
+  const [inkColor, setInkColor] = useState<string>('#141414');
+  const [showGrid, setShowGrid] = useState(true);
+  const [showGlyphGuide, setShowGlyphGuide] = useState(mode !== 'free');
+  const [applePencilOnly, setApplePencilOnly] = useState(false);
+
+  const [strokes, setStrokes] = useState<StoredStroke[]>([]);
+  const [activePoints, setActivePoints] = useState<RawPoint[] | null>(null);
+  const [strokeScores, setStrokeScores] = useState<number[]>([]);
+  const [directionMistakes, setDirectionMistakes] = useState(0);
+  const [retryMistakes, setRetryMistakes] = useState(0);
+  const [feedback, setFeedback] = useState<{
+    type: 'neutral' | 'success' | 'warn';
+    text: string;
+    accuracy?: number;
+  } | null>(null);
+  const [memoryRevealed, setMemoryRevealed] = useState(false);
+  const [animatingStrokeIdx, setAnimatingStrokeIdx] = useState<number | null>(null);
+  const [lastPointerType, setLastPointerType] = useState<string | null>(null);
+
+  const currentExpectedIdx = strokes.length;
+  const isTraceComplete = mode === 'trace' && strokes.length >= kana.strokes.length;
+
+  // Reset when character, mode, or resetSignal changes
+  useEffect(() => {
+    setStrokes([]);
+    setActivePoints(null);
+    setStrokeScores([]);
+    setDirectionMistakes(0);
+    setRetryMistakes(0);
+    setFeedback(null);
+    setMemoryRevealed(false);
+    setAnimatingStrokeIdx(null);
+    if (mode === 'free') setShowGlyphGuide(false);
+    else if (mode === 'trace') setShowGlyphGuide(true);
+  }, [kana.char, mode, resetSignal]);
+
+  // Animate stroke demonstration sequentially
+  const playStrokeAnimation = useCallback(() => {
+    setAnimatingStrokeIdx(0);
+  }, []);
+
+  useEffect(() => {
+    if (animatingStrokeIdx === null) return;
+    if (animatingStrokeIdx >= kana.strokes.length) {
+      const doneTimer = setTimeout(() => setAnimatingStrokeIdx(null), 500);
+      return () => clearTimeout(doneTimer);
+    }
+    const nextTimer = setTimeout(() => {
+      setAnimatingStrokeIdx((prev) => (prev === null ? null : prev + 1));
+    }, 950);
+    return () => clearTimeout(nextTimer);
+  }, [animatingStrokeIdx, kana.strokes.length]);
+
+  // Render strokes onto high-DPI HTML5 canvas
+  const redrawCanvas = useCallback(() => {
+    const canvas = canvasRef.current;
+    const container = containerRef.current;
+    if (!canvas || !container) return;
+
+    const rect = container.getBoundingClientRect();
+    const dpr = Math.max(window.devicePixelRatio || 1, 2);
+    const width = Math.max(200, Math.round(rect.width));
+    const height = Math.max(200, Math.round(rect.height));
+
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+    }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    const drawSingle = (pts: RawPoint[], color: string, kind: BrushKind) => {
+      if (pts.length === 0) return;
+      const preset = BRUSH_PRESETS[kind];
+      const scaleFactor = width / 380;
+      const outline = getStroke(
+        pts.map((p) => [p.x, p.y, p.pressure]),
+        {
+          size: preset.size * scaleFactor,
+          thinning: preset.thinning,
+          smoothing: preset.smoothing,
+          streamline: preset.streamline,
+          simulatePressure: pts.every((p) => p.pressure === 0.5),
+          start: { taper: kind === 'brush' ? 12 : 4, cap: true },
+          end: { taper: kind === 'brush' ? 24 : 6, cap: true },
+        }
+      );
+      const pathData = getSvgPathFromStroke(outline);
+      if (!pathData) return;
+      ctx.globalAlpha = preset.opacity;
+      ctx.fillStyle = color;
+      ctx.fill(new Path2D(pathData));
+    };
+
+    for (const s of strokes) {
+      drawSingle(s.raw, s.color, s.brush);
+    }
+    if (activePoints && activePoints.length > 0) {
+      drawSingle(activePoints, inkColor, brush);
+    }
+
+    ctx.restore();
+  }, [strokes, activePoints, inkColor, brush]);
+
+  useEffect(() => {
+    redrawCanvas();
+  }, [redrawCanvas]);
+
+  useEffect(() => {
+    const onResize = () => redrawCanvas();
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [redrawCanvas]);
+
+  const exportSnapshot = useCallback((): string => {
+    const src = canvasRef.current;
+    if (!src) return '';
+    const out = document.createElement('canvas');
+    out.width = 240;
+    out.height = 240;
+    const ctx = out.getContext('2d');
+    if (!ctx) return '';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, 240, 240);
+    ctx.strokeStyle = '#EAE0D0';
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(120, 0);
+    ctx.lineTo(120, 240);
+    ctx.moveTo(0, 120);
+    ctx.lineTo(240, 120);
+    ctx.stroke();
+    ctx.drawImage(src, 0, 0, 240, 240);
+    return out.toDataURL('image/png');
+  }, []);
+
+  const toCanvasCoords = (e: React.PointerEvent<HTMLCanvasElement>): RawPoint => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    // Apple Pencil provides genuine pressure (0..1); mouse defaults to 0.5
+    const pressure = e.pointerType === 'pen' ? Math.max(0.1, e.pressure || 0.5) : 0.5;
+    return { x, y, pressure };
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (applePencilOnly && e.pointerType !== 'pen') return;
+    if (mode === 'trace' && isTraceComplete) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setLastPointerType(e.pointerType);
+    setAnimatingStrokeIdx(null);
+    const pt = toCanvasCoords(e);
+    setActivePoints([pt]);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!activePoints) return;
+    if (applePencilOnly && e.pointerType !== 'pen') return;
+    e.preventDefault();
+
+    // Use coalesced events when available for ultra-smooth 120Hz Apple Pencil ProMotion tracking!
+    const nativeEv = e.nativeEvent as PointerEvent;
+    const coalesced =
+      typeof nativeEv.getCoalescedEvents === 'function' ? nativeEv.getCoalescedEvents() : null;
+    const rect = e.currentTarget.getBoundingClientRect();
+
+    if (coalesced && coalesced.length > 0) {
+      const additions: RawPoint[] = coalesced.map((ce) => ({
+        x: ce.clientX - rect.left,
+        y: ce.clientY - rect.top,
+        pressure: ce.pointerType === 'pen' ? Math.max(0.1, ce.pressure || 0.5) : 0.5,
+      }));
+      setActivePoints((prev) => (prev ? [...prev, ...additions] : additions));
+    } else {
+      const pt = toCanvasCoords(e);
+      setActivePoints((prev) => (prev ? [...prev, pt] : [pt]));
+    }
+  };
+
+  const finishStroke = () => {
+    if (!activePoints || activePoints.length === 0) return;
+    const rect = canvasRef.current?.getBoundingClientRect();
+    const w = rect?.width || 360;
+    const h = rect?.height || 360;
+
+    const normPoints: StrokePoint[] = activePoints.map((p) => [
+      (p.x / w) * 100,
+      (p.y / h) * 100,
+    ]);
+
+    if (mode === 'trace') {
+      const expected = kana.strokes[currentExpectedIdx];
+      if (!expected) {
+        setActivePoints(null);
+        return;
+      }
+      const check = evaluateSingleStroke(normPoints, expected, false, 90, gender);
+      if (check.passed) {
+        const nextStrokes: StoredStroke[] = [
+          ...strokes,
+          { raw: activePoints, norm: normPoints, color: inkColor, brush },
+        ];
+        const nextScores = [...strokeScores, check.score];
+        setStrokes(nextStrokes);
+        setStrokeScores(nextScores);
+        setActivePoints(null);
+
+        if (nextStrokes.length >= kana.strokes.length) {
+          const avg = Math.round(nextScores.reduce((a, b) => a + b, 0) / nextScores.length);
+          const msg = g(
+            `أحسنتِ! أتممتِ حرف ${kana.char} بدقة ${avg}%`,
+            `أحسنت! أتممت حرف ${kana.char} بدقة ${avg}%`
+          );
+          setFeedback({ type: 'success', text: msg, accuracy: avg });
+          speakJapanese(kana.char);
+          // Let canvas paint final stroke before snapshot
+          requestAnimationFrame(() => {
+            onComplete?.({
+              accuracy: avg,
+              strokesCount: nextStrokes.length,
+              dataUrl: exportSnapshot(),
+              feedbackAr: msg,
+              directionMistakes,
+              retryMistakes,
+              strokeScores: nextScores,
+            });
+          });
+        } else {
+          setFeedback({ type: 'success', text: check.feedbackAr });
+        }
+      } else {
+        setActivePoints(null);
+        setRetryMistakes((c) => c + 1);
+        if (check.directionError) {
+          setDirectionMistakes((c) => c + 1);
+        }
+        setFeedback({ type: 'warn', text: check.feedbackAr });
+      }
+      return;
+    }
+
+    // Memory / Free / Live modes: accept any stroke freely until user clicks verify/submit
+    setStrokes((prev) => [...prev, { raw: activePoints, norm: normPoints, color: inkColor, brush }]);
+    setActivePoints(null);
+    setFeedback(null);
+  };
+
+  const handleClear = () => {
+    setStrokes([]);
+    setActivePoints(null);
+    setStrokeScores([]);
+    setDirectionMistakes(0);
+    setRetryMistakes(0);
+    setFeedback(null);
+    setMemoryRevealed(false);
+  };
+
+  const handleUndo = () => {
+    if (strokes.length === 0) return;
+    setStrokes((prev) => prev.slice(0, -1));
+    setStrokeScores((prev) => prev.slice(0, -1));
+    setFeedback(null);
+  };
+
+  const handleEvaluateMemoryOrLive = () => {
+    if (strokes.length === 0) {
+      setFeedback({
+        type: 'warn',
+        text: g('اكتبي الحرف أولاً ثم اضغطي للتحقق.', 'اكتب الحرف أولاً ثم اضغط للتحقق.'),
+      });
+      return;
+    }
+    const evaluation = evaluateFullCharacter(
+      strokes.map((s) => s.norm),
+      kana.strokes,
+      gender
+    );
+    setMemoryRevealed(true);
+    setFeedback({
+      type: evaluation.accuracy >= 65 ? 'success' : 'warn',
+      text: `${evaluation.feedbackAr} (الدقة ${evaluation.accuracy}%)`,
+      accuracy: evaluation.accuracy,
+    });
+    if (mode !== 'live') {
+      speakJapanese(kana.char);
+    }
+    onComplete?.({
+      accuracy: evaluation.accuracy,
+      strokesCount: strokes.length,
+      dataUrl: exportSnapshot(),
+      feedbackAr: evaluation.feedbackAr,
+    });
+  };
+
+  // Compute directional arrow for active expected stroke in Trace mode
+  const activeGuideStroke =
+    mode === 'trace' && !isTraceComplete ? kana.strokes[currentExpectedIdx] : null;
+  let arrowAngleDeg = 0;
+  if (activeGuideStroke && activeGuideStroke.length >= 2) {
+    const [x0, y0] = activeGuideStroke[0];
+    const [x1, y1] = activeGuideStroke[1];
+    arrowAngleDeg = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+  }
+
+  return (
+    <div className="flex flex-col items-center w-full gap-3">
+      {/* Top Writing Toolbar */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
+        {/* Brush types */}
+        <div className="flex items-center gap-1">
+          {(
+            [
+              { id: 'brush', icon: Feather, label: 'فرشاة' },
+              { id: 'pen', icon: PenTool, label: 'حبر' },
+              { id: 'pencil', icon: Pencil, label: 'رصاص' },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = brush === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setBrush(item.id)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
+                  active
+                    ? 'bg-navy text-white shadow-xs'
+                    : 'text-ink-muted hover:bg-washi hover:text-ink'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Ink Colors */}
+        <div className="flex items-center gap-2">
+          {INK_COLORS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setInkColor(c.hex)}
+              title={c.label}
+              className={`w-6 h-6 rounded-full border-2 transition ${
+                inkColor === c.hex ? 'scale-110 ring-2 ring-offset-2 ring-navy/40' : 'opacity-75 hover:opacity-100'
+              }`}
+              style={{ backgroundColor: c.hex, borderColor: '#FFFFFF' }}
+            />
+          ))}
+        </div>
+
+        {/* iPad & Grid Helpers */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setApplePencilOnly((v) => !v)}
+            title="منع لمس راحة اليد — يستجيب لقلم الآيباد فقط"
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              applePencilOnly
+                ? 'bg-vermilion text-white border-vermilion'
+                : 'bg-washi/60 text-ink-muted border-washi-border hover:text-ink'
+            }`}
+          >
+            <Hand className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{applePencilOnly ? 'قلم الآيباد فقط' : 'قلم + لمس'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowGrid((v) => !v)}
+            title="إظهار/إخفاء شبكة التوازن اليابانية"
+            className={`p-1.5 rounded-xl border transition ${
+              showGrid
+                ? 'bg-navy/10 text-navy border-navy/20'
+                : 'text-ink-muted border-washi-border hover:text-ink'
+            }`}
+          >
+            <Grid className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      {/* Main Japanese Paper Writing Square */}
+      <div
+        ref={containerRef}
+        className={`relative w-full ${
+          compact ? 'max-w-[340px]' : 'max-w-[440px]'
+        } aspect-square bg-white rounded-3xl border-2 border-navy/15 shadow-sm overflow-hidden canvas-touch-lock`}
+      >
+        {/* Japanese Crosshair Calligraphy Grid (十字リーダー) */}
+        {showGrid && (
+          <svg
+            className="absolute inset-0 w-full h-full pointer-events-none"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            <rect
+              x="4"
+              y="4"
+              width="92"
+              height="92"
+              rx="4"
+              fill="none"
+              stroke="#E2D6C5"
+              strokeWidth="0.6"
+            />
+            <line
+              x1="50"
+              y1="4"
+              x2="50"
+              y2="96"
+              stroke="#C83E37"
+              strokeOpacity="0.22"
+              strokeWidth="0.5"
+              strokeDasharray="2.2 2.2"
+            />
+            <line
+              x1="4"
+              y1="50"
+              x2="96"
+              y2="50"
+              stroke="#C83E37"
+              strokeOpacity="0.22"
+              strokeWidth="0.5"
+              strokeDasharray="2.2 2.2"
+            />
+          </svg>
+        )}
+
+        {/* Textbook Reference Character Watermark (Trace mode, Free mode optional, or Memory revealed) */}
+        {((mode === 'trace' && showGlyphGuide) ||
+          (mode === 'free' && showGlyphGuide) ||
+          (mode === 'memory' && memoryRevealed)) && (
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+            <span
+              className="font-jp-hand leading-none"
+              style={{
+                fontSize: compact ? '210px' : '270px',
+                color:
+                  mode === 'memory'
+                    ? 'rgba(200, 62, 55, 0.2)'
+                    : `rgba(22, 36, 71, ${guideOpacity ?? 0.08})`,
+              }}
+            >
+              {kana.char}
+            </span>
+          </div>
+        )}
+
+        {/* Guided Stroke Order SVG Overlay (Trace mode & Stroke Animation) */}
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 100 100"
+        >
+          {/* Faint preview of remaining strokes in trace mode */}
+          {mode === 'trace' &&
+            kana.strokes.map((st, idx) => {
+              if (idx < currentExpectedIdx) return null;
+              const isCurrent = idx === currentExpectedIdx;
+              return (
+                <path
+                  key={`guide-${idx}`}
+                  d={pointsToSmoothSvgPath(st)}
+                  fill="none"
+                  stroke={isCurrent ? '#C83E37' : '#162447'}
+                  strokeOpacity={isCurrent ? 0.55 : 0.14}
+                  strokeWidth={isCurrent ? 2.4 : 1.5}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeDasharray={isCurrent ? '3 2.5' : 'none'}
+                />
+              );
+            })}
+
+          {/* Animated stroke demonstration */}
+          {animatingStrokeIdx !== null &&
+            kana.strokes.map((st, idx) => {
+              if (idx > animatingStrokeIdx) return null;
+              const isPlaying = idx === animatingStrokeIdx;
+              return (
+                <path
+                  key={`anim-${idx}-${animatingStrokeIdx}`}
+                  d={pointsToSmoothSvgPath(st)}
+                  fill="none"
+                  stroke="#162447"
+                  strokeWidth={isPlaying ? 4.2 : 3.2}
+                  strokeOpacity={isPlaying ? 0.95 : 0.35}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  pathLength={100}
+                  style={
+                    isPlaying
+                      ? {
+                          strokeDasharray: 100,
+                          strokeDashoffset: 0,
+                          animation: 'sumiStrokeDraw 0.85s ease-out forwards',
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })}
+
+          {/* Start Circle + Stroke Number + Direction Arrow for current stroke */}
+          {activeGuideStroke && animatingStrokeIdx === null && (
+            <g>
+              {/* Direction indicator line */}
+              <g
+                transform={`translate(${activeGuideStroke[0][0]}, ${activeGuideStroke[0][1]}) rotate(${arrowAngleDeg})`}
+              >
+                <path
+                  d="M 5 0 L 11 0 M 8.5 -2.5 L 11.5 0 L 8.5 2.5"
+                  fill="none"
+                  stroke="#C83E37"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </g>
+              {/* Numbered vermilion start dot */}
+              <circle
+                cx={activeGuideStroke[0][0]}
+                cy={activeGuideStroke[0][1]}
+                r="4.2"
+                fill="#C83E37"
+              />
+              <text
+                x={activeGuideStroke[0][0]}
+                y={activeGuideStroke[0][1] + 1.5}
+                textAnchor="middle"
+                fill="#FFFFFF"
+                fontSize="4.6"
+                fontWeight="700"
+              >
+                {currentExpectedIdx + 1}
+              </text>
+            </g>
+          )}
+        </svg>
+
+        {/* Interactive High-DPI Drawing Canvas */}
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishStroke}
+          onPointerCancel={finishStroke}
+          className="absolute inset-0 w-full h-full cursor-crosshair canvas-touch-lock"
+        />
+
+        {/* Corner Stroke Counter Badge */}
+        <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-1.5 bg-washi/90 backdrop-blur-xs border border-washi-border px-2.5 py-1 rounded-full text-[11px] font-medium text-navy">
+          <span>
+            الخطوط: {strokes.length} / {kana.strokes.length}
+          </span>
+          {lastPointerType === 'pen' && (
+            <span className="text-vermilion font-semibold">• قلم</span>
+          )}
+        </div>
+
+        {/* Completion Seal Overlay (Trace mode) */}
+        {isTraceComplete && feedback?.type === 'success' && (
+          <div className="absolute bottom-3 left-3 pointer-events-none animate-fade-in">
+            <div className="border-2 border-vermilion text-vermilion bg-white/95 px-2.5 py-1 rounded-lg font-jp-serif text-sm font-bold shadow-xs -rotate-3">
+              優 · متقن
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Stroke Animation Keyframe */}
+      <style>{`
+        @keyframes sumiStrokeDraw {
+          from { stroke-dashoffset: 100; }
+          to { stroke-dashoffset: 0; }
+        }
+      `}</style>
+
+      {/* Coaching Feedback Banner */}
+      {feedback && (
+        <div
+          className={`w-full ${
+            compact ? 'max-w-[340px]' : 'max-w-[440px]'
+          } flex items-center gap-2.5 px-4 py-2.5 rounded-2xl text-sm font-medium border ${
+            feedback.type === 'success'
+              ? 'bg-navy text-white border-navy'
+              : 'bg-vermilion-soft text-vermilion-dark border-vermilion/30'
+          }`}
+        >
+          {feedback.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-washi" />
+          ) : (
+            <AlertCircle className="w-4 h-4 shrink-0 text-vermilion" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Bottom Action Controls */}
+      <div
+        className={`w-full ${
+          compact ? 'max-w-[340px]' : 'max-w-[440px]'
+        } flex flex-wrap items-center justify-between gap-2`}
+      >
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleClear}
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink hover:bg-washi-deep transition"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>مسح</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={strokes.length === 0}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink disabled:opacity-40 hover:bg-washi-deep transition"
+          >
+            <Undo2 className="w-4 h-4" />
+            <span>تراجع</span>
+          </button>
+          {mode !== 'live' && mode !== 'memory' && (
+            <button
+              type="button"
+              onClick={playStrokeAnimation}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy/10 text-navy border border-navy/15 text-sm font-medium hover:bg-navy hover:text-white transition"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>حركة الخطوط</span>
+            </button>
+          )}
+        </div>
+
+        {(mode === 'memory' || mode === 'live') && (
+          <button
+            type="button"
+            onClick={handleEvaluateMemoryOrLive}
+            disabled={strokes.length === 0}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white text-sm font-semibold shadow-sm hover:bg-vermilion-dark disabled:opacity-45 transition"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>{submitLabel || 'تحقق من كتابتي'}</span>
+          </button>
+        )}
+
+        {mode === 'free' && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowGlyphGuide((v) => !v)}
+              className="px-3 py-2 rounded-xl bg-white border border-washi-border text-xs font-medium text-navy hover:bg-washi-deep transition"
+            >
+              {showGlyphGuide ? 'إخفاء الحرف الشفاف' : 'إظهار الحرف الشفاف'}
+            </button>
+            <button
+              type="button"
+              disabled={strokes.length === 0}
+              onClick={() => {
+                const evaluation = evaluateFullCharacter(
+                  strokes.map((s) => s.norm),
+                  kana.strokes,
+                  gender
+                );
+                const snap = exportSnapshot();
+                onComplete?.({
+                  accuracy: evaluation.accuracy,
+                  strokesCount: strokes.length,
+                  dataUrl: snap,
+                  feedbackAr: evaluation.feedbackAr,
+                });
+                handleClear();
+                setFeedback({
+                  type: 'success',
+                  text: `تم تقييم خطك (الدقة ${evaluation.accuracy}%) — الورقة جاهزة لمحاولة جديدة!`,
+                });
+              }}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion disabled:opacity-40 transition"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>تقييم وورقة جديدة</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};

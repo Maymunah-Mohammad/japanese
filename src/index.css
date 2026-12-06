@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #162447;
+  --color-navy-light: #1F3464;
+  --color-navy-dark: #0F1933;
+  --color-vermilion: #C83E37;
+  --color-vermilion-dark: #A62F29;
+  --color-vermilion-soft: #F9E8E7;
+  --color-washi: #F5EFE6;
+  --color-washi-deep: #EAE0D0;
+  --color-washi-border: #D9CCB8;
+  --color-ink: #141414;
+  --color-ink-muted: #525252;
+  --font-arabic: "IBM Plex Sans Arabic", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-jp-hand: "Klee One", "Hiragino Kaku Gothic ProN", "Yu Mincho", serif;
+  --font-jp-serif: "Noto Serif JP", "Yu Mincho", serif;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-arabic);
+    background-color: var(--color-washi);
+    color: var(--color-ink);
+    overscroll-behavior-y: none;
+  }
+}
+
+.font-jp-hand {
+  font-family: var(--font-jp-hand);
+}
+
+.font-jp-serif {
+  font-family: var(--font-jp-serif);
+}
+
+/* Subtle Japanese Washi paper texture */
+.washi-surface {
+  background-color: #FFFFFF;
+  background-image: radial-gradient(rgba(22, 36, 71, 0.03) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+
+/* Japanese Hanko seal aesthetic */
+.hanko-seal {
+  box-shadow: inset 0 0 0 2px currentColor;
+  transform: rotate(-3deg);
+}
+
+/* Disable text selection and touch scrolling on writing surfaces */
+.canvas-touch-lock {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Custom calm scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D9CCB8;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #162447;
+}

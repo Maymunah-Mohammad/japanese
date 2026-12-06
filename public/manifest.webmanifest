@@ -1,0 +1,19 @@
+{
+  "name": "سُومي 墨 — تعلم الكتابة اليابانية",
+  "short_name": "سُومي",
+  "description": "تطبيق هادئ ومتدرج لتعلم الكتابة اليابانية بقلم الآيباد مع فعاليات جماعية مباشرة.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F5EFE6",
+  "theme_color": "#162447",
+  "lang": "ar",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

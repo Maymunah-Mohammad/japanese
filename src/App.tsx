@@ -1,0 +1,272 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Radio,
+  Trophy,
+  User as UserIcon,
+  LogIn,
+  LogOut,
+} from 'lucide-react';
+import {
+  api,
+  type CharacterProgressItem,
+  type PracticeLogItem,
+  type User,
+  type UserSeal,
+} from './lib/api';
+import { DashboardPage } from './pages/DashboardPage';
+import { LessonsPage } from './pages/LessonsPage';
+import { EventsPage } from './pages/EventsPage';
+import { LeaderboardPage } from './pages/LeaderboardPage';
+import { AuthPage } from './pages/AuthPage';
+import { HankoBadge } from './components/HankoBadge';
+import { GenderProvider } from './lib/gender';
+
+type SectionId = 'dashboard' | 'lessons' | 'events' | 'leaderboard' | 'auth';
+
+export const App: React.FC = () => {
+  const [section, setSection] = useState<SectionId>('dashboard');
+  const [user, setUser] = useState<User | null>(null);
+  const [progress, setProgress] = useState<CharacterProgressItem[]>([]);
+  const [recentLogs, setRecentLogs] = useState<PracticeLogItem[]>([]);
+  const [seals, setSeals] = useState<UserSeal[]>([]);
+  const [selectedLessonChar, setSelectedLessonChar] = useState<string | null>(null);
+
+  const loadAccountData = useCallback(async () => {
+    try {
+      const me = await api.getMe();
+      setUser(me.user);
+      if (me.user) {
+        const prog = await api.getProgress();
+        setProgress(prog.progress);
+        setRecentLogs(prog.recentLogs);
+        setSeals(prog.seals);
+      } else {
+        setProgress([]);
+        setRecentLogs([]);
+        setSeals([]);
+      }
+    } catch {
+      // ignore initial offline error
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAccountData();
+  }, [loadAccountData]);
+
+  const progressMap = useMemo(
+    () => new Map(progress.map((p) => [p.charId, p])),
+    [progress]
+  );
+
+  const handlePracticeSaved = async (updatedUser?: User) => {
+    if (updatedUser) setUser(updatedUser);
+    try {
+      const prog = await api.getProgress();
+      setProgress(prog.progress);
+      setRecentLogs(prog.recentLogs);
+      setSeals(prog.seals);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    setProgress([]);
+    setRecentLogs([]);
+    setSeals([]);
+    setSection('dashboard');
+  };
+
+  const navItems: Array<{ id: SectionId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { id: 'dashboard', label: 'لوحتي', icon: UserIcon },
+    { id: 'lessons', label: 'الدروس', icon: BookOpen },
+    { id: 'events', label: 'الفعاليات', icon: Radio },
+    { id: 'leaderboard', label: 'الصدارة', icon: Trophy },
+  ];
+
+  return (
+    <GenderProvider userGender={user?.gender ?? null}>
+    <div className="min-h-screen flex flex-col bg-washi text-ink">
+      {/* Top Desktop / iPad Navigation Bar */}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-washi-border">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          {/* Logo */}
+          <button
+            type="button"
+            onClick={() => setSection('dashboard')}
+            className="flex items-center gap-2.5 group"
+          >
+            <div className="w-10 h-10 rounded-xl bg-navy flex items-center justify-center shadow-xs group-hover:bg-vermilion transition">
+              <span className="font-jp-serif text-xl font-bold text-washi">墨</span>
+            </div>
+            <div className="text-right">
+              <div className="font-bold text-navy text-base leading-none">سُومي</div>
+              <div className="text-[11px] text-ink-muted mt-0.5">تعلم الكتابة اليابانية</div>
+            </div>
+          </button>
+
+          {/* Main 4 Navigation Tabs */}
+          <nav className="hidden md:flex items-center gap-1 bg-washi/80 border border-washi-border rounded-2xl p-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const active = section === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id === 'lessons') setSelectedLessonChar(null);
+                    setSection(item.id);
+                  }}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
+                    active
+                      ? 'bg-navy text-white shadow-xs'
+                      : 'text-ink-muted hover:text-navy hover:bg-white/70'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Auth / User Pill */}
+          <div className="flex items-center gap-2">
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSection('dashboard')}
+                  className="flex items-center gap-2 bg-washi border border-washi-border rounded-2xl pl-3 pr-1.5 py-1 hover:border-navy/35 transition"
+                >
+                  <HankoBadge text={user.hankoText} color={user.hankoColor} size="sm" />
+                  <div className="text-right hidden sm:block">
+                    <div className="text-xs font-bold text-navy leading-tight">{user.name}</div>
+                    <div className="text-[10px] text-vermilion font-semibold">
+                      {user.totalPoints} نقطة
+                    </div>
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  title="تسجيل الخروج"
+                  className="p-2 rounded-xl text-ink-muted hover:text-vermilion hover:bg-vermilion-soft transition"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSection('auth')}
+                className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
+                  section === 'auth'
+                    ? 'bg-vermilion text-white'
+                    : 'bg-navy text-white hover:bg-vermilion'
+                }`}
+              >
+                <LogIn className="w-4 h-4" />
+                <span>الدخول / التسجيل</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 pb-24 md:pb-10">
+        {section === 'dashboard' && (
+          <DashboardPage
+            user={user}
+            progressMap={progressMap}
+            recentLogs={recentLogs}
+            seals={seals}
+            onPracticeChar={(ch) => {
+              setSelectedLessonChar(ch);
+              setSection('lessons');
+            }}
+            onGoToLessons={() => {
+              setSelectedLessonChar(null);
+              setSection('lessons');
+            }}
+            onGoToEvents={() => setSection('events')}
+            onGoToAuth={() => setSection('auth')}
+            onUserUpdated={(u) => setUser(u)}
+          />
+        )}
+
+        {section === 'lessons' && (
+          <LessonsPage
+            key={selectedLessonChar ?? 'overview'}
+            user={user}
+            progressMap={progressMap}
+            initialChar={selectedLessonChar}
+            onPracticeSaved={handlePracticeSaved}
+            onGoToAuth={() => setSection('auth')}
+          />
+        )}
+
+        {section === 'events' && (
+          <EventsPage
+            user={user}
+            onGoToLessons={() => {
+              setSelectedLessonChar(null);
+              setSection('lessons');
+            }}
+            onRefreshUser={loadAccountData}
+          />
+        )}
+
+        {section === 'leaderboard' && <LeaderboardPage />}
+
+        {section === 'auth' && (
+          <AuthPage
+            onSuccess={async (loggedUser) => {
+              setUser(loggedUser);
+              await loadAccountData();
+              setSection('dashboard');
+            }}
+          />
+        )}
+      </main>
+
+      {/* Bottom Tab Bar for Mobile / iPad Portrait */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-washi-border px-2 py-1.5">
+        <div className="flex items-center justify-around">
+          {[
+            ...navItems,
+            ...(!user ? [{ id: 'auth' as SectionId, label: 'الدخول', icon: LogIn }] : []),
+          ].map((item) => {
+            const Icon = item.icon;
+            const active = section === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (item.id === 'lessons') setSelectedLessonChar(null);
+                  setSection(item.id);
+                }}
+                className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition ${
+                  active ? 'text-vermilion bg-vermilion-soft/60' : 'text-ink-muted'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+    </GenderProvider>
+  );
+};
+
+export default App;
