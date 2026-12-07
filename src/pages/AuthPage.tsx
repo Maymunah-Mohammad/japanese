@@ -4,6 +4,7 @@ import { api, type User, type UserGender } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
 import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
 import { useGender } from '../lib/gender';
+import { useLang } from '../lib/i18n';
 
 interface AuthPageProps {
   onSuccess: (user: User) => void;
@@ -11,13 +12,14 @@ interface AuthPageProps {
 }
 
 const SEAL_COLORS = [
-  { hex: '#C83E37', label: 'أحمر الختم' },
-  { hex: '#162447', label: 'كحلي ياباني' },
-  { hex: '#141414', label: 'أسود الحبر' },
+  { hex: '#C83E37', labelAr: 'أحمر الختم', labelEn: 'Hanko Vermilion' },
+  { hex: '#162447', labelAr: 'كحلي ياباني', labelEn: 'Japanese Navy' },
+  { hex: '#141414', labelAr: 'أسود الحبر', labelEn: 'Sumi Black' },
 ];
 
 export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) => {
   const { gender: globalGender, setGender: setGlobalGender, g } = useGender();
+  const { isEn, L } = useLang();
   const [mode, setMode] = useState<'login' | 'register'>('register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,7 +67,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
         onSuccess(res.user);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'حدث خطأ أثناء العملية.');
+      setError(
+        err instanceof Error ? err.message : L('حدث خطأ أثناء العملية.', 'Something went wrong.')
+      );
     } finally {
       setLoading(false);
     }
@@ -81,13 +85,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
           </div>
           <h1 className="text-2xl font-bold text-navy">
             {mode === 'register'
-              ? g('انضمي إلى دوجو سُومي', 'انضم إلى دوجو سُومي')
-              : g('مرحباً بعودتكِ', 'مرحباً بعودتك')}
+              ? L(g('انضمي إلى دوجو سُومي', 'انضم إلى دوجو سُومي'), 'Join Sumi Dojo')
+              : L(g('مرحباً بعودتكِ', 'مرحباً بعودتك'), 'Welcome Back')}
           </h1>
           <p className="text-xs text-ink-muted">
-            {g(
-              'احفظي تقدمك في الكتابة، شاركي في الجلسات التفاعلية، وتصدّري لوحة الخطاطين.',
-              'احفظ تقدمك في الكتابة، شارك في الجلسات التفاعلية، وتصدّر لوحة الخطاطين.'
+            {L(
+              g(
+                'احفظي تقدمك في الكتابة، شاركي في الجلسات التفاعلية، وتصدّري لوحة الخطاطين.',
+                'احفظ تقدمك في الكتابة، شارك في الجلسات التفاعلية، وتصدّر لوحة الخطاطين.'
+              ),
+              'Save your writing progress, join live interactive sessions, and earn Japanese hanko seals.'
             )}
           </p>
         </div>
@@ -105,7 +112,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
             }`}
           >
             <UserPlus className="w-4 h-4" />
-            <span>حساب جديد</span>
+            <span>{L('حساب جديد', 'Create Account')}</span>
           </button>
           <button
             type="button"
@@ -118,7 +125,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
             }`}
           >
             <LogIn className="w-4 h-4" />
-            <span>تسجيل الدخول</span>
+            <span>{L('تسجيل الدخول', 'Sign In')}</span>
           </button>
         </div>
 
@@ -140,7 +147,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
                   <svg className="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
                   </svg>
-                  <span>المتابعة عبر LinkedIn</span>
+                  <span>{L('المتابعة عبر LinkedIn', 'Continue with LinkedIn')}</span>
                 </a>
               )}
               {providers.google && (
@@ -154,14 +161,14 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
                     <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
                     <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
                   </svg>
-                  <span>المتابعة عبر Google</span>
+                  <span>{L('المتابعة عبر Google', 'Continue with Google')}</span>
                 </a>
               )}
             </div>
             <div className="relative flex items-center py-1">
               <div className="flex-1 border-t border-washi-border" />
               <span className="px-3 text-[11px] font-medium text-ink-muted">
-                أو باستخدام البريد الإلكتروني
+                {L('أو باستخدام البريد الإلكتروني', 'or continue with email')}
               </span>
               <div className="flex-1 border-t border-washi-border" />
             </div>
@@ -172,50 +179,62 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
           {mode === 'register' && (
             <>
               <div>
-                <label className="block text-xs font-bold text-navy mb-1">الاسم</label>
+                <label className="block text-xs font-bold text-navy mb-1">
+                  {L('الاسم', 'Name')}
+                </label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder={selectedGender === 'male' ? 'مثال: عمر' : 'مثال: ميمونة'}
+                  placeholder={
+                    isEn
+                      ? 'e.g., Hana'
+                      : selectedGender === 'male'
+                        ? 'مثال: عمر'
+                        : 'مثال: ميمونة'
+                  }
                   className="w-full px-4 py-3 rounded-xl border border-washi-border bg-washi/35 text-sm focus:outline-none focus:border-navy"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-bold text-navy mb-1.5">
-                  صيغة المخاطب في التطبيق
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {(
-                    [
-                      { id: 'female' as const, label: 'أنثى (هي)' },
-                      { id: 'male' as const, label: 'ذكر (هو)' },
-                    ]
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setSelectedGender(opt.id);
-                        setGlobalGender(opt.id);
-                      }}
-                      className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
-                        selectedGender === opt.id
-                          ? 'bg-navy text-white border-navy shadow-xs'
-                          : 'bg-washi/40 text-ink border-washi-border hover:border-navy/40'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+              {!isEn && (
+                <div>
+                  <label className="block text-xs font-bold text-navy mb-1.5">
+                    صيغة المخاطب في التطبيق
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        { id: 'female' as const, label: 'أنثى (هي)' },
+                        { id: 'male' as const, label: 'ذكر (هو)' },
+                      ]
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedGender(opt.id);
+                          setGlobalGender(opt.id);
+                        }}
+                        className={`py-2.5 px-3 rounded-xl border text-xs font-bold transition ${
+                          selectedGender === opt.id
+                            ? 'bg-navy text-white border-navy shadow-xs'
+                            : 'bg-washi/40 text-ink border-washi-border hover:border-navy/40'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </>
           )}
 
           <div>
-            <label className="block text-xs font-bold text-navy mb-1">البريد الإلكتروني</label>
+            <label className="block text-xs font-bold text-navy mb-1">
+              {L('البريد الإلكتروني', 'Email')}
+            </label>
             <input
               type="email"
               required
@@ -228,7 +247,9 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-navy mb-1">كلمة المرور</label>
+            <label className="block text-xs font-bold text-navy mb-1">
+              {L('كلمة المرور', 'Password')}
+            </label>
             <input
               type="password"
               required
@@ -243,13 +264,18 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
 
           {mode === 'register' && (
             <div className="bg-washi/55 border border-washi-border rounded-2xl p-4 space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-navy">
-                  {g('اختاري صورة ورمز البروفايل الخاص بكِ', 'اختر صورة ورمز البروفايل الخاص بك')}
+                  {L(
+                    g('اختاري صورة ورمز البروفايل الخاص بكِ', 'اختر صورة ورمز البروفايل الخاص بك'),
+                    'Choose your profile seal'
+                  )}
                 </span>
                 {SEAL_BY_KANJI.get(hankoText) && (
                   <span className="text-[11px] font-semibold text-vermilion">
-                    {SEAL_BY_KANJI.get(hankoText)!.readingAr} — {SEAL_BY_KANJI.get(hankoText)!.meaningAr}
+                    {isEn
+                      ? `${SEAL_BY_KANJI.get(hankoText)!.romaji} — ${SEAL_BY_KANJI.get(hankoText)!.meaningEn}`
+                      : `${SEAL_BY_KANJI.get(hankoText)!.readingAr} — ${SEAL_BY_KANJI.get(hankoText)!.meaningAr}`}
                   </span>
                 )}
               </div>
@@ -270,7 +296,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
                       <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-washi">
                         <img
                           src={seal.image}
-                          alt={`${seal.readingAr} — ${seal.meaningAr}`}
+                          alt={isEn ? `${seal.romaji} — ${seal.meaningEn}` : `${seal.readingAr} — ${seal.meaningAr}`}
                           className="w-full h-full object-cover"
                         />
                         <span
@@ -281,27 +307,29 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
                         </span>
                       </div>
                       <span className="text-[11px] font-bold leading-tight">
-                        {seal.readingAr}
+                        {isEn ? seal.romaji : seal.readingAr}
                       </span>
                       <span
                         className={`text-[10px] leading-tight ${
                           selected ? 'text-washi/80' : 'text-ink-muted'
                         }`}
                       >
-                        {seal.meaningAr}
+                        {isEn ? seal.meaningEn : seal.meaningAr}
                       </span>
                     </button>
                   );
                 })}
               </div>
               <div className="flex items-center gap-2 pt-1">
-                <span className="text-[11px] text-ink-muted">لون إطار الختم:</span>
+                <span className="text-[11px] text-ink-muted">
+                  {L('لون إطار الختم:', 'Seal frame color:')}
+                </span>
                 {SEAL_COLORS.map((c) => (
                   <button
                     key={c.hex}
                     type="button"
                     onClick={() => setHankoColor(c.hex)}
-                    title={c.label}
+                    title={L(c.labelAr, c.labelEn)}
                     className={`w-6 h-6 rounded-full border-2 ${
                       hankoColor === c.hex ? 'ring-2 ring-navy ring-offset-2' : ''
                     }`}
@@ -318,10 +346,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
             className="w-full py-3.5 rounded-2xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark disabled:opacity-50 transition"
           >
             {loading
-              ? 'جاري المعالجة...'
+              ? L('جاري المعالجة...', 'Please wait...')
               : mode === 'register'
-                ? 'إنشاء الحساب والبدء'
-                : 'تسجيل الدخول'}
+                ? L('إنشاء الحساب والبدء', 'Create Account & Start')
+                : L('تسجيل الدخول', 'Sign In')}
           </button>
         </form>
       </div>

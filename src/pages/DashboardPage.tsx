@@ -33,6 +33,7 @@ import {
 import { HankoBadge } from '../components/HankoBadge';
 import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
 import { useGender } from '../lib/gender';
+import { useLang, localizeRankTitle, localizeSealTitle, localizeBio } from '../lib/i18n';
 
 interface DashboardPageProps {
   view?: 'home' | 'profile';
@@ -51,9 +52,9 @@ interface DashboardPageProps {
 }
 
 const HANKO_COLORS = [
-  { hex: '#C83E37', label: 'أحمر الختم' },
-  { hex: '#162447', label: 'كحلي ياباني' },
-  { hex: '#141414', label: 'أسود الحبر' },
+  { hex: '#C83E37', labelAr: 'أحمر الختم', labelEn: 'Hanko Vermilion' },
+  { hex: '#162447', labelAr: 'كحلي ياباني', labelEn: 'Japanese Navy' },
+  { hex: '#141414', labelAr: 'أسود الحبر', labelEn: 'Sumi Black' },
 ];
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
@@ -72,6 +73,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onAccountDeleted,
 }) => {
   const { gender, setGender, g } = useGender();
+  const { lang, isEn, L } = useLang();
   const [matrixScript, setMatrixScript] = useState<KanaScript>('hiragana');
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(user?.name ?? '');
@@ -84,6 +86,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deleteKeyword = isEn ? 'DELETE' : 'حذف';
 
   const scriptChars = KANA_LIST.filter((k) => k.script === matrixScript);
   const hiraganaMastered = Array.from(progressMap.values()).filter(
@@ -146,10 +150,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     setDeleteModalOpen(true);
   };
 
+  const isDeleteConfirmed =
+    deleteConfirmText.trim() === 'حذف' || deleteConfirmText.trim().toUpperCase() === 'DELETE';
+
   const handleDeleteAccount = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (deleteConfirmText.trim() !== 'حذف') {
-      setDeleteError('يرجى كتابة كلمة «حذف» للتأكيد.');
+    if (!isDeleteConfirmed) {
+      setDeleteError(
+        L('يرجى كتابة كلمة «حذف» للتأكيد.', 'Please type "DELETE" to confirm.')
+      );
       return;
     }
     setDeletingAccount(true);
@@ -160,14 +169,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       onAccountDeleted?.();
     } catch (err) {
       setDeleteError(
-        err instanceof Error ? err.message : 'تعذر حذف الحساب، يرجى المحاولة مرة أخرى.'
+        err instanceof Error
+          ? err.message
+          : L('تعذر حذف الحساب، يرجى المحاولة مرة أخرى.', 'Could not delete account. Please try again.')
       );
     } finally {
       setDeletingAccount(false);
     }
   };
 
-  // Home Landing Page (shown on "الرئيسية", or when guest opens profile)
+  // Home Landing Page (shown on "الرئيسية" / "Home", or when guest opens profile)
   if (view === 'home' || !user) {
     return (
       <div className="space-y-6">
@@ -178,18 +189,38 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="relative z-10 max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
               <Feather className="w-3.5 h-3.5" />
-              <span>مُصمّم لقلم الآيباد والكتابة الهادئة</span>
+              <span>
+                {L('مُصمّم لقلم الآيباد والكتابة الهادئة', 'Crafted for Apple Pencil & Calm Calligraphy')}
+              </span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold leading-tight">
-              {user
-                ? `${g('أهلاً بكِ', 'أهلاً بك')} يا ${user.name} في `
-                : `${g('أهلاً بكِ', 'أهلاً بك')} في `}
-              <span className="text-washi underline decoration-vermilion underline-offset-8">سُومي</span> — تعلم الكتابة اليابانية
+              {isEn ? (
+                <>
+                  {user ? `Welcome back, ${user.name}, to ` : 'Welcome to '}
+                  <span className="text-washi underline decoration-vermilion underline-offset-8">
+                    Sumi
+                  </span>{' '}
+                  — Learn Japanese Writing
+                </>
+              ) : (
+                <>
+                  {user
+                    ? `${g('أهلاً بكِ', 'أهلاً بك')} يا ${user.name} في `
+                    : `${g('أهلاً بكِ', 'أهلاً بك')} في `}
+                  <span className="text-washi underline decoration-vermilion underline-offset-8">
+                    سُومي
+                  </span>{' '}
+                  — تعلم الكتابة اليابانية
+                </>
+              )}
             </h1>
             <p className="text-sm sm:text-base text-washi/85 leading-relaxed">
-              {g(
-                'تعلّمي الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.',
-                'تعلّم الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.'
+              {L(
+                g(
+                  'تعلّمي الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.',
+                  'تعلّم الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.'
+                ),
+                'Master Hiragana and Katakana calmly with textbook stroke order on digital washi paper, sound flashcards, lookalike drills, and live group sessions.'
               )}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -198,7 +229,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 onClick={onGoToLessons}
                 className="px-6 py-3 rounded-2xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition"
               >
-                {user ? 'متابعة الدروس' : g('جرّبي الكتابة الآن', 'جرّب الكتابة الآن')}
+                {user
+                  ? L('متابعة الدروس', 'Continue Lessons')
+                  : L(g('جرّبي الكتابة الآن', 'جرّب الكتابة الآن'), 'Try Writing Now')}
               </button>
               {user ? (
                 <>
@@ -208,7 +241,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       onClick={onGoToQuiz}
                       className="px-6 py-3 rounded-2xl bg-white text-navy font-bold text-sm hover:bg-washi transition"
                     >
-                      اختبر نفسك
+                      {L('اختبر نفسك', 'Self-Test')}
                     </button>
                   )}
                   {onGoToProfile && (
@@ -217,7 +250,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       onClick={onGoToProfile}
                       className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition"
                     >
-                      ملفي ولوحتي
+                      {L('ملفي ولوحتي', 'Profile & Dashboard')}
                     </button>
                   )}
                 </>
@@ -228,7 +261,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white text-navy font-bold text-sm hover:bg-washi transition"
                 >
                   <LogIn className="w-4 h-4" />
-                  <span>إنشاء حساب وحفظ تقدمك</span>
+                  <span>{L('إنشاء حساب وحفظ تقدمك', 'Create Account & Save Progress')}</span>
                 </button>
               )}
             </div>
@@ -239,22 +272,31 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           {[
             {
               kanji: '筆',
-              title: 'قلم آيباد حقيقي',
-              desc: 'حساسية ضغط، فرشاة سُومي، منع لمس راحة اليد، وتقييم فوري لاتجاه وترتيب كل خط.',
+              title: L('قلم آيباد حقيقي', 'True Apple Pencil Feel'),
+              desc: L(
+                'حساسية ضغط، فرشاة سُومي، منع لمس راحة اليد، وتقييم فوري لاتجاه وترتيب كل خط.',
+                'Pressure-sensitive sumi brush, palm rejection toggle, and real-time stroke order & direction feedback.'
+              ),
             },
             {
               kanji: '会',
-              title: 'فعاليات جماعية مباشرة',
-              desc: 'جلسات مباشرة برمز PIN تجمع بين كتابة الحروف والتصويت والأسئلة الحية.',
+              title: L('فعاليات جماعية مباشرة', 'Live Interactive Events'),
+              desc: L(
+                'جلسات مباشرة برمز PIN تجمع بين كتابة الحروف والتصويت والأسئلة الحية.',
+                'Join live PIN rooms combining real-time kana writing challenges, live polls, and Q&A walls.'
+              ),
             },
             {
               kanji: '和',
-              title: 'تدرّج هادئ بلا توتر',
-              desc: 'لا قلوب ولا عقاب — فقط خريطة إتقان واضحة وأختام يابانية حمراء توثّق تقدمك.',
+              title: L('تدرّج هادئ بلا توتر', 'Calm, Stress-Free Mastery'),
+              desc: L(
+                'لا قلوب ولا عقاب — فقط خريطة إتقان واضحة وأختام يابانية حمراء توثّق تقدمك.',
+                'No hearts or penalties — just a clear mastery map and vermilion Japanese hanko seals.'
+              ),
             },
           ].map((item) => (
             <div
-              key={item.title}
+              key={item.kanji}
               className="bg-white border border-washi-border rounded-3xl p-6 shadow-xs space-y-3"
             >
               <HankoBadge text={item.kanji} color="#C83E37" size="md" />
@@ -284,9 +326,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <HankoBadge text={user.hankoText} color={user.hankoColor} size="lg" />
               {SEAL_BY_KANJI.get(user.hankoText) && (
                 <div className="text-[10px] font-bold text-navy leading-tight text-center">
-                  {SEAL_BY_KANJI.get(user.hankoText)!.readingAr} ·{' '}
+                  {isEn
+                    ? SEAL_BY_KANJI.get(user.hankoText)!.romaji
+                    : SEAL_BY_KANJI.get(user.hankoText)!.readingAr}{' '}
+                  ·{' '}
                   <span className="text-vermilion">
-                    {SEAL_BY_KANJI.get(user.hankoText)!.meaningAr}
+                    {isEn
+                      ? SEAL_BY_KANJI.get(user.hankoText)!.meaningEn
+                      : SEAL_BY_KANJI.get(user.hankoText)!.meaningAr}
                   </span>
                 </div>
               )}
@@ -295,16 +342,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-bold">{user.name}</h1>
                 <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-vermilion text-white">
-                  {user.rankTitle} · {user.rankJp}
+                  {localizeRankTitle(user.rankTitle, lang)} · {user.rankJp}
                 </span>
               </div>
-              <p className="text-sm text-washi/80 max-w-lg">{user.bio}</p>
+              <p className="text-sm text-washi/80 max-w-lg">{localizeBio(user.bio, lang)}</p>
               {user.nextRankPoints && (
                 <div className="pt-2 max-w-sm space-y-1">
                   <div className="flex justify-between text-[11px] text-washi/75">
-                    <span>التقدم نحو الدرجة التالية</span>
+                    <span>{L('التقدم نحو الدرجة التالية', 'Progress to Next Rank')}</span>
                     <span>
-                      {user.totalPoints} / {user.nextRankPoints} نقطة
+                      {user.totalPoints} / {user.nextRankPoints} {L('نقطة', 'pts')}
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-white/15 overflow-hidden">
@@ -319,38 +366,40 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
-            {/* Quick One-Tap Gender Switcher (هي / هو) */}
-            <div
-              className="inline-flex items-center bg-navy-dark/75 border border-white/15 rounded-xl p-1 text-xs font-bold"
-              title="تبديل صيغة المخاطب"
-            >
-              {(
-                [
-                  { id: 'female' as const, label: 'هي' },
-                  { id: 'male' as const, label: 'هو' },
-                ]
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => handleQuickGenderSwitch(opt.id)}
-                  className={`px-3 py-1.5 rounded-lg transition ${
-                    gender === opt.id
-                      ? 'bg-washi text-navy shadow-2xs'
-                      : 'text-washi/75 hover:text-white'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            {/* Quick One-Tap Gender Switcher (هي / هو) — Arabic grammatical mode */}
+            {!isEn && (
+              <div
+                className="inline-flex items-center bg-navy-dark/75 border border-white/15 rounded-xl p-1 text-xs font-bold"
+                title="تبديل صيغة المخاطب"
+              >
+                {(
+                  [
+                    { id: 'female' as const, label: 'هي' },
+                    { id: 'male' as const, label: 'هو' },
+                  ]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleQuickGenderSwitch(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg transition ${
+                      gender === opt.id
+                        ? 'bg-washi text-navy shadow-2xs'
+                        : 'text-washi/75 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               type="button"
               onClick={openEditor}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold hover:bg-white/20 transition"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>تعديل الملف والختم</span>
+              <span>{L('تعديل الملف والختم', 'Edit Profile & Seal')}</span>
             </button>
             <button
               type="button"
@@ -358,7 +407,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold hover:bg-vermilion-dark transition"
             >
               <BookOpen className="w-3.5 h-3.5" />
-              <span>متابعة الكتابة</span>
+              <span>{L('متابعة الكتابة', 'Continue Writing')}</span>
             </button>
           </div>
         </div>
@@ -370,14 +419,18 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             className="relative z-10 mt-6 bg-white text-ink rounded-2xl p-5 space-y-4 shadow-lg"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-navy text-sm">تخصيص الملف الشخصي وختم الهانكو</h3>
+              <h3 className="font-bold text-navy text-sm">
+                {L('تخصيص الملف الشخصي وختم الهانكو', 'Customize Profile & Hanko Seal')}
+              </h3>
               <button type="button" onClick={() => setEditing(false)} className="text-ink-muted">
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className={`grid grid-cols-1 ${isEn ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3`}>
               <div>
-                <label className="block text-xs font-semibold text-navy mb-1">الاسم</label>
+                <label className="block text-xs font-semibold text-navy mb-1">
+                  {L('الاسم', 'Name')}
+                </label>
                 <input
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
@@ -386,44 +439,53 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-navy mb-1">النبذة التعريفية</label>
+                <label className="block text-xs font-semibold text-navy mb-1">
+                  {L('النبذة التعريفية', 'Short Bio')}
+                </label>
                 <input
                   value={editBio}
                   onChange={(e) => setEditBio(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-washi-border text-sm"
                 />
               </div>
-              <div>
-                <label className="block text-xs font-semibold text-navy mb-1">صيغة المخاطب</label>
-                <div className="grid grid-cols-2 gap-1.5">
-                  {(
-                    [
-                      { id: 'female' as const, label: 'أنثى (هي)' },
-                      { id: 'male' as const, label: 'ذكر (هو)' },
-                    ]
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setEditGender(opt.id)}
-                      className={`py-2 px-2 rounded-xl border text-xs font-bold transition ${
-                        editGender === opt.id
-                          ? 'bg-navy text-white border-navy'
-                          : 'bg-washi/60 text-ink border-washi-border hover:bg-washi-deep'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+              {!isEn && (
+                <div>
+                  <label className="block text-xs font-semibold text-navy mb-1">صيغة المخاطب</label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { id: 'female' as const, label: 'أنثى (هي)' },
+                        { id: 'male' as const, label: 'ذكر (هو)' },
+                      ]
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setEditGender(opt.id)}
+                        className={`py-2 px-2 rounded-xl border text-xs font-bold transition ${
+                          editGender === opt.id
+                            ? 'bg-navy text-white border-navy'
+                            : 'bg-washi/60 text-ink border-washi-border hover:bg-washi-deep'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-navy">صورة ورمز البروفايل</span>
+                <span className="text-xs font-semibold text-navy">
+                  {L('صورة ورمز البروفايل', 'Profile Seal Artwork')}
+                </span>
                 {SEAL_BY_KANJI.get(editSeal) && (
                   <span className="text-xs font-bold text-vermilion">
-                    {SEAL_BY_KANJI.get(editSeal)!.kanji} · {SEAL_BY_KANJI.get(editSeal)!.readingAr} ({SEAL_BY_KANJI.get(editSeal)!.meaningAr})
+                    {SEAL_BY_KANJI.get(editSeal)!.kanji} ·{' '}
+                    {isEn
+                      ? `${SEAL_BY_KANJI.get(editSeal)!.romaji} (${SEAL_BY_KANJI.get(editSeal)!.meaningEn})`
+                      : `${SEAL_BY_KANJI.get(editSeal)!.readingAr} (${SEAL_BY_KANJI.get(editSeal)!.meaningAr})`}
                   </span>
                 )}
               </div>
@@ -444,7 +506,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <div className="relative w-12 h-12 rounded-xl overflow-hidden bg-white">
                         <img
                           src={seal.image}
-                          alt={`${seal.readingAr} — ${seal.meaningAr}`}
+                          alt={isEn ? `${seal.romaji} — ${seal.meaningEn}` : `${seal.readingAr} — ${seal.meaningAr}`}
                           className="w-full h-full object-cover"
                         />
                         <span
@@ -455,14 +517,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         </span>
                       </div>
                       <span className="text-[11px] font-bold leading-tight">
-                        {seal.readingAr}
+                        {isEn ? seal.romaji : seal.readingAr}
                       </span>
                       <span
                         className={`text-[10px] leading-tight ${
                           selected ? 'text-washi/80' : 'text-ink-muted'
                         }`}
                       >
-                        {seal.meaningAr}
+                        {isEn ? seal.meaningEn : seal.meaningAr}
                       </span>
                     </button>
                   );
@@ -470,7 +532,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
               <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-navy">لون إطار الختم:</span>
+                  <span className="text-xs font-semibold text-navy">
+                    {L('لون إطار الختم:', 'Seal frame color:')}
+                  </span>
                   {HANKO_COLORS.map((c) => (
                     <button
                       key={c.hex}
@@ -480,7 +544,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         editColor === c.hex ? 'ring-2 ring-navy ring-offset-2' : ''
                       }`}
                       style={{ backgroundColor: c.hex, borderColor: '#FFF' }}
-                      title={c.label}
+                      title={L(c.labelAr, c.labelEn)}
                     />
                   ))}
                 </div>
@@ -494,7 +558,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-vermilion hover:bg-vermilion-soft transition"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>حذف الحساب</span>
+                <span>{L('حذف الحساب', 'Delete Account')}</span>
               </button>
               <button
                 type="submit"
@@ -502,7 +566,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion transition"
               >
                 <Check className="w-3.5 h-3.5" />
-                <span>{saving ? 'جاري الحفظ...' : 'حفظ التغييرات'}</span>
+                <span>{saving ? L('جاري الحفظ...', 'Saving...') : L('حفظ التغييرات', 'Save Changes')}</span>
               </button>
             </div>
           </form>
@@ -513,30 +577,33 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           {
-            label: 'نقاط الإتقان',
+            label: L('نقاط الإتقان', 'Mastery Points'),
             value: user.totalPoints.toLocaleString('en-US'),
-            sub: `+${user.weeklyPoints} هذا الأسبوع`,
+            sub: L(`+${user.weeklyPoints} هذا الأسبوع`, `+${user.weeklyPoints} this week`),
             icon: Sparkles,
             accent: 'text-vermilion',
           },
           {
-            label: 'الحروف المتقنة',
+            label: L('الحروف المتقنة', 'Mastered Kana'),
             value: `${user.masteredCount} / ${TOTAL_KANA_COUNT}`,
-            sub: `${hiraganaMastered} هيراغانا · ${katakanaMastered} كاتاكانا`,
+            sub: L(
+              `${hiraganaMastered} هيراغانا · ${katakanaMastered} كاتاكانا`,
+              `${hiraganaMastered} Hiragana · ${katakanaMastered} Katakana`
+            ),
             icon: Target,
             accent: 'text-navy',
           },
           {
-            label: 'متوسط دقة الخط',
+            label: L('متوسط دقة الخط', 'Avg Stroke Accuracy'),
             value: `${user.avgAccuracy || 0}%`,
-            sub: 'بناءً على ترتيب واتجاه الخطوط',
+            sub: L('بناءً على ترتيب واتجاه الخطوط', 'Based on stroke order & direction'),
             icon: Feather,
             accent: 'text-vermilion',
           },
           {
-            label: 'إجمالي الخطوط المرسومة',
+            label: L('إجمالي الخطوط المرسومة', 'Total Strokes Drawn'),
             value: user.totalStrokes.toLocaleString('en-US'),
-            sub: 'كل خط يرسّخ الذاكرة العضلية',
+            sub: L('كل خط يرسّخ الذاكرة العضلية', 'Every stroke builds muscle memory'),
             icon: Award,
             accent: 'text-navy',
           },
@@ -564,11 +631,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="lg:col-span-8 bg-white border border-washi-border rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-navy">خريطة إتقان الحروف</h2>
+              <h2 className="text-lg font-bold text-navy">
+                {L('خريطة إتقان الحروف', 'Kana Mastery Map')}
+              </h2>
               <p className="text-xs text-ink-muted">
-                {g(
-                  'اضغطي على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.',
-                  'اضغط على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.'
+                {L(
+                  g(
+                    'اضغطي على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.',
+                    'اضغط على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.'
+                  ),
+                  'Tap any character to jump straight into its guided writing practice.'
                 )}
               </p>
             </div>
@@ -580,7 +652,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   matrixScript === 'hiragana' ? 'bg-navy text-white' : 'text-ink-muted'
                 }`}
               >
-                هيراغانا ({hiraganaMastered}/{HIRAGANA_COUNT})
+                {L('هيراغانا', 'Hiragana')} ({hiraganaMastered}/{HIRAGANA_COUNT})
               </button>
               <button
                 type="button"
@@ -589,7 +661,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   matrixScript === 'katakana' ? 'bg-navy text-white' : 'text-ink-muted'
                 }`}
               >
-                كاتاكانا ({katakanaMastered}/{KATAKANA_COUNT})
+                {L('كاتاكانا', 'Katakana')} ({katakanaMastered}/{KATAKANA_COUNT})
               </button>
             </div>
           </div>
@@ -598,7 +670,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {(['basic', 'dakuten', 'handakuten'] as KanaVariant[]).map((variantKey) => {
               const variantChars = scriptChars.filter((k) => k.variant === variantKey);
               if (variantChars.length === 0) return null;
-              const vMeta = getKanaVariantMeta(variantKey);
+              const vMeta = getKanaVariantMeta(variantKey, lang);
               return (
                 <div key={variantKey} className="space-y-2">
                   <div className="flex items-center gap-2">
@@ -626,13 +698,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                                 ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
                                 : 'bg-washi/60 text-ink border-washi-border hover:bg-washi-deep'
                           }`}
-                          title={`${k.char} (${k.arabic}) — ${vMeta.fullLabel} — إتقان ${p?.mastery ?? 0}%`}
+                          title={`${k.char} (${isEn ? k.romaji : k.arabic}) — ${vMeta.fullLabel} — ${p?.mastery ?? 0}%`}
                         >
                           <div className="font-jp-hand text-xl leading-none">{k.char}</div>
                           <div
                             className={`text-[10px] mt-1 ${mastered ? 'text-washi/80' : 'text-ink-muted'}`}
                           >
-                            {k.arabic}
+                            {isEn ? k.romaji : k.arabic}
                           </div>
                         </button>
                       );
@@ -646,13 +718,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-ink-muted">
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-navy" /> متقن (85%+)
+              <span className="w-3 h-3 rounded bg-navy" /> {L('متقن (85%+)', 'Mastered (85%+)')}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-vermilion-soft border border-vermilion/40" /> قيد التمرين
+              <span className="w-3 h-3 rounded bg-vermilion-soft border border-vermilion/40" />{' '}
+              {L('قيد التمرين', 'In Progress')}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-washi border border-washi-border" /> لم يبدأ بعد
+              <span className="w-3 h-3 rounded bg-washi border border-washi-border" />{' '}
+              {L('لم يبدأ بعد', 'Not Started')}
             </span>
           </div>
         </div>
@@ -662,12 +736,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           {/* Seals Collection */}
           <div className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-navy text-base">أختام الهانكو المكتسبة</h3>
-              <span className="text-xs font-bold text-vermilion">{seals.length} ختم</span>
+              <h3 className="font-bold text-navy text-base">
+                {L('أختام الهانكو المكتسبة', 'Earned Hanko Seals')}
+              </h3>
+              <span className="text-xs font-bold text-vermilion">
+                {seals.length} {L('ختم', seals.length === 1 ? 'seal' : 'seals')}
+              </span>
             </div>
             {seals.length === 0 ? (
               <p className="text-xs text-ink-muted">
-                {g('تدرّبي على أول حرف للحصول على ختمك الأول!', 'تدرّب على أول حرف للحصول على ختمك الأول!')}
+                {L(
+                  g('تدرّبي على أول حرف للحصول على ختمك الأول!', 'تدرّب على أول حرف للحصول على ختمك الأول!'),
+                  'Practice your first character to earn your first seal!'
+                )}
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-2.5">
@@ -677,7 +758,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     className="flex items-center gap-2.5 bg-washi/55 border border-washi-border rounded-2xl p-2.5"
                   >
                     <HankoBadge text={s.kanji} color={s.color} size="sm" />
-                    <span className="text-xs font-semibold text-ink leading-tight">{s.title}</span>
+                    <span className="text-xs font-semibold text-ink leading-tight">
+                      {localizeSealTitle(s.title, lang)}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -687,7 +770,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               onClick={onGoToEvents}
               className="w-full py-2 rounded-xl bg-washi text-navy text-xs font-bold border border-washi-border hover:bg-washi-deep transition"
             >
-              {g('شاركي في الفعاليات لكسب أختام جديدة', 'شارك في الفعاليات لكسب أختام جديدة')}
+              {L(
+                g('شاركي في الفعاليات لكسب أختام جديدة', 'شارك في الفعاليات لكسب أختام جديدة'),
+                'Join Live Events to Earn New Seals'
+              )}
             </button>
           </div>
 
@@ -695,13 +781,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           <div className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs space-y-3">
             <h3 className="font-bold text-navy text-base flex items-center gap-1.5">
               <Clock className="w-4 h-4 text-vermilion" />
-              <span>آخر التمارين</span>
+              <span>{L('آخر التمارين', 'Recent Practice')}</span>
             </h3>
             {recentLogs.length === 0 ? (
               <p className="text-xs text-ink-muted py-3 text-center">
-                {g(
-                  'لم تسجّلي تمارين بعد — ابدئي من قسم الدروس!',
-                  'لم تسجّل تمارين بعد — ابدأ من قسم الدروس!'
+                {L(
+                  g(
+                    'لم تسجّلي تمارين بعد — ابدئي من قسم الدروس!',
+                    'لم تسجّل تمارين بعد — ابدأ من قسم الدروس!'
+                  ),
+                  'No practice recorded yet — start in Lessons!'
                 )}
               </p>
             ) : (
@@ -718,12 +807,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                       <div>
                         <div className="font-semibold text-ink">
                           {log.mode === 'memory'
-                            ? 'اختبار ذاكرة'
+                            ? L('اختبار ذاكرة', 'Memory Test')
                             : log.mode === 'free'
-                              ? 'خط حر'
-                              : 'تتبع موجه'}
+                              ? L('خط حر', 'Freehand')
+                              : L('تتبع موجه', 'Guided Trace')}
                         </div>
-                        <div className="text-[11px] text-ink-muted">دقة {log.accuracy}%</div>
+                        <div className="text-[11px] text-ink-muted">
+                          {L(`دقة ${log.accuracy}%`, `${log.accuracy}% accuracy`)}
+                        </div>
                       </div>
                     </div>
                     <span className="font-bold text-vermilion">+{log.pointsEarned}</span>
@@ -740,12 +831,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="space-y-1">
           <h3 className="font-bold text-navy text-base flex items-center gap-2">
             <Trash2 className="w-4 h-4 text-vermilion" />
-            <span>حذف الحساب</span>
+            <span>{L('حذف الحساب', 'Delete Account')}</span>
           </h3>
           <p className="text-xs text-ink-muted leading-relaxed max-w-xl">
-            {g(
-              'يمكنكِ حذف حسابكِ نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتكِ، تقدمكِ في الحروف، وسجل تمارينكِ وأختامكِ بشكل دائم ولا يمكن التراجع عنه.',
-              'يمكنك حذف حسابك نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتك، تقدمك في الحروف، وسجل تمارينك وأختامك بشكل دائم ولا يمكن التراجع عنه.'
+            {L(
+              g(
+                'يمكنكِ حذف حسابكِ نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتكِ، تقدمكِ في الحروف، وسجل تمارينكِ وأختامكِ بشكل دائم ولا يمكن التراجع عنه.',
+                'يمكنك حذف حسابك نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتك، تقدمك في الحروف، وسجل تمارينك وأختامك بشكل دائم ولا يمكن التراجع عنه.'
+              ),
+              'You can permanently delete your account at any time. This erases your profile, kana mastery progress, practice logs, and earned seals and cannot be undone.'
             )}
           </p>
         </div>
@@ -755,7 +849,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-vermilion/40 bg-vermilion-soft/70 text-vermilion-dark text-xs font-bold hover:bg-vermilion hover:text-white transition shrink-0"
         >
           <Trash2 className="w-3.5 h-3.5" />
-          <span>حذف الحساب نهائياً</span>
+          <span>{L('حذف الحساب نهائياً', 'Permanently Delete Account')}</span>
         </button>
       </div>
 
@@ -776,7 +870,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-navy text-base">تأكيد حذف الحساب</h3>
+                  <h3 className="font-bold text-navy text-base">
+                    {L('تأكيد حذف الحساب', 'Confirm Account Deletion')}
+                  </h3>
                   <p className="text-[11px] text-ink-muted">{user.email}</p>
                 </div>
               </div>
@@ -785,7 +881,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 disabled={deletingAccount}
                 onClick={() => setDeleteModalOpen(false)}
                 className="p-1.5 rounded-xl bg-washi text-ink-muted hover:text-navy transition"
-                aria-label="إغلاق"
+                aria-label={L('إغلاق', 'Close')}
               >
                 <X className="w-4 h-4" />
               </button>
@@ -793,25 +889,45 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
             <div className="bg-vermilion-soft/50 border border-vermilion/25 rounded-2xl p-3.5 space-y-1.5 text-xs text-ink leading-relaxed">
               <p className="font-bold text-vermilion-dark">
-                {g(
-                  'هل أنتِ متأكدة من حذف حسابكِ نهائياً؟',
-                  'هل أنت متأكد من حذف حسابك نهائياً؟'
+                {L(
+                  g('هل أنتِ متأكدة من حذف حسابكِ نهائياً؟', 'هل أنت متأكد من حذف حسابك نهائياً؟'),
+                  'Are you sure you want to permanently delete your account?'
                 )}
               </p>
-              <ul className="list-disc pr-4 space-y-0.5 text-ink-muted">
-                <li>سيتم حذف ملفك الشخصي وختم الهانكو والبريد الإلكتروني.</li>
-                <li>سيتم مسح جميع نقاطك، تقدمك في الهيراغانا والكاتاكانا، والأختام المكتسبة.</li>
-                <li>لا يمكن استرجاع الحساب أو البيانات بعد الحذف.</li>
+              <ul className={`list-disc ${isEn ? 'pl-4' : 'pr-4'} space-y-0.5 text-ink-muted`}>
+                <li>
+                  {L(
+                    'سيتم حذف ملفك الشخصي وختم الهانكو والبريد الإلكتروني.',
+                    'Your profile, hanko seal, and email address will be removed.'
+                  )}
+                </li>
+                <li>
+                  {L(
+                    'سيتم مسح جميع نقاطك، تقدمك في الهيراغانا والكاتاكانا، والأختام المكتسبة.',
+                    'All points, Hiragana & Katakana mastery, and earned seals will be erased.'
+                  )}
+                </li>
+                <li>
+                  {L(
+                    'لا يمكن استرجاع الحساب أو البيانات بعد الحذف.',
+                    'This action cannot be reversed once confirmed.'
+                  )}
+                </li>
               </ul>
             </div>
 
             <div className="space-y-1.5">
               <label className="block text-xs font-semibold text-navy">
-                {g(
-                  'للمتابعة، اكتبي كلمة',
-                  'للمتابعة، اكتب كلمة'
-                )}{' '}
-                <span className="font-bold text-vermilion">حذف</span> في الحقل أدناه:
+                {isEn ? (
+                  <>
+                    To confirm, type <span className="font-bold text-vermilion">DELETE</span> below:
+                  </>
+                ) : (
+                  <>
+                    {g('للمتابعة، اكتبي كلمة', 'للمتابعة، اكتب كلمة')}{' '}
+                    <span className="font-bold text-vermilion">حذف</span> في الحقل أدناه:
+                  </>
+                )}
               </label>
               <input
                 type="text"
@@ -820,7 +936,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   setDeleteConfirmText(e.target.value);
                   if (deleteError) setDeleteError(null);
                 }}
-                placeholder="حذف"
+                placeholder={deleteKeyword}
                 autoFocus
                 disabled={deletingAccount}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-washi-border text-sm focus:outline-none focus:border-vermilion"
@@ -840,15 +956,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 onClick={() => setDeleteModalOpen(false)}
                 className="px-4 py-2 rounded-xl bg-washi text-navy text-xs font-bold border border-washi-border hover:bg-washi-deep transition"
               >
-                إلغاء
+                {L('إلغاء', 'Cancel')}
               </button>
               <button
                 type="submit"
-                disabled={deletingAccount || deleteConfirmText.trim() !== 'حذف'}
+                disabled={deletingAccount || !isDeleteConfirmed}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold hover:bg-vermilion-dark transition disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>{deletingAccount ? 'جاري حذف الحساب...' : 'تأكيد الحذف نهائياً'}</span>
+                <span>
+                  {deletingAccount
+                    ? L('جاري حذف الحساب...', 'Deleting...')
+                    : L('تأكيد الحذف نهائياً', 'Delete Forever')}
+                </span>
               </button>
             </div>
           </form>

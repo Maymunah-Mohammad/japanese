@@ -33,6 +33,7 @@ import { WritingCanvas } from '../components/WritingCanvas';
 import { HankoBadge } from '../components/HankoBadge';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
+import { useLang, localizeGoalText } from '../lib/i18n';
 
 interface EventsPageProps {
   user: User | null;
@@ -55,6 +56,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
   onRefreshUser,
 }) => {
   const { g } = useGender();
+  const { lang, isEn, L } = useLang();
   const [tab, setTab] = useState<'live' | 'goals'>(() =>
     new URLSearchParams(window.location.search).get('tab') === 'goals' ? 'goals' : 'live'
   );
@@ -88,7 +90,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 
   // Create room modal/panel state
   const [showCreate, setShowCreate] = useState(false);
-  const [newTitle, setNewTitle] = useState('جلسة كتابة وتحدي الهيراغانا');
+  const [newTitle, setNewTitle] = useState(
+    L('جلسة كتابة وتحدي الهيراغانا', 'Hiragana Writing & Quiz Session')
+  );
   const [newMode, setNewMode] = useState<'mixed' | 'writing' | 'quiz'>('mixed');
   const [newScope, setNewScope] = useState<'hiragana_basics' | 'hiragana_more' | 'katakana_basics'>(
     'hiragana_basics'
@@ -187,18 +191,25 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     setErrorMsg(null);
     const clean = codeToJoin.trim();
     if (!clean) {
-      setErrorMsg(g('أدخلي رمز الغرفة المكون من 4 أرقام.', 'أدخل رمز الغرفة المكون من 4 أرقام.'));
+      setErrorMsg(
+        L(
+          g('أدخلي رمز الغرفة المكون من 4 أرقام.', 'أدخل رمز الغرفة المكون من 4 أرقام.'),
+          'Enter the 4-digit room PIN.'
+        )
+      );
       return;
     }
     try {
       const res = await api.joinLiveRoom(clean, {
-        guestName: user?.name || guestName || 'متعلم ضيف',
+        guestName: user?.name || guestName || L('متعلم ضيف', 'Guest Learner'),
         clientId,
       });
       setActiveRoom(res.room);
       setParticipantId(res.participantId);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر الانضمام للغرفة.');
+      setErrorMsg(
+        err instanceof Error ? err.message : L('تعذر الانضمام للغرفة.', 'Could not join room.')
+      );
     }
   };
 
@@ -212,14 +223,16 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         scope: newScope,
         roundCount: newRounds,
         roundDurationSec: newDuration,
-        guestName: user?.name || guestName || 'مضيف الجلسة',
+        guestName: user?.name || guestName || L('مضيف الجلسة', 'Session Host'),
         clientId,
       });
       setActiveRoom(res.room);
       setParticipantId(res.participantId);
       setShowCreate(false);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'تعذر إنشاء الجلسة.');
+      setErrorMsg(
+        err instanceof Error ? err.message : L('تعذر إنشاء الجلسة.', 'Could not create session.')
+      );
     }
   };
 
@@ -250,18 +263,19 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 loadLobbyDirectory();
               }}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition"
-              title="العودة لقائمة الفعاليات"
+              title={L('العودة لقائمة الفعاليات', 'Back to Events')}
             >
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
             </button>
             <div>
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-vermilion px-2.5 py-0.5 rounded-full">
                   <Radio className="w-3 h-3 animate-pulse" />
-                  <span>جلسة مباشرة</span>
+                  <span>{L('جلسة مباشرة', 'Live Session')}</span>
                 </span>
                 <span className="text-xs text-washi/75">
-                  الجولة {Math.min(activeRoom.currentRoundIndex + 1, activeRoom.totalRounds)} /{' '}
+                  {L('الجولة', 'Round')}{' '}
+                  {Math.min(activeRoom.currentRoundIndex + 1, activeRoom.totalRounds)} /{' '}
                   {activeRoom.totalRounds}
                 </span>
               </div>
@@ -274,9 +288,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
               type="button"
               onClick={handleCopyCode}
               className="flex items-center gap-2 bg-white text-navy px-3.5 py-2 rounded-xl font-bold text-sm hover:bg-washi transition"
-              title="نسخ رمز الانضمام"
+              title={L('نسخ رمز الانضمام', 'Copy room PIN')}
             >
-              <span className="text-xs text-ink-muted font-medium">رمز الدخول:</span>
+              <span className="text-xs text-ink-muted font-medium">{L('رمز الدخول:', 'PIN:')}</span>
               <span className="tracking-widest text-vermilion">{activeRoom.code}</span>
               {copiedCode ? (
                 <Check className="w-3.5 h-3.5 text-navy" />
@@ -286,12 +300,15 @@ export const EventsPage: React.FC<EventsPageProps> = ({
             </button>
             <div className="flex items-center gap-1.5 bg-white/10 px-3 py-2 rounded-xl text-xs font-medium">
               <Users className="w-4 h-4 text-washi" />
-              <span>{activeRoom.participants.length} مشارك</span>
+              <span>
+                {activeRoom.participants.length}{' '}
+                {L('مشارك', activeRoom.participants.length === 1 ? 'player' : 'players')}
+              </span>
             </div>
           </div>
         </div>
 
-        {/* 2-Column Live Stage (Left/Main: Kahoot Rounds | Side: Slido Poll & Q&A) */}
+        {/* 2-Column Live Stage */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* MAIN STAGE */}
           <div className="lg:col-span-8 space-y-4">
@@ -300,20 +317,33 @@ export const EventsPage: React.FC<EventsPageProps> = ({
               <div className="bg-white border border-washi-border rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
                 <div className="text-center space-y-2">
                   <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-washi text-navy text-xs font-semibold border border-washi-border">
-                    <span>قاعة الانتظار · ادعُ أصدقاءك برمز الدخول</span>
+                    <span>
+                      {L(
+                        'قاعة الانتظار · ادعُ أصدقاءك برمز الدخول',
+                        'Waiting Lobby · Invite friends with the room PIN'
+                      )}
+                    </span>
                   </div>
                   <div className="text-5xl sm:text-6xl font-bold tracking-[0.25em] text-navy font-mono py-2">
                     {activeRoom.code}
                   </div>
                   <p className="text-sm text-ink-muted">
-                    يمكن للمشاركين فتح الموقع على الآيباد أو الجوال وإدخال هذا الرمز للانضمام فوراً.
+                    {L(
+                      'يمكن للمشاركين فتح الموقع على الآيباد أو الجوال وإدخال هذا الرمز للانضمام فوراً.',
+                      'Participants can open Sumi on their iPad or phone and enter this PIN to join instantly.'
+                    )}
                   </p>
                 </div>
 
                 {/* Participants Grid */}
                 <div className="bg-washi/60 border border-washi-border rounded-2xl p-4">
                   <div className="text-xs font-bold text-navy mb-3 flex items-center justify-between">
-                    <span>المشاركون في الجلسة ({activeRoom.participants.length})</span>
+                    <span>
+                      {L(
+                        `المشاركون في الجلسة (${activeRoom.participants.length})`,
+                        `Participants (${activeRoom.participants.length})`
+                      )}
+                    </span>
                     {isHost && (
                       <button
                         type="button"
@@ -324,7 +354,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         className="inline-flex items-center gap-1.5 text-xs font-semibold text-vermilion hover:underline"
                       >
                         <UserPlus className="w-3.5 h-3.5" />
-                        <span>إضافة متنافسين للتجربة</span>
+                        <span>{L('إضافة متنافسين للتجربة', 'Add Practice Bots')}</span>
                       </button>
                     )}
                   </div>
@@ -340,7 +370,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                             <span>{p.name}</span>
                             {p.isHost && (
                               <span className="text-[10px] bg-navy text-white px-1.5 py-0.5 rounded-md">
-                                المضيف
+                                {L('المضيف', 'Host')}
                               </span>
                             )}
                           </div>
@@ -362,11 +392,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       className="inline-flex items-center gap-2 px-8 py-3.5 rounded-2xl bg-vermilion text-white font-bold text-base shadow-sm hover:bg-vermilion-dark transition"
                     >
                       <Play className="w-5 h-5 fill-current" />
-                      <span>بدء الجلسة الآن</span>
+                      <span>{L('بدء الجلسة الآن', 'Start Session Now')}</span>
                     </button>
                   ) : (
                     <div className="text-sm text-navy bg-washi px-5 py-3 rounded-2xl border border-washi-border">
-                      بانتظار المضيف لبدء الجلسة... يمكنك التصويت في الاستطلاع الجانبي أثناء الانتظار!
+                      {L(
+                        'بانتظار المضيف لبدء الجلسة... يمكنك التصويت في الاستطلاع الجانبي أثناء الانتظار!',
+                        'Waiting for the host to start... You can vote in the side poll while waiting!'
+                      )}
                     </div>
                   )}
                 </div>
@@ -380,10 +413,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 <div className="flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <span className="px-3 py-1 rounded-full text-xs font-bold bg-navy text-white">
-                      {round.type === 'writing' ? 'جولة كتابة بالقلم' : 'سؤال سريع'}
+                      {round.type === 'writing'
+                        ? L('جولة كتابة بالقلم', 'Writing Round')
+                        : L('سؤال سريع', 'Quick Quiz')}
                     </span>
                     <span className="text-xs text-ink-muted">
-                      أجاب {activeRoom.answeredCount} / {activeRoom.participants.length}
+                      {L('أجاب', 'Answered')} {activeRoom.answeredCount} /{' '}
+                      {activeRoom.participants.length}
                     </span>
                   </div>
                   <div
@@ -394,7 +430,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     }`}
                   >
                     <Timer className="w-4 h-4" />
-                    <span>{secondsLeft} ث</span>
+                    <span>{L(`${secondsLeft} ث`, `${secondsLeft}s`)}</span>
                   </div>
                 </div>
 
@@ -410,7 +446,17 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 
                 {/* Prompt */}
                 <div className="text-center space-y-3 py-1">
-                  <h3 className="text-lg sm:text-xl font-bold text-navy">{round.promptAr}</h3>
+                  <h3 className="text-lg sm:text-xl font-bold text-navy">
+                    {isEn
+                      ? round.type === 'writing'
+                        ? `Write "${round.targetRomaji.toUpperCase()}" (${
+                            round.script === 'hiragana' ? 'Hiragana' : 'Katakana'
+                          })`
+                        : round.promptAr.includes('أي حرف')
+                          ? `Which character matches "${round.targetRomaji.toUpperCase()}"?`
+                          : 'How is this character pronounced?'
+                      : round.promptAr}
+                  </h3>
 
                   {round.type === 'quiz' && !round.promptAr.includes('أي حرف') && (
                     <div className="inline-flex flex-col items-center gap-2 bg-washi border border-washi-border px-10 py-5 rounded-3xl">
@@ -423,7 +469,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         className="inline-flex items-center gap-1 text-xs text-vermilion font-semibold hover:underline"
                       >
                         <Volume2 className="w-3.5 h-3.5" />
-                        <span>إعادة الصوت</span>
+                        <span>{L('إعادة الصوت', 'Replay Audio')}</span>
                       </button>
                     </div>
                   )}
@@ -435,12 +481,12 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-navy text-white text-sm font-medium hover:bg-navy-light transition"
                     >
                       <Volume2 className="w-4 h-4" />
-                      <span>استمع للنطق</span>
+                      <span>{L('استمع للنطق', 'Listen')}</span>
                     </button>
                   )}
                 </div>
 
-                {/* QUIZ OPTIONS (Refined Kahoot-style 2x2 grid in Navy/Vermilion/Ink/Beige!) */}
+                {/* QUIZ OPTIONS */}
                 {round.type === 'quiz' && round.options && (
                   <div className="grid grid-cols-2 gap-3">
                     {round.options.map((opt, idx) => {
@@ -451,6 +497,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         'bg-washi-deep text-navy border-navy/25 hover:bg-washi-border',
                       ];
                       const chosen = selectedOption === opt.id;
+                      const displayLabel = isEn && opt.sub ? opt.sub.toUpperCase() : opt.label;
                       return (
                         <button
                           key={opt.id}
@@ -471,9 +518,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                           } ${chosen ? 'ring-4 ring-vermilion/40 scale-[1.02]' : ''}`}
                         >
                           <span className="text-2xl sm:text-3xl font-bold font-jp-hand">
-                            {opt.label}
+                            {displayLabel}
                           </span>
-                          {opt.sub && (
+                          {!isEn && opt.sub && (
                             <span className="text-xs opacity-80 uppercase tracking-wider">
                               {opt.sub}
                             </span>
@@ -490,9 +537,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     {writingSubmitted ? (
                       <div className="text-center py-8 space-y-2 bg-washi/60 border border-washi-border rounded-2xl w-full">
                         <CheckCircle2 className="w-10 h-10 text-navy mx-auto" />
-                        <p className="font-bold text-navy">تم إرسال خطك للجلسة!</p>
+                        <p className="font-bold text-navy">
+                          {L('تم إرسال خطك للجلسة!', 'Your calligraphy has been submitted!')}
+                        </p>
                         <p className="text-xs text-ink-muted">
-                          بانتظار بقية المشاركين لعرض معرض الخطوط والنتائج...
+                          {L(
+                            'بانتظار بقية المشاركين لعرض معرض الخطوط والنتائج...',
+                            'Waiting for other participants to reveal the gallery & results...'
+                          )}
                         </p>
                       </div>
                     ) : (
@@ -500,7 +552,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         kana={roundKana}
                         mode="live"
                         compact
-                        submitLabel="إرسال خطي للجلسة"
+                        submitLabel={L('إرسال خطي للجلسة', 'Submit My Writing')}
                         onComplete={async (res) => {
                           setWritingSubmitted(true);
                           const r = await api.submitLiveAnswer(activeRoom.code, {
@@ -525,23 +577,25 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       }}
                       className="text-xs font-semibold text-navy bg-washi px-4 py-2 rounded-xl border border-washi-border hover:bg-washi-deep"
                     >
-                      إنهاء الجولة وعرض النتائج الآن
+                      {L('إنهاء الجولة وعرض النتائج الآن', 'End Round & Show Results')}
                     </button>
                   </div>
                 )}
               </div>
             )}
 
-            {/* STATUS: REVEAL (SLIDO DISTRIBUTION + LIVE CALLIGRAPHY GALLERY + STANDINGS) */}
+            {/* STATUS: REVEAL */}
             {activeRoom.status === 'reveal' && round && (
               <div className="bg-white border border-washi-border rounded-3xl p-6 shadow-xs space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <span className="text-xs font-bold text-vermilion">نتائج الجولة</span>
+                    <span className="text-xs font-bold text-vermilion">
+                      {L('نتائج الجولة', 'Round Results')}
+                    </span>
                     <h3 className="text-xl font-bold text-navy mt-0.5">
-                      الحرف الصحيح:{' '}
+                      {L('الحرف الصحيح:', 'Correct Character:')}{' '}
                       <span className="font-jp-hand text-3xl mx-1">{round.targetChar}</span> (
-                      {round.targetArabic} · {round.targetRomaji})
+                      {isEn ? round.targetRomaji.toUpperCase() : `${round.targetArabic} · ${round.targetRomaji}`})
                     </h3>
                   </div>
                   {isHost && (
@@ -554,16 +608,18 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       className="px-5 py-2.5 rounded-xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition"
                     >
                       {activeRoom.currentRoundIndex + 1 >= activeRoom.totalRounds
-                        ? 'عرض التتويج النهائي'
-                        : 'الجولة التالية ←'}
+                        ? L('عرض التتويج النهائي', 'Show Final Podium')
+                        : L('الجولة التالية ←', 'Next Round →')}
                     </button>
                   )}
                 </div>
 
-                {/* Slido-style Answer Distribution Bar Chart for Quiz */}
+                {/* Answer Distribution */}
                 {round.type === 'quiz' && round.options && (
                   <div className="space-y-2.5 bg-washi/55 border border-washi-border rounded-2xl p-4">
-                    <div className="text-xs font-bold text-navy mb-2">توزيع إجابات المشاركين</div>
+                    <div className="text-xs font-bold text-navy mb-2">
+                      {L('توزيع إجابات المشاركين', 'Answer Distribution')}
+                    </div>
                     {round.options.map((opt) => {
                       const count = activeRoom.optionDistribution[opt.id] ?? 0;
                       const total = Math.max(1, activeRoom.submissions.length);
@@ -578,8 +634,12 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                               ) : (
                                 <XCircle className="w-4 h-4 text-ink-muted/40" />
                               )}
-                              <span className="font-jp-hand">{opt.label}</span>
-                              {opt.sub && <span className="text-xs text-ink-muted">({opt.sub})</span>}
+                              <span className="font-jp-hand">
+                                {isEn && opt.sub ? opt.sub.toUpperCase() : opt.label}
+                              </span>
+                              {!isEn && opt.sub && (
+                                <span className="text-xs text-ink-muted">({opt.sub})</span>
+                              )}
                             </span>
                             <span className="text-xs font-bold text-navy">
                               {count} ({pct}%)
@@ -599,10 +659,12 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   </div>
                 )}
 
-                {/* Live Calligraphy Submissions Gallery for Writing Round! */}
+                {/* Live Calligraphy Submissions Gallery */}
                 {round.type === 'writing' && (
                   <div className="space-y-3">
-                    <div className="text-xs font-bold text-navy">معرض خطوط المشاركين في هذه الجولة</div>
+                    <div className="text-xs font-bold text-navy">
+                      {L('معرض خطوط المشاركين في هذه الجولة', 'Live Calligraphy Gallery')}
+                    </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                       {activeRoom.submissions.map((sub) => (
                         <div
@@ -612,18 +674,21 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                           {sub.drawingDataUrl ? (
                             <img
                               src={sub.drawingDataUrl}
-                              alt={`خط ${sub.participantName}`}
+                              alt={sub.participantName}
                               className="w-28 h-28 rounded-xl border border-washi-border bg-white object-contain"
                             />
                           ) : (
                             <div className="w-28 h-28 rounded-xl bg-washi flex items-center justify-center text-xs text-ink-muted">
-                              بدون رسم
+                              {L('بدون رسم', 'No drawing')}
                             </div>
                           )}
                           <div className="text-center">
                             <div className="text-xs font-bold text-ink">{sub.participantName}</div>
                             <div className="text-[11px] text-vermilion font-semibold">
-                              دقة {sub.accuracy}% · +{sub.points} نقطة
+                              {L(
+                                `دقة ${sub.accuracy}% · +${sub.points} نقطة`,
+                                `${sub.accuracy}% · +${sub.points} pts`
+                              )}
                             </div>
                           </div>
                         </div>
@@ -634,7 +699,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 
                 {/* Round Mini-Leaderboard */}
                 <div className="space-y-2">
-                  <div className="text-xs font-bold text-navy">الترتيب الحالي</div>
+                  <div className="text-xs font-bold text-navy">{L('الترتيب الحالي', 'Standings')}</div>
                   {activeRoom.participants.slice(0, 5).map((p, idx) => (
                     <div
                       key={p.id}
@@ -673,11 +738,16 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-vermilion-soft text-vermilion text-xs font-bold">
                     <Trophy className="w-3.5 h-3.5" />
-                    <span>انتهت الجلسة المباشرة</span>
+                    <span>{L('انتهت الجلسة المباشرة', 'Live Session Finished')}</span>
                   </div>
-                  <h3 className="text-2xl font-bold text-navy">منصة التتويج الهادئة</h3>
+                  <h3 className="text-2xl font-bold text-navy">
+                    {L('منصة التتويج الهادئة', 'Session Podium')}
+                  </h3>
                   <p className="text-xs text-ink-muted">
-                    تمت إضافة نقاط الإتقان وختم الجلسة الحية (会) لحسابات المشاركين المسجلين!
+                    {L(
+                      'تمت إضافة نقاط الإتقان وختم الجلسة الحية (会) لحسابات المشاركين المسجلين!',
+                      'Mastery points and the Live Dojo seal (会) have been awarded to signed-in participants!'
+                    )}
                   </p>
                 </div>
 
@@ -694,14 +764,18 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                             : 'bg-white border-washi-border text-ink sm:order-3'
                       }`}
                     >
-                      <span className="text-xs font-bold opacity-80">المركز {idx + 1}</span>
+                      <span className="text-xs font-bold opacity-80">
+                        {L(`المركز ${idx + 1}`, `Place #${idx + 1}`)}
+                      </span>
                       <HankoBadge
                         text={p.hankoText}
                         color={idx === 0 ? '#F5EFE6' : p.hankoColor}
                         size="md"
                       />
                       <div className="font-bold text-sm">{p.name}</div>
-                      <div className="text-lg font-bold text-vermilion">{p.score} نقطة</div>
+                      <div className="text-lg font-bold text-vermilion">
+                        {p.score} {L('نقطة', 'pts')}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -716,7 +790,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       }}
                       className="px-6 py-2.5 rounded-xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition"
                     >
-                      جولة جديدة بنفس الغرفة
+                      {L('جولة جديدة بنفس الغرفة', 'Play Again')}
                     </button>
                   )}
                   <button
@@ -727,14 +801,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     }}
                     className="px-6 py-2.5 rounded-xl bg-washi text-navy font-semibold text-sm border border-washi-border hover:bg-washi-deep transition"
                   >
-                    العودة للفعاليات
+                    {L('العودة للفعاليات', 'Back to Events')}
                   </button>
                 </div>
               </div>
             )}
           </div>
 
-          {/* SIDE PANEL: SLIDO LIVE POLL & Q&A WALL */}
+          {/* SIDE PANEL: LIVE POLL & Q&A WALL */}
           <div className="lg:col-span-4 bg-white border border-washi-border rounded-3xl p-4 shadow-xs space-y-4">
             <div className="flex bg-washi rounded-2xl p-1">
               <button
@@ -745,7 +819,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
-                <span>التصويت المباشر</span>
+                <span>{L('التصويت المباشر', 'Live Poll')}</span>
               </button>
               <button
                 type="button"
@@ -755,7 +829,12 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
-                <span>الأسئلة والتفاعل ({activeRoom.qaWall.length})</span>
+                <span>
+                  {L(
+                    `الأسئلة والتفاعل (${activeRoom.qaWall.length})`,
+                    `Q&A (${activeRoom.qaWall.length})`
+                  )}
+                </span>
               </button>
             </div>
 
@@ -766,7 +845,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     {activeRoom.activePoll.question}
                   </h4>
                   <span className="text-[11px] text-ink-muted shrink-0">
-                    {totalPollVotes} صوت
+                    {totalPollVotes} {L('صوت', totalPollVotes === 1 ? 'vote' : 'votes')}
                   </span>
                 </div>
                 <div className="space-y-2">
@@ -785,14 +864,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                           });
                           setActiveRoom(r.room);
                         }}
-                        className={`w-full text-right p-3 rounded-2xl border transition relative overflow-hidden ${
+                        className={`w-full text-start p-3 rounded-2xl border transition relative overflow-hidden ${
                           voted
                             ? 'border-vermilion bg-vermilion-soft/40'
                             : 'border-washi-border bg-washi/40 hover:border-navy/30'
                         }`}
                       >
                         <div
-                          className="absolute inset-y-0 right-0 bg-navy/10 transition-all duration-500 pointer-events-none"
+                          className={`absolute inset-y-0 ${isEn ? 'left-0' : 'right-0'} bg-navy/10 transition-all duration-500 pointer-events-none`}
                           style={{ width: `${pct}%` }}
                         />
                         <div className="relative z-10 flex items-center justify-between gap-2 text-xs">
@@ -812,14 +891,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         onClick={() => setShowNewPoll(true)}
                         className="text-xs font-semibold text-vermilion hover:underline"
                       >
-                        + طرح تصويت مباشر جديد
+                        {L('+ طرح تصويت مباشر جديد', '+ Create a New Poll')}
                       </button>
                     ) : (
                       <div className="space-y-2">
                         <input
                           value={pollQ}
                           onChange={(e) => setPollQ(e.target.value)}
-                          placeholder="سؤال التصويت..."
+                          placeholder={L('سؤال التصويت...', 'Poll question...')}
                           className="w-full px-3 py-2 text-xs rounded-xl border border-washi-border bg-washi/40 focus:outline-none focus:border-navy"
                         />
                         {pollOpts.map((val, i) => (
@@ -831,7 +910,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                               next[i] = e.target.value;
                               setPollOpts(next);
                             }}
-                            placeholder={`الخيار ${i + 1}`}
+                            placeholder={L(`الخيار ${i + 1}`, `Option ${i + 1}`)}
                             className="w-full px-3 py-1.5 text-xs rounded-xl border border-washi-border focus:outline-none focus:border-navy"
                           />
                         ))}
@@ -850,14 +929,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                             }}
                             className="flex-1 py-1.5 rounded-xl bg-navy text-white text-xs font-semibold"
                           >
-                            نشر التصويت
+                            {L('نشر التصويت', 'Publish Poll')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setShowNewPoll(false)}
                             className="px-3 py-1.5 rounded-xl bg-washi text-xs"
                           >
-                            إلغاء
+                            {L('إلغاء', 'Cancel')}
                           </button>
                         </div>
                       </div>
@@ -872,7 +951,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     e.preventDefault();
                     if (!qaInput.trim()) return;
                     const r = await api.postLiveQA(activeRoom.code, {
-                      authorName: user?.name || guestName || 'مشارك',
+                      authorName: user?.name || guestName || L('مشارك', 'Participant'),
                       text: qaInput,
                     });
                     setActiveRoom(r.room);
@@ -883,7 +962,10 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   <input
                     value={qaInput}
                     onChange={(e) => setQaInput(e.target.value)}
-                    placeholder={g('اطرحي سؤالاً أو رسالة للجلسة...', 'اطرح سؤالاً أو رسالة للجلسة...')}
+                    placeholder={L(
+                      g('اطرحي سؤالاً أو رسالة للجلسة...', 'اطرح سؤالاً أو رسالة للجلسة...'),
+                      'Ask a question or post a message...'
+                    )}
                     className="flex-1 px-3 py-2 rounded-xl border border-washi-border bg-washi/40 text-xs focus:outline-none focus:border-navy"
                   />
                   <button
@@ -894,10 +976,13 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   </button>
                 </form>
 
-                <div className="space-y-2 max-h-[340px] overflow-y-auto pl-1">
+                <div className="space-y-2 max-h-[340px] overflow-y-auto pe-1">
                   {activeRoom.qaWall.length === 0 ? (
                     <p className="text-xs text-center text-ink-muted py-6">
-                      {g('لا توجد أسئلة بعد — كوني أول من يشارك!', 'لا توجد أسئلة بعد — كن أول من يشارك!')}
+                      {L(
+                        g('لا توجد أسئلة بعد — كوني أول من يشارك!', 'لا توجد أسئلة بعد — كن أول من يشارك!'),
+                        'No questions yet — be the first to post!'
+                      )}
                     </p>
                   ) : (
                     activeRoom.qaWall.map((q) => {
@@ -953,13 +1038,18 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <div className="space-y-1.5 max-w-xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
               <Radio className="w-3.5 h-3.5" />
-              <span>تفاعل حي + تحديات مجتمعية</span>
+              <span>{L('تفاعل حي + تحديات مجتمعية', 'Live Sessions + Community Goals')}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">الفعاليات الجماعية</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              {L('الفعاليات الجماعية', 'Community Events')}
+            </h1>
             <p className="text-sm text-washi/80 leading-relaxed">
-              {g(
-                'انضمي لجلسات كتابة واختبارات جماعية مباشرة برمز دخول، أو ساهمي معنا في الأهداف التعاونية الأسبوعية.',
-                'انضم لجلسات كتابة واختبارات جماعية مباشرة برمز دخول، أو ساهم معنا في الأهداف التعاونية الأسبوعية.'
+              {L(
+                g(
+                  'انضمي لجلسات كتابة واختبارات جماعية مباشرة برمز دخول، أو ساهمي معنا في الأهداف التعاونية الأسبوعية.',
+                  'انضم لجلسات كتابة واختبارات جماعية مباشرة برمز دخول، أو ساهم معنا في الأهداف التعاونية الأسبوعية.'
+                ),
+                'Join live PIN rooms for writing & quiz rounds, or contribute together toward weekly community challenges.'
               )}
             </p>
           </div>
@@ -972,7 +1062,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 tab === 'live' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
               }`}
             >
-              الجلسات المباشرة
+              {L('الجلسات المباشرة', 'Live Sessions')}
             </button>
             <button
               type="button"
@@ -981,7 +1071,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 tab === 'goals' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
               }`}
             >
-              التحديات التعاونية
+              {L('التحديات التعاونية', 'Community Goals')}
             </button>
           </div>
         </div>
@@ -993,7 +1083,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         </div>
       )}
 
-      {/* TAB 1: KAHOOT / SLIDO LIVE SESSIONS */}
+      {/* TAB 1: LIVE SESSIONS */}
       {tab === 'live' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Join by PIN + Create Session */}
@@ -1001,17 +1091,22 @@ export const EventsPage: React.FC<EventsPageProps> = ({
             <div className="bg-white border border-washi-border rounded-3xl p-6 shadow-xs space-y-4">
               <h2 className="text-lg font-bold text-navy flex items-center gap-2">
                 <LogIn className="w-5 h-5 text-vermilion" />
-                <span>{g('انضمي برمز الغرفة (PIN)', 'انضم برمز الغرفة (PIN)')}</span>
+                <span>
+                  {L(
+                    g('انضمي برمز الغرفة (PIN)', 'انضم برمز الغرفة (PIN)'),
+                    'Join with Room PIN'
+                  )}
+                </span>
               </h2>
               {!user && (
                 <div>
                   <label className="block text-xs font-semibold text-ink-muted mb-1">
-                    اسمك في الجلسة
+                    {L('اسمك في الجلسة', 'Display Name')}
                   </label>
                   <input
                     value={guestName}
                     onChange={(e) => setGuestName(e.target.value)}
-                    placeholder={g('مثال: ميمونة', 'مثال: عمر')}
+                    placeholder={L(g('مثال: ميمونة', 'مثال: عمر'), 'e.g., Hana')}
                     className="w-full px-4 py-2.5 rounded-xl border border-washi-border bg-washi/40 text-sm focus:outline-none focus:border-navy"
                   />
                 </div>
@@ -1020,7 +1115,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                 <input
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  placeholder={g('أدخلي الرمز مثل 2026', 'أدخل الرمز مثل 2026')}
+                  placeholder={L(g('أدخلي الرمز مثل 2026', 'أدخل الرمز مثل 2026'), 'Enter PIN e.g. 2026')}
                   className="flex-1 px-4 py-3 rounded-xl border border-washi-border bg-washi/40 text-base font-bold tracking-widest text-center focus:outline-none focus:border-navy"
                 />
                 <button
@@ -1028,7 +1123,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   onClick={() => handleJoinRoom(pinInput)}
                   className="px-6 py-3 rounded-xl bg-navy text-white font-bold text-sm hover:bg-vermilion transition"
                 >
-                  دخول
+                  {L('دخول', 'Join')}
                 </button>
               </div>
             </div>
@@ -1038,7 +1133,12 @@ export const EventsPage: React.FC<EventsPageProps> = ({
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-bold text-navy flex items-center gap-2">
                   <Plus className="w-5 h-5 text-vermilion" />
-                  <span>{g('أنشئي جلسة تفاعلية جديدة', 'أنشئ جلسة تفاعلية جديدة')}</span>
+                  <span>
+                    {L(
+                      g('أنشئي جلسة تفاعلية جديدة', 'أنشئ جلسة تفاعلية جديدة'),
+                      'Host a Live Session'
+                    )}
+                  </span>
                 </h2>
                 {!showCreate && (
                   <button
@@ -1046,21 +1146,26 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     onClick={() => setShowCreate(true)}
                     className="px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold hover:bg-vermilion-dark transition"
                   >
-                    إعداد جلسة
+                    {L('إعداد جلسة', 'New Room')}
                   </button>
                 )}
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
-                {g(
-                  'استضيفي تحدياً مباشراً لصديقاتك أو للمجتمع: اختاري نوع الجولات (كتابة بالقلم أو اختبار سريع أو مختلط) وشاركي رمز الغرفة!',
-                  'استضف تحدياً مباشراً لأصدقائك أو للمجتمع: اختر نوع الجولات (كتابة بالقلم أو اختبار سريع أو مختلط) وشارك رمز الغرفة!'
+                {L(
+                  g(
+                    'استضيفي تحدياً مباشراً لصديقاتك أو للمجتمع: اختاري نوع الجولات (كتابة بالقلم أو اختبار سريع أو مختلط) وشاركي رمز الغرفة!',
+                    'استضف تحدياً مباشراً لأصدقائك أو للمجتمع: اختر نوع الجولات (كتابة بالقلم أو اختبار سريع أو مختلط) وشارك رمز الغرفة!'
+                  ),
+                  'Host an interactive challenge for friends or the community: choose writing rounds, quick quizzes, or a mix, and share the PIN!'
                 )}
               </p>
 
               {showCreate && (
                 <form onSubmit={handleCreateRoom} className="space-y-3 pt-2 border-t border-washi-border">
                   <div>
-                    <label className="block text-xs font-semibold text-navy mb-1">عنوان الجلسة</label>
+                    <label className="block text-xs font-semibold text-navy mb-1">
+                      {L('عنوان الجلسة', 'Session Title')}
+                    </label>
                     <input
                       value={newTitle}
                       onChange={(e) => setNewTitle(e.target.value)}
@@ -1070,19 +1175,23 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-navy mb-1">نوع التحدي</label>
+                      <label className="block text-xs font-semibold text-navy mb-1">
+                        {L('نوع التحدي', 'Mode')}
+                      </label>
                       <select
                         value={newMode}
                         onChange={(e) => setNewMode(e.target.value as 'mixed' | 'writing' | 'quiz')}
                         className="w-full px-3 py-2 rounded-xl border border-washi-border text-xs bg-white"
                       >
-                        <option value="mixed">مختلط (كتابة + اختبار سريع)</option>
-                        <option value="writing">تحدي كتابة بالقلم فقط</option>
-                        <option value="quiz">اختبار نطق وتعرف سريع</option>
+                        <option value="mixed">{L('مختلط (كتابة + اختبار سريع)', 'Mixed (Writing + Quiz)')}</option>
+                        <option value="writing">{L('تحدي كتابة بالقلم فقط', 'Writing Only')}</option>
+                        <option value="quiz">{L('اختبار نطق وتعرف سريع', 'Quick Quiz Only')}</option>
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-navy mb-1">الحروف المشمولة</label>
+                      <label className="block text-xs font-semibold text-navy mb-1">
+                        {L('الحروف المشمولة', 'Kana Scope')}
+                      </label>
                       <select
                         value={newScope}
                         onChange={(e) =>
@@ -1092,16 +1201,16 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                         }
                         className="w-full px-3 py-2 rounded-xl border border-washi-border text-xs bg-white"
                       >
-                        <option value="hiragana_basics">الهيراغانا الأساسية (あ・か・さ)</option>
-                        <option value="hiragana_more">الهيراغانا المتوسعة</option>
-                        <option value="katakana_basics">بداية الكاتاكانا (ア・カ)</option>
+                        <option value="hiragana_basics">{L('الهيراغانا الأساسية (あ・か・さ)', 'Hiragana Basics (あ・か・さ)')}</option>
+                        <option value="hiragana_more">{L('الهيراغانا المتوسعة', 'Extended Hiragana')}</option>
+                        <option value="katakana_basics">{L('بداية الكاتاكانا (ア・カ)', 'Katakana Basics (ア・カ)')}</option>
                       </select>
                     </div>
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label className="block text-xs font-semibold text-navy mb-1">
-                        عدد الجولات: {newRounds}
+                        {L(`عدد الجولات: ${newRounds}`, `Rounds: ${newRounds}`)}
                       </label>
                       <input
                         type="range"
@@ -1114,7 +1223,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     </div>
                     <div>
                       <label className="block text-xs font-semibold text-navy mb-1">
-                        مدة الجولة: {newDuration} ث
+                        {L(`مدة الجولة: ${newDuration} ث`, `Round Time: ${newDuration}s`)}
                       </label>
                       <input
                         type="range"
@@ -1132,14 +1241,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       type="submit"
                       className="flex-1 py-2.5 rounded-xl bg-vermilion text-white text-sm font-bold hover:bg-vermilion-dark transition"
                     >
-                      إنشاء وفتح القاعة
+                      {L('إنشاء وفتح القاعة', 'Create & Open Lobby')}
                     </button>
                     <button
                       type="button"
                       onClick={() => setShowCreate(false)}
                       className="px-4 py-2.5 rounded-xl bg-washi text-navy text-sm font-medium"
                     >
-                      إلغاء
+                      {L('إلغاء', 'Cancel')}
                     </button>
                   </div>
                 </form>
@@ -1151,7 +1260,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
           <div className="lg:col-span-7 space-y-4">
             <h2 className="text-lg font-bold text-navy flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-vermilion" />
-              <span>الجلسات المفتوحة الآن</span>
+              <span>{L('الجلسات المفتوحة الآن', 'Open Live Rooms')}</span>
             </h2>
             <div className="space-y-3">
               {rooms.map((rm) => (
@@ -1166,22 +1275,30 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                       </span>
                       <span className="text-xs px-2.5 py-0.5 rounded-full bg-washi text-navy font-medium">
                         {rm.mode === 'mixed'
-                          ? 'كتابة + اختبار'
+                          ? L('كتابة + اختبار', 'Writing + Quiz')
                           : rm.mode === 'writing'
-                            ? 'كتابة بالقلم'
-                            : 'اختبار سريع'}
+                            ? L('كتابة بالقلم', 'Writing')
+                            : L('اختبار سريع', 'Quick Quiz')}
                       </span>
                       <span className="text-xs text-ink-muted">
-                        {rm.status === 'lobby' ? 'بانتظار البدء' : rm.status === 'finished' ? 'منتهية (قابلة للإعادة)' : 'جارية الآن'}
+                        {rm.status === 'lobby'
+                          ? L('بانتظار البدء', 'Waiting')
+                          : rm.status === 'finished'
+                            ? L('منتهية (قابلة للإعادة)', 'Finished (Replayable)')
+                            : L('جارية الآن', 'In Progress')}
                       </span>
                     </div>
                     <h3 className="font-bold text-navy text-base">{rm.title}</h3>
                     <div className="text-xs text-ink-muted flex items-center gap-3">
-                      <span>المضيف: {rm.hostName}</span>
+                      <span>{L(`المضيف: ${rm.hostName}`, `Host: ${rm.hostName}`)}</span>
                       <span>•</span>
-                      <span>{rm.participantsCount} مشاركين</span>
+                      <span>
+                        {rm.participantsCount} {L('مشاركين', 'players')}
+                      </span>
                       <span>•</span>
-                      <span>{rm.totalRounds} جولات</span>
+                      <span>
+                        {rm.totalRounds} {L('جولات', 'rounds')}
+                      </span>
                     </div>
                   </div>
                   <button
@@ -1189,7 +1306,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     onClick={() => handleJoinRoom(rm.code)}
                     className="px-5 py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:bg-vermilion transition shrink-0"
                   >
-                    انضمام للجلسة
+                    {L('انضمام للجلسة', 'Join Room')}
                   </button>
                 </div>
               ))}
@@ -1197,7 +1314,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 
             {recentHistory.length > 0 && (
               <div className="bg-washi-deep/45 border border-washi-border rounded-3xl p-5 space-y-3">
-                <h3 className="text-sm font-bold text-navy">آخر الجلسات المكتملة</h3>
+                <h3 className="text-sm font-bold text-navy">
+                  {L('آخر الجلسات المكتملة', 'Recent Completed Sessions')}
+                </h3>
                 <div className="space-y-2">
                   {recentHistory.map((h, i) => (
                     <div
@@ -1206,10 +1325,14 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     >
                       <div>
                         <span className="font-bold text-navy">{h.title}</span>
-                        <span className="text-ink-muted mx-2">({h.participantsCount} مشارك)</span>
+                        <span className="text-ink-muted mx-2">
+                          ({h.participantsCount} {L('مشارك', 'players')})
+                        </span>
                       </div>
                       {h.winnerName && (
-                        <span className="font-semibold text-vermilion">المتصدر: {h.winnerName}</span>
+                        <span className="font-semibold text-vermilion">
+                          {L(`المتصدر: ${h.winnerName}`, `Winner: ${h.winnerName}`)}
+                        </span>
                       )}
                     </div>
                   ))}
@@ -1224,6 +1347,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
       {tab === 'goals' && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {goals.map((goal) => {
+            const loc = localizeGoalText(goal, lang);
             const pct = Math.min(100, Math.round((goal.currentCount / goal.targetCount) * 100));
             const daysLeft = Math.max(
               1,
@@ -1238,13 +1362,16 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   <div className="flex items-start justify-between gap-3">
                     <HankoBadge text={goal.badgeKanji} color="#C83E37" size="md" />
                     <span className="text-xs font-semibold px-3 py-1 rounded-full bg-washi text-navy border border-washi-border">
-                      متبقي {daysLeft} {daysLeft === 1 ? 'يوم' : daysLeft <= 10 ? 'أيام' : 'يوماً'}
+                      {L(
+                        `متبقي ${daysLeft} ${daysLeft === 1 ? 'يوم' : daysLeft <= 10 ? 'أيام' : 'يوماً'}`,
+                        `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left`
+                      )}
                     </span>
                   </div>
                   <div>
-                    <h3 className="font-bold text-navy text-lg leading-snug">{goal.title}</h3>
+                    <h3 className="font-bold text-navy text-lg leading-snug">{loc.title}</h3>
                     <p className="text-xs text-ink-muted mt-1.5 leading-relaxed">
-                      {goal.description}
+                      {loc.description}
                     </p>
                   </div>
 
@@ -1265,7 +1392,10 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                     </div>
                     {user && (
                       <div className="text-[11px] text-ink-muted">
-                        مساهمتك في هذا التحدي: <strong className="text-navy">{goal.myContribution} حرف</strong>
+                        {L('مساهمتك في هذا التحدي:', 'Your contribution:')}{' '}
+                        <strong className="text-navy">
+                          {goal.myContribution} {L('حرف', 'kana')}
+                        </strong>
                       </div>
                     )}
                   </div>
@@ -1273,7 +1403,9 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   {/* Top Contributors */}
                   {goal.topContributors.length > 0 && (
                     <div className="bg-washi/60 border border-washi-border rounded-2xl p-3 space-y-2">
-                      <div className="text-[11px] font-bold text-navy">أبرز المساهمين</div>
+                      <div className="text-[11px] font-bold text-navy">
+                        {L('أبرز المساهمين', 'Top Contributors')}
+                      </div>
                       {goal.topContributors.map((c, idx) => (
                         <div key={idx} className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
@@ -1293,7 +1425,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   className="w-full py-2.5 rounded-xl bg-navy text-white text-sm font-bold hover:bg-vermilion transition flex items-center justify-center gap-2"
                 >
                   <Target className="w-4 h-4" />
-                  <span>{g('ساهمي بالكتابة الآن', 'ساهم بالكتابة الآن')}</span>
+                  <span>{L(g('ساهمي بالكتابة الآن', 'ساهم بالكتابة الآن'), 'Contribute by Writing')}</span>
                 </button>
               </div>
             );

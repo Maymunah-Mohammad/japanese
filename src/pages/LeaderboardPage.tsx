@@ -3,9 +3,11 @@ import { Trophy, Sparkles, CheckCircle2, Feather } from 'lucide-react';
 import { api, type LeaderboardEntry } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
 import { useGender } from '../lib/gender';
+import { useLang, localizeRankTitle, localizeBio } from '../lib/i18n';
 
 export const LeaderboardPage: React.FC = () => {
   const { g } = useGender();
+  const { lang, L } = useLang();
   const [period, setPeriod] = useState<'weekly' | 'all'>(() =>
     new URLSearchParams(window.location.search).get('period') === 'all' ? 'all' : 'weekly'
   );
@@ -17,6 +19,7 @@ export const LeaderboardPage: React.FC = () => {
       window.history.replaceState({}, '', nextUrl);
     }
   }, [period]);
+
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -42,11 +45,14 @@ export const LeaderboardPage: React.FC = () => {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-washi/85 bg-white/10 px-3 py-1 rounded-full">
               <Trophy className="w-3.5 h-3.5 text-vermilion" />
-              <span>تصنيف هادئ مبني على الإتقان والدقة</span>
+              <span>{L('تصنيف هادئ مبني على الإتقان والدقة', 'Calm rankings built on mastery & precision')}</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">لوحة الصدارة</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">{L('لوحة الصدارة', 'Leaderboard')}</h1>
             <p className="text-sm text-washi/80">
-              النقاط تعكس جمال الخط ودقة المسارات والمشاركة في الجلسات التفاعلية.
+              {L(
+                'النقاط تعكس جمال الخط ودقة المسارات والمشاركة في الجلسات التفاعلية.',
+                'Points reflect stroke accuracy, personal-best mastery, and live dojo participation.'
+              )}
             </p>
           </div>
 
@@ -58,7 +64,7 @@ export const LeaderboardPage: React.FC = () => {
                 period === 'weekly' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
               }`}
             >
-              هذا الأسبوع
+              {L('هذا الأسبوع', 'This Week')}
             </button>
             <button
               type="button"
@@ -67,24 +73,31 @@ export const LeaderboardPage: React.FC = () => {
                 period === 'all' ? 'bg-washi text-navy' : 'text-washi/75 hover:text-white'
               }`}
             >
-              الترتيب العام
+              {L('الترتيب العام', 'All-Time')}
             </button>
           </div>
         </div>
       </div>
 
       {loading ? (
-        <div className="text-center py-16 text-sm text-ink-muted">جاري تحميل لوحة الصدارة...</div>
+        <div className="text-center py-16 text-sm text-ink-muted">
+          {L('جاري تحميل لوحة الصدارة...', 'Loading leaderboard...')}
+        </div>
       ) : entries.length === 0 ? (
         <div className="bg-white border border-washi-border rounded-3xl p-10 text-center space-y-3 shadow-xs">
           <div className="w-12 h-12 rounded-2xl bg-washi mx-auto flex items-center justify-center text-vermilion">
             <Trophy className="w-6 h-6" />
           </div>
-          <h2 className="text-lg font-bold text-navy">لا توجد حسابات في لوحة الصدارة بعد</h2>
+          <h2 className="text-lg font-bold text-navy">
+            {L('لا توجد حسابات في لوحة الصدارة بعد', 'No learners on the leaderboard yet')}
+          </h2>
           <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
-            {g(
-              'سجّلي دخولكِ وابدئي التمرّن على الحروف لتكوني أول من يظهر في لوحة الصدارة الحقيقية.',
-              'سجّل دخولك وابدأ التمرّن على الحروف لتكون أول من يظهر في لوحة الصدارة الحقيقية.'
+            {L(
+              g(
+                'سجّلي دخولكِ وابدئي التمرّن على الحروف لتكوني أول من يظهر في لوحة الصدارة الحقيقية.',
+                'سجّل دخولك وابدأ التمرّن على الحروف لتكون أول من يظهر في لوحة الصدارة الحقيقية.'
+              ),
+              'Sign in and start practicing characters to be the first learner on the leaderboard.'
             )}
           </p>
         </div>
@@ -130,7 +143,7 @@ export const LeaderboardPage: React.FC = () => {
                           : 'bg-washi text-navy border border-washi-border'
                       }`}
                     >
-                      المركز #{entry.rank}
+                      {L(`المركز #${entry.rank}`, `Rank #${entry.rank}`)}
                     </div>
                     <HankoBadge
                       text={entry.hankoText}
@@ -144,7 +157,8 @@ export const LeaderboardPage: React.FC = () => {
                           isFirst ? 'text-washi/75' : 'text-ink-muted'
                         }`}
                       >
-                        {entry.rankTitle} · <span className="font-jp-serif">{entry.rankJp}</span>
+                        {localizeRankTitle(entry.rankTitle, lang)} ·{' '}
+                        <span className="font-jp-serif">{entry.rankJp}</span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 text-2xl font-bold text-vermilion">
@@ -156,8 +170,8 @@ export const LeaderboardPage: React.FC = () => {
                         isFirst ? 'border-white/15 text-washi/85' : 'border-washi-border text-ink-muted'
                       }`}
                     >
-                      <span>{entry.masteredCount} حرف متقن</span>
-                      <span>دقة {entry.avgAccuracy || 0}%</span>
+                      <span>{L(`${entry.masteredCount} حرف متقن`, `${entry.masteredCount} mastered`)}</span>
+                      <span>{L(`دقة ${entry.avgAccuracy || 0}%`, `${entry.avgAccuracy || 0}% accuracy`)}</span>
                     </div>
                   </div>
                 );
@@ -168,15 +182,15 @@ export const LeaderboardPage: React.FC = () => {
           {/* Full Rankings Table */}
           <div className="bg-white border border-washi-border rounded-3xl overflow-hidden shadow-xs">
             <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse">
+              <table className="w-full text-start border-collapse">
                 <thead>
                   <tr className="bg-washi/80 border-b border-washi-border text-xs text-navy font-bold">
-                    <th className="py-3.5 px-4 w-16">الترتيب</th>
-                    <th className="py-3.5 px-4">المتعلم</th>
-                    <th className="py-3.5 px-4">الدرجة</th>
-                    <th className="py-3.5 px-4 text-center">الحروف المتقنة</th>
-                    <th className="py-3.5 px-4 text-center">متوسط الدقة</th>
-                    <th className="py-3.5 px-4 text-left">نقاط الإتقان</th>
+                    <th className="py-3.5 px-4 w-16 text-start">{L('الترتيب', 'Rank')}</th>
+                    <th className="py-3.5 px-4 text-start">{L('المتعلم', 'Learner')}</th>
+                    <th className="py-3.5 px-4 text-start">{L('الدرجة', 'Title')}</th>
+                    <th className="py-3.5 px-4 text-center">{L('الحروف المتقنة', 'Mastered')}</th>
+                    <th className="py-3.5 px-4 text-center">{L('متوسط الدقة', 'Avg Accuracy')}</th>
+                    <th className="py-3.5 px-4 text-end">{L('نقاط الإتقان', 'Points')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-washi-border/70 text-sm">
@@ -200,18 +214,18 @@ export const LeaderboardPage: React.FC = () => {
                                 <span>{entry.name}</span>
                                 {entry.isCurrentUser && (
                                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-vermilion text-white">
-                                    {g('أنتِ', 'أنت')}
+                                    {L(g('أنتِ', 'أنت'), 'You')}
                                   </span>
                                 )}
                               </div>
                               <div className="text-[11px] text-ink-muted line-clamp-1">
-                                {entry.bio}
+                                {localizeBio(entry.bio, lang)}
                               </div>
                             </div>
                           </div>
                         </td>
                         <td className="py-3.5 px-4 text-xs text-navy whitespace-nowrap">
-                          {entry.rankTitle}{' '}
+                          {localizeRankTitle(entry.rankTitle, lang)}{' '}
                           <span className="font-jp-serif text-vermilion">({entry.rankJp})</span>
                         </td>
                         <td className="py-3.5 px-4 text-center">
@@ -226,7 +240,7 @@ export const LeaderboardPage: React.FC = () => {
                             {entry.avgAccuracy || 0}%
                           </span>
                         </td>
-                        <td className="py-3.5 px-4 text-left font-bold text-navy">
+                        <td className="py-3.5 px-4 text-end font-bold text-navy">
                           {points.toLocaleString('en-US')}
                         </td>
                       </tr>

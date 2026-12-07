@@ -24,6 +24,7 @@ import {
   speakJapanese,
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
+import { useLang } from '../lib/i18n';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
 export type BrushKind = 'brush' | 'pen' | 'pencil';
@@ -71,9 +72,9 @@ const BRUSH_PRESETS: Record<
 };
 
 const INK_COLORS = [
-  { id: 'sumi', label: 'أسود الحبر', hex: '#141414' },
-  { id: 'navy', label: 'كحلي ياباني', hex: '#162447' },
-  { id: 'vermilion', label: 'أحمر الختم', hex: '#C83E37' },
+  { id: 'sumi', labelAr: 'أسود الحبر', labelEn: 'Sumi Black', hex: '#141414' },
+  { id: 'navy', labelAr: 'كحلي ياباني', labelEn: 'Japanese Navy', hex: '#162447' },
+  { id: 'vermilion', labelAr: 'أحمر الختم', labelEn: 'Hanko Vermilion', hex: '#C83E37' },
 ];
 
 function getSvgPathFromStroke(stroke: number[][]): string {
@@ -101,6 +102,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   submitLabel,
 }) => {
   const { gender, g } = useGender();
+  const { lang, L } = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -307,7 +309,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         setActivePoints(null);
         return;
       }
-      const check = evaluateSingleStroke(normPoints, expected, false, 90, gender);
+      const check = evaluateSingleStroke(normPoints, expected, false, 90, gender, lang);
       if (check.passed) {
         const nextStrokes: StoredStroke[] = [
           ...strokes,
@@ -320,9 +322,12 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
         if (nextStrokes.length >= kana.strokes.length) {
           const avg = Math.round(nextScores.reduce((a, b) => a + b, 0) / nextScores.length);
-          const msg = g(
-            `أحسنتِ! أتممتِ حرف ${kana.char} بدقة ${avg}%`,
-            `أحسنت! أتممت حرف ${kana.char} بدقة ${avg}%`
+          const msg = L(
+            g(
+              `أحسنتِ! أتممتِ حرف ${kana.char} بدقة ${avg}%`,
+              `أحسنت! أتممت حرف ${kana.char} بدقة ${avg}%`
+            ),
+            `Well done! Completed ${kana.char} with ${avg}% accuracy`
           );
           setFeedback({ type: 'success', text: msg, accuracy: avg });
           speakJapanese(kana.char);
@@ -379,19 +384,26 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     if (strokes.length === 0) {
       setFeedback({
         type: 'warn',
-        text: g('اكتبي الحرف أولاً ثم اضغطي للتحقق.', 'اكتب الحرف أولاً ثم اضغط للتحقق.'),
+        text: L(
+          g('اكتبي الحرف أولاً ثم اضغطي للتحقق.', 'اكتب الحرف أولاً ثم اضغط للتحقق.'),
+          'Write the character first, then tap to check.'
+        ),
       });
       return;
     }
     const evaluation = evaluateFullCharacter(
       strokes.map((s) => s.norm),
       kana.strokes,
-      gender
+      gender,
+      lang
     );
     setMemoryRevealed(true);
     setFeedback({
       type: evaluation.accuracy >= 65 ? 'success' : 'warn',
-      text: `${evaluation.feedbackAr} (الدقة ${evaluation.accuracy}%)`,
+      text: L(
+        `${evaluation.feedbackAr} (الدقة ${evaluation.accuracy}%)`,
+        `${evaluation.feedbackAr} (${evaluation.accuracy}% accuracy)`
+      ),
       accuracy: evaluation.accuracy,
     });
     if (mode !== 'live') {
@@ -423,9 +435,9 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         <div className="flex items-center gap-1">
           {(
             [
-              { id: 'brush', icon: Feather, label: 'فرشاة' },
-              { id: 'pen', icon: PenTool, label: 'حبر' },
-              { id: 'pencil', icon: Pencil, label: 'رصاص' },
+              { id: 'brush', icon: Feather, label: L('فرشاة', 'Brush') },
+              { id: 'pen', icon: PenTool, label: L('حبر', 'Ink') },
+              { id: 'pencil', icon: Pencil, label: L('رصاص', 'Pencil') },
             ] as const
           ).map((item) => {
             const Icon = item.icon;
@@ -455,7 +467,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               key={c.id}
               type="button"
               onClick={() => setInkColor(c.hex)}
-              title={c.label}
+              title={L(c.labelAr, c.labelEn)}
               className={`w-6 h-6 rounded-full border-2 transition ${
                 inkColor === c.hex ? 'scale-110 ring-2 ring-offset-2 ring-navy/40' : 'opacity-75 hover:opacity-100'
               }`}
@@ -469,7 +481,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           <button
             type="button"
             onClick={() => setApplePencilOnly((v) => !v)}
-            title="منع لمس راحة اليد — يستجيب لقلم الآيباد فقط"
+            title={L(
+              'منع لمس راحة اليد — يستجيب لقلم الآيباد فقط',
+              'Palm rejection — respond to Apple Pencil only'
+            )}
             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition ${
               applePencilOnly
                 ? 'bg-vermilion text-white border-vermilion'
@@ -477,12 +492,16 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             }`}
           >
             <Hand className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{applePencilOnly ? 'قلم الآيباد فقط' : 'قلم + لمس'}</span>
+            <span className="hidden sm:inline">
+              {applePencilOnly
+                ? L('قلم الآيباد فقط', 'Pencil Only')
+                : L('قلم + لمس', 'Pen + Touch')}
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setShowGrid((v) => !v)}
-            title="إظهار/إخفاء شبكة التوازن اليابانية"
+            title={L('إظهار/إخفاء شبكة التوازن اليابانية', 'Toggle Japanese guide grid')}
             className={`p-1.5 rounded-xl border transition ${
               showGrid
                 ? 'bg-navy/10 text-navy border-navy/20'
@@ -731,10 +750,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         {/* Corner Stroke Counter Badge */}
         <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-1.5 bg-washi/90 backdrop-blur-xs border border-washi-border px-2.5 py-1 rounded-full text-[11px] font-medium text-navy">
           <span>
-            الخطوط: {strokes.length} / {kana.strokes.length}
+            {L('الخطوط:', 'Strokes:')} {strokes.length} / {kana.strokes.length}
           </span>
           {lastPointerType === 'pen' && (
-            <span className="text-vermilion font-semibold">• قلم</span>
+            <span className="text-vermilion font-semibold">{L('• قلم', '• Pencil')}</span>
           )}
         </div>
 
@@ -742,7 +761,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         {isTraceComplete && feedback?.type === 'success' && (
           <div className="absolute bottom-3 left-3 pointer-events-none animate-fade-in">
             <div className="border-2 border-vermilion text-vermilion bg-white/95 px-2.5 py-1 rounded-lg font-jp-serif text-sm font-bold shadow-xs -rotate-3">
-              優 · متقن
+              {L('優 · متقن', '優 · Mastered')}
             </div>
           </div>
         )}
@@ -789,7 +808,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink hover:bg-washi-deep transition"
           >
             <RotateCcw className="w-4 h-4" />
-            <span>مسح</span>
+            <span>{L('مسح', 'Clear')}</span>
           </button>
           <button
             type="button"
@@ -798,7 +817,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink disabled:opacity-40 hover:bg-washi-deep transition"
           >
             <Undo2 className="w-4 h-4" />
-            <span>تراجع</span>
+            <span>{L('تراجع', 'Undo')}</span>
           </button>
           {mode !== 'live' && mode !== 'memory' && (
             <button
@@ -807,7 +826,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy/10 text-navy border border-navy/15 text-sm font-medium hover:bg-navy hover:text-white transition"
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              <span>حركة الخطوط</span>
+              <span>{L('حركة الخطوط', 'Stroke Order')}</span>
             </button>
           )}
         </div>
@@ -820,7 +839,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white text-sm font-semibold shadow-sm hover:bg-vermilion-dark disabled:opacity-45 transition"
           >
             <Sparkles className="w-4 h-4" />
-            <span>{submitLabel || 'تحقق من كتابتي'}</span>
+            <span>{submitLabel || L('تحقق من كتابتي', 'Check Writing')}</span>
           </button>
         )}
 
@@ -831,7 +850,9 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               onClick={() => setShowGlyphGuide((v) => !v)}
               className="px-3 py-2 rounded-xl bg-white border border-washi-border text-xs font-medium text-navy hover:bg-washi-deep transition"
             >
-              {showGlyphGuide ? 'إخفاء الحرف الشفاف' : 'إظهار الحرف الشفاف'}
+              {showGlyphGuide
+                ? L('إخفاء الحرف الشفاف', 'Hide Guide')
+                : L('إظهار الحرف الشفاف', 'Show Guide')}
             </button>
             <button
               type="button"
@@ -840,7 +861,8 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                 const evaluation = evaluateFullCharacter(
                   strokes.map((s) => s.norm),
                   kana.strokes,
-                  gender
+                  gender,
+                  lang
                 );
                 const snap = exportSnapshot();
                 onComplete?.({
@@ -852,13 +874,16 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                 handleClear();
                 setFeedback({
                   type: 'success',
-                  text: `تم تقييم خطك (الدقة ${evaluation.accuracy}%) — الورقة جاهزة لمحاولة جديدة!`,
+                  text: L(
+                    `تم تقييم خطك (الدقة ${evaluation.accuracy}%) — الورقة جاهزة لمحاولة جديدة!`,
+                    `Evaluated (${evaluation.accuracy}% accuracy) — sheet ready for a new try!`
+                  ),
                 });
               }}
               className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion disabled:opacity-40 transition"
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>تقييم وورقة جديدة</span>
+              <span>{L('تقييم وورقة جديدة', 'Evaluate & Next Sheet')}</span>
             </button>
           </div>
         )}

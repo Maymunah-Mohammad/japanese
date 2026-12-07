@@ -36,6 +36,14 @@ import { WritingCanvas } from '../components/WritingCanvas';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender, adaptCurricularText } from '../lib/gender';
+import {
+  useLang,
+  localizeExampleMeaning,
+  localizeGroupTitle,
+  localizeGroupSubtitle,
+  localizeKanaTip,
+  localizeSealTitle,
+} from '../lib/i18n';
 
 type StepperStage = 'trace' | 'memory';
 
@@ -87,6 +95,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   onGoToAuth,
 }) => {
   const { gender, g } = useGender();
+  const { lang, isEn, L } = useLang();
   const initialLessonState = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const groupParam = params.get('group');
@@ -341,9 +350,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
       if (res.accuracy < TRACE_PASS_SCORE) {
         setStepperNotice({
           type: 'warn',
-          text: g(
-            `دقتك ${res.accuracy}% — يجب تجاوز ${TRACE_PASS_SCORE}% للانتقال للخطوة التالية! أعيدي التتبع بدقة أكبر.`,
-            `دقتك ${res.accuracy}% — يجب تجاوز ${TRACE_PASS_SCORE}% للانتقال للخطوة التالية! أعد التتبع بدقة أكبر.`
+          text: L(
+            g(
+              `دقتك ${res.accuracy}% — يجب تجاوز ${TRACE_PASS_SCORE}% للانتقال للخطوة التالية! أعيدي التتبع بدقة أكبر.`,
+              `دقتك ${res.accuracy}% — يجب تجاوز ${TRACE_PASS_SCORE}% للانتقال للخطوة التالية! أعد التتبع بدقة أكبر.`
+            ),
+            `Accuracy ${res.accuracy}% — reach ${TRACE_PASS_SCORE}%+ to advance! Try tracing again carefully.`
           ),
         });
         transitionTimerRef.current = window.setTimeout(() => {
@@ -360,9 +372,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         }));
         setStepperNotice({
           type: 'info',
-          text: g(
-            `ممتاز! أتممتِ المرة ${nextTraceDone} من ${traceTarget} — جاري تجهيز الورقة للتكرار التالي...`,
-            `ممتاز! أتممت المرة ${nextTraceDone} من ${traceTarget} — جاري تجهيز الورقة للتكرار التالي...`
+          text: L(
+            g(
+              `ممتاز! أتممتِ المرة ${nextTraceDone} من ${traceTarget} — جاري تجهيز الورقة للتكرار التالي...`,
+              `ممتاز! أتممت المرة ${nextTraceDone} من ${traceTarget} — جاري تجهيز الورقة للتكرار التالي...`
+            ),
+            `Great! Completed ${nextTraceDone} of ${traceTarget} — preparing the next sheet...`
           ),
         });
         transitionTimerRef.current = window.setTimeout(() => {
@@ -378,13 +393,19 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         setStepperNotice({
           type: 'success',
           text: st.returningToLastTrace
-            ? g(
-                'أحسنتِ في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.',
-                'أحسنت في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.'
+            ? L(
+                g(
+                  'أحسنتِ في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.',
+                  'أحسنت في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.'
+                ),
+                'Great quick review! Returning to Memory Test with 3 fresh attempts.'
               )
-            : g(
-                `رائع! أتممتِ ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`,
-                `رائع! أتممت ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`
+            : L(
+                g(
+                  `رائع! أتممتِ ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`,
+                  `رائع! أتممت ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`
+                ),
+                `Awesome! Completed ${traceTarget} consecutive traces — moving to Memory Test (3 attempts).`
               ),
         });
         transitionTimerRef.current = window.setTimeout(() => {
@@ -407,9 +428,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         }));
         setStepperNotice({
           type: 'success',
-          text: g(
-            `أبدعتِ! نجحتِ في اختبار الذاكرة بدقة ${res.accuracy}% وأتممتِ هذا الحرف بنجاح — يمكنكِ الانتقال للحرف التالي أو إعادة التمرين.`,
-            `أبدعت! نجحت في اختبار الذاكرة بدقة ${res.accuracy}% وأتممت هذا الحرف بنجاح — يمكنك الانتقال للحرف التالي أو إعادة التمرين.`
+          text: L(
+            g(
+              `أبدعتِ! نجحتِ في اختبار الذاكرة بدقة ${res.accuracy}% وأتممتِ هذا الحرف بنجاح — يمكنكِ الانتقال للحرف التالي أو إعادة التمرين.`,
+              `أبدعت! نجحت في اختبار الذاكرة بدقة ${res.accuracy}% وأتممت هذا الحرف بنجاح — يمكنك الانتقال للحرف التالي أو إعادة التمرين.`
+            ),
+            `Wonderful! You passed Memory Test with ${res.accuracy}% accuracy — continue to the next character or practice again.`
           ),
         });
       } else {
@@ -422,13 +446,18 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           }));
           setStepperNotice({
             type: 'warn',
-            text: g(
-              `المحاولة ${nextUsed} من ${MEMORY_MAX_ATTEMPTS} (الدقة ${res.accuracy}%) — تبقّى لكِ ${
-                remaining === 1 ? 'محاولة واحدة' : 'محاولتان'
-              }. اضغطي «مسح» وحاولي بهدوء مرة أخرى.`,
-              `المحاولة ${nextUsed} من ${MEMORY_MAX_ATTEMPTS} (الدقة ${res.accuracy}%) — تبقّى لك ${
-                remaining === 1 ? 'محاولة واحدة' : 'محاولتان'
-              }. اضغط «مسح» وحاول بهدوء مرة أخرى.`
+            text: L(
+              g(
+                `المحاولة ${nextUsed} من ${MEMORY_MAX_ATTEMPTS} (الدقة ${res.accuracy}%) — تبقّى لكِ ${
+                  remaining === 1 ? 'محاولة واحدة' : 'محاولتان'
+                }. اضغطي «مسح» وحاولي بهدوء مرة أخرى.`,
+                `المحاولة ${nextUsed} من ${MEMORY_MAX_ATTEMPTS} (الدقة ${res.accuracy}%) — تبقّى لك ${
+                  remaining === 1 ? 'محاولة واحدة' : 'محاولتان'
+                }. اضغط «مسح» وحاول بهدوء مرة أخرى.`
+              ),
+              `Attempt ${nextUsed} of ${MEMORY_MAX_ATTEMPTS} (${res.accuracy}%) — ${remaining} ${
+                remaining === 1 ? 'attempt' : 'attempts'
+              } left. Tap Clear and try calmly again.`
             ),
           });
         } else {
@@ -438,9 +467,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           }));
           setStepperNotice({
             type: 'warn',
-            text: g(
-              'استنفدتِ المحاولات الثلاث — لا بأس أبداً! سنعود للخطوة الأخيرة من «التتبع والتعلم» لمراجعة واحدة ثم نعود لاختبار الذاكرة.',
-              'استنفدت المحاولات الثلاث — لا بأس أبداً! سنعود للخطوة الأخيرة من «التتبع والتعلم» لمراجعة واحدة ثم نعود لاختبار الذاكرة.'
+            text: L(
+              g(
+                'استنفدتِ المحاولات الثلاث — لا بأس أبداً! سنعود للخطوة الأخيرة من «التتبع والتعلم» لمراجعة واحدة ثم نعود لاختبار الذاكرة.',
+                'استنفدت المحاولات الثلاث — لا بأس أبداً! سنعود للخطوة الأخيرة من «التتبع والتعلم» لمراجعة واحدة ثم نعود لاختبار الذاكرة.'
+              ),
+              'All 3 attempts used — no worries! Stepping back for 1 quick guided trace before retrying Memory Test.'
             ),
           });
           transitionTimerRef.current = window.setTimeout(() => {
@@ -567,24 +599,42 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     const strengthNotes: string[] = [];
     if (strongChars.length > 0) {
       strengthNotes.push(
-        `أداء متقن في ${strongChars.map((r) => `${r.kana.char} (${r.accuracy}%)`).join('، ')}.`
+        L(
+          `أداء متقن في ${strongChars.map((r) => `${r.kana.char} (${r.accuracy}%)`).join('، ')}.`,
+          `Strong mastery in ${strongChars.map((r) => `${r.kana.char} (${r.accuracy}%)`).join(', ')}.`
+        )
       );
     }
     if (practicedReports.length >= 2 && totalDirMistakes === 0) {
-      strengthNotes.push('التزام ممتاز باتجاه وترتيب الخطوط دون أي خط معكوس.');
+      strengthNotes.push(
+        L(
+          'التزام ممتاز باتجاه وترتيب الخطوط دون أي خط معكوس.',
+          'Excellent adherence to stroke order and direction with zero reversed strokes.'
+        )
+      );
     }
     if (lessonAvgAccuracy >= 84) {
-      strengthNotes.push(`ثبات وتوازن عالٍ داخل مربع الكتابة بمتوسط دقة ${lessonAvgAccuracy}%.`);
+      strengthNotes.push(
+        L(
+          `ثبات وتوازن عالٍ داخل مربع الكتابة بمتوسط دقة ${lessonAvgAccuracy}%.`,
+          `Steady balance inside the practice grid with ${lessonAvgAccuracy}% average accuracy.`
+        )
+      );
     }
     if (memoryTestedCount > 0) {
       strengthNotes.push(
-        g(
-          `قدرة جيدة على الاسترجاع من الذاكرة (تدرّبتِ عليها في ${memoryTestedCount} ${
-            memoryTestedCount === 1 ? 'حرف' : 'حروف'
-          }).`,
-          `قدرة جيدة على الاسترجاع من الذاكرة (تدرّبت عليها في ${memoryTestedCount} ${
-            memoryTestedCount === 1 ? 'حرف' : 'حروف'
-          }).`
+        L(
+          g(
+            `قدرة جيدة على الاسترجاع من الذاكرة (تدرّبتِ عليها في ${memoryTestedCount} ${
+              memoryTestedCount === 1 ? 'حرف' : 'حروف'
+            }).`,
+            `قدرة جيدة على الاسترجاع من الذاكرة (تدرّبت عليها في ${memoryTestedCount} ${
+              memoryTestedCount === 1 ? 'حرف' : 'حروف'
+            }).`
+          ),
+          `Solid memory recall practiced across ${memoryTestedCount} ${
+            memoryTestedCount === 1 ? 'character' : 'characters'
+          }.`
         )
       );
     }
@@ -592,48 +642,69 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     const weaknessNotes: string[] = [];
     if (weakChars.length > 0) {
       weaknessNotes.push(
-        `الحروف التي تحتاج إعادة تركيز: ${weakChars
-          .map((r) => `${r.kana.char} (${r.accuracy}%)`)
-          .join('، ')}.`
+        L(
+          `الحروف التي تحتاج إعادة تركيز: ${weakChars
+            .map((r) => `${r.kana.char} (${r.accuracy}%)`)
+            .join('، ')}.`,
+          `Characters needing extra focus: ${weakChars
+            .map((r) => `${r.kana.char} (${r.accuracy}%)`)
+            .join(', ')}.`
+        )
       );
     }
     if (totalDirMistakes > 0) {
       weaknessNotes.push(
-        g(
-          `انتبهي لاتجاه بدء الخطوط (${totalDirMistakes} ${
-            totalDirMistakes === 1 ? 'محاولة باتجاه معكوس' : 'محاولات باتجاه معكوس'
-          }) — ابدئي دائماً من النقطة الحمراء المرقّمة.`,
-          `انتبه لاتجاه بدء الخطوط (${totalDirMistakes} ${
-            totalDirMistakes === 1 ? 'محاولة باتجاه معكوس' : 'محاولات باتجاه معكوس'
-          }) — ابدأ دائماً من النقطة الحمراء المرقّمة.`
+        L(
+          g(
+            `انتبهي لاتجاه بدء الخطوط (${totalDirMistakes} ${
+              totalDirMistakes === 1 ? 'محاولة باتجاه معكوس' : 'محاولات باتجاه معكوس'
+            }) — ابدئي دائماً من النقطة الحمراء المرقّمة.`,
+            `انتبه لاتجاه بدء الخطوط (${totalDirMistakes} ${
+              totalDirMistakes === 1 ? 'محاولة باتجاه معكوس' : 'محاولات باتجاه معكوس'
+            }) — ابدأ دائماً من النقطة الحمراء المرقّمة.`
+          ),
+          `Watch stroke direction (${totalDirMistakes} reversed ${
+            totalDirMistakes === 1 ? 'attempt' : 'attempts'
+          }) — always begin at the numbered red dot.`
         )
       );
     }
     if (totalRetries >= 3) {
       weaknessNotes.push(
-        g(
-          'بعض المنحنيات احتاجت أكثر من محاولة — شاهدي أنيميشن «حركة الخطوط» قبل التتبع ببطء.',
-          'بعض المنحنيات احتاجت أكثر من محاولة — شاهد أنيميشن «حركة الخطوط» قبل التتبع ببطء.'
+        L(
+          g(
+            'بعض المنحنيات احتاجت أكثر من محاولة — شاهدي أنيميشن «حركة الخطوط» قبل التتبع ببطء.',
+            'بعض المنحنيات احتاجت أكثر من محاولة — شاهد أنيميشن «حركة الخطوط» قبل التتبع ببطء.'
+          ),
+          'Some curves took extra retries — play the "Stroke Order" animation before tracing slowly.'
         )
       );
     }
     if (practicedReports.length > 0 && memoryTestedCount === 0) {
       weaknessNotes.push(
-        g(
-          'جرّبي الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.',
-          'جرّب الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.'
+        L(
+          g(
+            'جرّبي الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.',
+            'جرّب الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.'
+          ),
+          'Try "Memory Test" mode to verify recall without the faded guide.'
         )
       );
     }
     if (unpracticedChars.length > 0) {
       weaknessNotes.push(
-        g(
-          `تبقّى ${unpracticedChars.length} ${
-            unpracticedChars.length === 1 ? 'حرف لم تتمرني عليه بعد' : 'حروف لم تتمرني عليها بعد'
-          }: ${unpracticedChars.map((r) => r.kana.char).join(' ')}.`,
-          `تبقّى ${unpracticedChars.length} ${
-            unpracticedChars.length === 1 ? 'حرف لم تتمرن عليه بعد' : 'حروف لم تتمرن عليها بعد'
-          }: ${unpracticedChars.map((r) => r.kana.char).join(' ')}.`
+        L(
+          g(
+            `تبقّى ${unpracticedChars.length} ${
+              unpracticedChars.length === 1 ? 'حرف لم تتمرني عليه بعد' : 'حروف لم تتمرني عليها بعد'
+            }: ${unpracticedChars.map((r) => r.kana.char).join(' ')}.`,
+            `تبقّى ${unpracticedChars.length} ${
+              unpracticedChars.length === 1 ? 'حرف لم تتمرن عليه بعد' : 'حروف لم تتمرن عليها بعد'
+            }: ${unpracticedChars.map((r) => r.kana.char).join(' ')}.`
+          ),
+          `${unpracticedChars.length} unpracticed ${
+            unpracticedChars.length === 1 ? 'character' : 'characters'
+          } remaining: ${unpracticedChars.map((r) => r.kana.char).join(' ')}.`
         )
       );
     }
@@ -648,18 +719,26 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               onClick={() => setActiveGroupId(null)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-washi text-navy text-sm font-medium hover:bg-washi-deep transition"
             >
-              <ArrowRight className="w-4 h-4" />
-              <span>كل الدروس</span>
+              <ArrowRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+              <span>{L('كل الدروس', 'All Lessons')}</span>
             </button>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-jp-serif text-vermilion font-bold text-sm">
                   {activeGroup.jpLabel}
                 </span>
-                <h2 className="font-bold text-navy text-base">{activeGroup.titleAr}</h2>
+                <h2 className="font-bold text-navy text-base">
+                  {activeSimilarGroup
+                    ? L(activeGroup.titleAr, `Compare: ${activeSimilarGroup.items.map((i) => i.char).join(' · ')}`)
+                    : localizeGroupTitle(activeGroup, lang)}
+                </h2>
               </div>
               <p className="text-xs text-ink-muted">
-                {adaptCurricularText(activeGroup.subtitleAr, gender)}
+                {activeSimilarGroup
+                  ? L(activeSimilarGroup.titleAr, activeSimilarGroup.titleEn)
+                  : isEn
+                    ? localizeGroupSubtitle(activeGroup, lang)
+                    : adaptCurricularText(activeGroup.subtitleAr, gender)}
               </p>
             </div>
           </div>
@@ -670,13 +749,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               const p = progressMap.get(k.char);
               const isCurrent = idx === activeCharIdx;
               const isMastered = Boolean(p?.mastered);
-              const vMeta = getKanaVariantMeta(k.variant);
+              const vMeta = getKanaVariantMeta(k.variant, lang);
               return (
                 <button
                   key={k.char}
                   type="button"
                   onClick={() => switchCharacter(idx)}
-                  title={`${k.char} (${k.arabic}) — ${vMeta.fullLabel}`}
+                  title={`${k.char} (${isEn ? k.romaji : k.arabic}) — ${vMeta.fullLabel}`}
                   className={`relative w-11 h-11 rounded-xl font-jp-hand text-xl font-semibold border transition flex items-center justify-center ${
                     isCurrent
                       ? 'bg-navy text-white border-navy shadow-sm scale-105'
@@ -705,7 +784,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-vermilion">
                 <Eye className="w-4 h-4" />
-                <span>قاعدة التمييز البصري ({activeSimilarGroup.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'})</span>
+                <span>
+                  {L(
+                    `قاعدة التمييز البصري (${activeSimilarGroup.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'})`,
+                    `Visual Distinction Rule (${activeSimilarGroup.script === 'hiragana' ? 'Hiragana' : 'Katakana'})`
+                  )}
+                </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {activeSimilarGroup.items.map((item) => {
@@ -721,9 +805,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       }`}
                     >
                       <span className="font-jp-hand text-sm">{item.char}</span>
-                      <span>({k?.arabic})</span>
+                      <span>({isEn ? k?.romaji : k?.arabic})</span>
                       <span className={isCurrent ? 'text-washi/80' : 'text-ink-muted'}>
-                        · {item.markerAr}
+                        · {L(item.markerAr, item.markerEn)}
                       </span>
                     </span>
                   );
@@ -731,7 +815,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               </div>
             </div>
             <p className="text-xs text-ink leading-relaxed">
-              {adaptCurricularText(activeSimilarGroup.diffTipAr, gender)}
+              {isEn
+                ? activeSimilarGroup.diffTipEn
+                : adaptCurricularText(activeSimilarGroup.diffTipAr, gender)}
             </p>
           </div>
         )}
@@ -749,7 +835,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       <div className="space-y-1">
                         <Brain className="w-7 h-7 text-vermilion mx-auto" />
                         <span className="block text-[10px] font-bold text-navy leading-tight">
-                          اختبار الذاكرة
+                          {L('اختبار الذاكرة', 'Memory Test')}
                         </span>
                       </div>
                     ) : (
@@ -762,27 +848,38 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
                       <span
                         className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                          getKanaVariantMeta(currentKana.variant).pillClass
+                          getKanaVariantMeta(currentKana.variant, lang).pillClass
                         }`}
                       >
-                        {getKanaVariantMeta(currentKana.variant).fullLabel}
+                        {getKanaVariantMeta(currentKana.variant, lang).fullLabel}
                       </span>
                       {currentKana.baseChar && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-washi text-ink-muted border border-washi-border">
-                          <span>من</span>
+                          <span>{L('من', 'from')}</span>
                           <span className="font-jp-hand text-navy font-bold">{currentKana.baseChar}</span>
                         </span>
                       )}
                     </div>
                     <div className="flex items-baseline gap-2">
-                      <span className="text-3xl font-bold text-ink">{currentKana.arabic}</span>
-                      <span className="text-lg font-medium text-vermilion uppercase tracking-wider">
-                        {currentKana.romaji}
-                      </span>
+                      {isEn ? (
+                        <span className="text-3xl font-bold text-ink uppercase tracking-wider">
+                          {currentKana.romaji}
+                        </span>
+                      ) : (
+                        <>
+                          <span className="text-3xl font-bold text-ink">{currentKana.arabic}</span>
+                          <span className="text-lg font-medium text-vermilion uppercase tracking-wider">
+                            {currentKana.romaji}
+                          </span>
+                        </>
+                      )}
                     </div>
                     <p className="text-xs text-ink-muted mt-1">
-                      عدد الخطوط: <strong className="text-navy">{currentKana.strokes.length}</strong> ·{' '}
-                      {currentKana.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'}
+                      {L('عدد الخطوط:', 'Strokes:')}{' '}
+                      <strong className="text-navy">{currentKana.strokes.length}</strong> ·{' '}
+                      {currentKana.script === 'hiragana'
+                        ? L('هيراغانا', 'Hiragana')
+                        : L('كاتاكانا', 'Katakana')}
                     </p>
                     <button
                       type="button"
@@ -790,7 +887,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-medium hover:bg-navy-light transition"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      <span>استمع للنطق الياباني</span>
+                      <span>{L('استمع للنطق الياباني', 'Listen to Pronunciation')}</span>
                     </button>
                   </div>
                 </div>
@@ -800,7 +897,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs">
                   <span className="text-ink-muted font-medium">
-                    {g('أعلى درجة إتقان حققتِها لهذا الحرف', 'أعلى درجة إتقان حققتها لهذا الحرف')}
+                    {L(
+                      g('أعلى درجة إتقان حققتِها لهذا الحرف', 'أعلى درجة إتقان حققتها لهذا الحرف'),
+                      'Personal Best Mastery'
+                    )}
                   </span>
                   <span className="font-bold text-navy">{masteryPct}%</span>
                 </div>
@@ -816,24 +916,28 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               <div className="bg-washi/70 border border-washi-border rounded-2xl p-4 space-y-1.5">
                 <div className="text-xs font-bold text-navy flex items-center gap-1.5">
                   <Feather className="w-3.5 h-3.5 text-vermilion" />
-                  <span>إرشاد الخط والتوازن</span>
+                  <span>{L('إرشاد الخط والتوازن', 'Stroke & Balance Tip')}</span>
                 </div>
                 <p className="text-sm text-ink leading-relaxed">
-                  {adaptCurricularText(currentKana.tipAr, gender)}
+                  {isEn
+                    ? localizeKanaTip(currentKana, lang)
+                    : adaptCurricularText(currentKana.tipAr, gender)}
                 </p>
               </div>
 
               {/* Vocabulary Example */}
               <div className="flex items-center justify-between bg-navy/5 border border-navy/10 rounded-2xl px-4 py-3">
                 <div>
-                  <div className="text-[11px] text-ink-muted">مثال كلمة يابانية</div>
+                  <div className="text-[11px] text-ink-muted">
+                    {L('مثال كلمة يابانية', 'Japanese Word Example')}
+                  </div>
                   <div className="flex items-baseline gap-2 mt-0.5">
                     <span className="font-jp-serif text-xl font-bold text-navy">
                       {currentKana.example.jp}
                     </span>
                     <span className="text-xs text-ink-muted">({currentKana.example.romaji})</span>
                     <span className="text-sm font-semibold text-vermilion">
-                      — {currentKana.example.ar}
+                      — {localizeExampleMeaning(currentKana.example.ar, lang)}
                     </span>
                   </div>
                 </div>
@@ -841,7 +945,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   type="button"
                   onClick={() => speakJapanese(currentKana.example.jp)}
                   className="p-2 rounded-xl bg-white border border-washi-border text-navy hover:bg-navy hover:text-white transition"
-                  title="استمع للكلمة"
+                  title={L('استمع للكلمة', 'Listen to word')}
                 >
                   <Volume2 className="w-4 h-4" />
                 </button>
@@ -855,8 +959,8 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   onClick={() => switchCharacter(Math.max(0, activeCharIdx - 1))}
                   className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-washi-border text-sm font-medium text-navy disabled:opacity-35 hover:bg-washi transition"
                 >
-                  <ChevronRight className="w-4 h-4" />
-                  <span>الحرف السابق</span>
+                  <ChevronRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+                  <span>{L('الحرف السابق', 'Previous')}</span>
                 </button>
                 {showNextLessonBtn ? (
                   <button
@@ -871,7 +975,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         : 'bg-navy hover:bg-vermilion'
                     }`}
                   >
-                    <span>عرض النتائج</span>
+                    <span>{L('عرض النتائج', 'View Results')}</span>
                     <ChevronDown className="w-4 h-4" />
                   </button>
                 ) : (
@@ -882,8 +986,8 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     }
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-sm font-medium hover:bg-navy-light transition"
                   >
-                    <span>الحرف التالي</span>
-                    <ChevronLeft className="w-4 h-4" />
+                    <span>{L('الحرف التالي', 'Next Character')}</span>
+                    <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
                   </button>
                 )}
               </div>
@@ -905,15 +1009,15 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         <Sparkles className="w-4 h-4 text-vermilion shrink-0" />
                         <span>
                           {rewardBanner.isFirstAttempt
-                            ? g(
+                            ? L(
                                 `أول رقم مسجّل لهذا الحرف: ${rewardBanner.accuracy}%!`,
-                                `أول رقم مسجّل لهذا الحرف: ${rewardBanner.accuracy}%!`
+                                `First score recorded for this kana: ${rewardBanner.accuracy}%!`
                               )
-                            : g(
+                            : L(
                                 `رقم قياسي جديد! تحسّن خطك من ${rewardBanner.previousBest}% إلى ${rewardBanner.accuracy}% (+${
                                   rewardBanner.accuracy - rewardBanner.previousBest
                                 }%)`,
-                                `رقم قياسي جديد! تحسّن خطك من ${rewardBanner.previousBest}% إلى ${rewardBanner.accuracy}% (+${
+                                `New personal best! Improved from ${rewardBanner.previousBest}% to ${rewardBanner.accuracy}% (+${
                                   rewardBanner.accuracy - rewardBanner.previousBest
                                 }%)`
                               )}
@@ -921,17 +1025,23 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       </div>
                       {rewardBanner.points > 0 && (
                         <span className="text-xs font-bold bg-vermilion text-white px-2.5 py-0.5 rounded-full shrink-0">
-                          +{rewardBanner.points} نقطة
+                          +{rewardBanner.points} {L('نقطة', 'pts')}
                         </span>
                       )}
                     </div>
                     <div className="flex items-center justify-between text-xs text-washi/80">
                       <span>
                         {rewardBanner.saved
-                          ? 'ارتفع عدّاد إتقانك وتمت المساهمة في الأهداف الجماعية.'
-                          : g(
-                              'سجّلي دخولك لحفظ أرقامك القياسية في ملفك.',
-                              'سجّل دخولك لحفظ أرقامك القياسية في ملفك.'
+                          ? L(
+                              'ارتفع عدّاد إتقانك وتمت المساهمة في الأهداف الجماعية.',
+                              'Your mastery increased and contributed to community goals.'
+                            )
+                          : L(
+                              g(
+                                'سجّلي دخولك لحفظ أرقامك القياسية في ملفك.',
+                                'سجّل دخولك لحفظ أرقامك القياسية في ملفك.'
+                              ),
+                              'Sign in to save your personal bests to your profile.'
                             )}
                       </span>
                       {!rewardBanner.saved && (
@@ -940,7 +1050,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                           onClick={onGoToAuth}
                           className="underline font-semibold text-white shrink-0"
                         >
-                          دخول
+                          {L('دخول', 'Sign in')}
                         </button>
                       )}
                     </div>
@@ -950,14 +1060,19 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     <div className="flex items-center gap-2 text-sm font-bold text-navy">
                       <TrendingUp className="w-4 h-4 text-vermilion shrink-0" />
                       <span>
-                        درجتك الآن {rewardBanner.accuracy}% · أعلى درجة{' '}
-                        {g('حققتِها', 'حققتها')} كانت {rewardBanner.bestAccuracy}%
+                        {L(
+                          `درجتك الآن ${rewardBanner.accuracy}% · أعلى درجة ${g('حققتِها', 'حققتها')} كانت ${rewardBanner.bestAccuracy}%`,
+                          `This attempt: ${rewardBanner.accuracy}% · Your personal best is ${rewardBanner.bestAccuracy}%`
+                        )}
                       </span>
                     </div>
                     <p className="text-xs text-ink-muted leading-relaxed">
-                      {g(
-                        `لم يرتفع عدّاد الإتقان هذه المرة لأنكِ سبق وحققتِ ${rewardBanner.bestAccuracy}% — جرّبي مرة أخرى لتتجاوزي رقمك القياسي وتحسّني خطك!`,
-                        `لم يرتفع عدّاد الإتقان هذه المرة لأنك سبق وحققت ${rewardBanner.bestAccuracy}% — جرّب مرة أخرى لتتجاوز رقمك القياسي وتحسّن خطك!`
+                      {L(
+                        g(
+                          `لم يرتفع عدّاد الإتقان هذه المرة لأنكِ سبق وحققتِ ${rewardBanner.bestAccuracy}% — جرّبي مرة أخرى لتتجاوزي رقمك القياسي وتحسّني خطك!`,
+                          `لم يرتفع عدّاد الإتقان هذه المرة لأنك سبق وحققت ${rewardBanner.bestAccuracy}% — جرّب مرة أخرى لتتجاوز رقمك القياسي وتحسّن خطك!`
+                        ),
+                        `Mastery stays at your personal best of ${rewardBanner.bestAccuracy}% — try again to beat your record!`
                       )}
                     </p>
                   </div>
@@ -971,7 +1086,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         className="inline-flex items-center gap-1.5 bg-vermilion text-white text-xs px-2.5 py-1 rounded-lg font-medium"
                       >
                         <Award className="w-3.5 h-3.5" />
-                        <span>ختم جديد: {s.title} ({s.kanji})</span>
+                        <span>
+                          {L('ختم جديد:', 'New Seal:')} {localizeSealTitle(s.title, lang)} ({s.kanji})
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -990,7 +1107,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     {
                       id: 'trace' as const,
                       stepNum: '1',
-                      label: 'التتبع والتعلم',
+                      label: L('التتبع والتعلم', 'Trace & Learn'),
                       sub: `${Math.min(currentStepper.traceDone, traceTarget)} / ${traceTarget}`,
                       icon: BookOpen,
                       unlocked: true,
@@ -999,10 +1116,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     {
                       id: 'memory' as const,
                       stepNum: '2',
-                      label: 'اختبار الذاكرة',
+                      label: L('اختبار الذاكرة', 'Memory Test'),
                       sub: currentStepper.memoryPassed
-                        ? 'مكتمل ✓'
-                        : `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} محاولات`,
+                        ? L('مكتمل ✓', 'Passed ✓')
+                        : L(
+                            `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} محاولات`,
+                            `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} tries`
+                          ),
                       icon: Brain,
                       unlocked:
                         currentStepper.traceDone >= traceTarget ||
@@ -1075,8 +1195,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-navy">
                       {currentStepper.returningToLastTrace
-                        ? 'مراجعة الخطوة الأخيرة قبل العودة لاختبار الذاكرة:'
-                        : 'التكرار المتتالي:'}
+                        ? L(
+                            'مراجعة الخطوة الأخيرة قبل العودة لاختبار الذاكرة:',
+                            'Quick trace review before returning to Memory Test:'
+                          )
+                        : L('التكرار المتتالي:', 'Consecutive traces:')}
                     </span>
                     <div className="flex items-center gap-1.5">
                       {Array.from({ length: traceTarget }).map((_, idx) => {
@@ -1102,7 +1225,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   {/* Choose 5 or 7 consecutive traces + 90% precision rule */}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-vermilion-soft text-vermilion-dark border border-vermilion/25">
-                      شرط الانتقال: 90%+
+                      {L('شرط الانتقال: 90%+', 'Pass: 90%+')}
                     </span>
                     <div className="inline-flex items-center bg-washi rounded-xl p-0.5 border border-washi-border text-[11px] font-bold">
                       {([5, 7] as const).map((cnt) => (
@@ -1122,7 +1245,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                               : 'text-ink-muted hover:text-navy'
                           }`}
                         >
-                          {cnt === 5 ? '5 مرات' : '7 مرات'}
+                          {cnt === 5 ? L('5 مرات', '5 reps') : L('7 مرات', '7 reps')}
                         </button>
                       ))}
                     </div>
@@ -1133,10 +1256,25 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               {currentStepper.stage === 'memory' && (
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
                   <div className="text-xs sm:text-sm text-navy">
-                    {g('اكتبي', 'اكتب')} حرف <strong>«{currentKana.arabic}» ({currentKana.romaji})</strong> من ذاكرتك بدون النظر للنموذج.
+                    {isEn ? (
+                      <>
+                        Write <strong className="uppercase">"{currentKana.romaji}"</strong> from
+                        memory without the guide.
+                      </>
+                    ) : (
+                      <>
+                        {g('اكتبي', 'اكتب')} حرف{' '}
+                        <strong>
+                          «{currentKana.arabic}» ({currentKana.romaji})
+                        </strong>{' '}
+                        من ذاكرتك بدون النظر للنموذج.
+                      </>
+                    )}
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[11px] font-bold text-ink-muted">المحاولات:</span>
+                    <span className="text-[11px] font-bold text-ink-muted">
+                      {L('المحاولات:', 'Attempts:')}
+                    </span>
                     <div className="flex items-center gap-1.5">
                       {Array.from({ length: MEMORY_MAX_ATTEMPTS }).map((_, idx) => {
                         const used = idx < currentStepper.memoryAttemptsUsed;
@@ -1169,7 +1307,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-navy"
                       >
                         <RotateCcw className="w-3 h-3" />
-                        <span>إعادة</span>
+                        <span>{L('إعادة', 'Reset')}</span>
                       </button>
                     )}
                   </div>
@@ -1227,12 +1365,15 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               </div>
               <div>
                 <h3 className="font-bold text-navy text-base sm:text-lg">
-                  نتائج الدرس: نقاط القوة ونقاط الضعف
+                  {L('نتائج الدرس: نقاط القوة ونقاط الضعف', 'Lesson Results: Strengths & Focus Areas')}
                 </h3>
                 <p className="text-xs text-ink-muted">
-                  {g(
-                    'تتحدث تلقائياً مع كل حرف تكتبينه لمعرفة ما أتقنتيه وما يحتاج تمريناً إضافياً.',
-                    'تتحدث تلقائياً مع كل حرف تكتبه لمعرفة ما أتقنته وما يحتاج تمريناً إضافياً.'
+                  {L(
+                    g(
+                      'تتحدث تلقائياً مع كل حرف تكتبينه لمعرفة ما أتقنتيه وما يحتاج تمريناً إضافياً.',
+                      'تتحدث تلقائياً مع كل حرف تكتبه لمعرفة ما أتقنته وما يحتاج تمريناً إضافياً.'
+                    ),
+                    'Updates automatically as you write each character to highlight mastery and areas to review.'
                   )}
                 </p>
               </div>
@@ -1240,13 +1381,14 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
 
             <div className="flex flex-wrap items-center gap-2">
               <div className="px-3.5 py-1.5 rounded-xl bg-washi border border-washi-border text-xs font-semibold text-navy">
-                المكتمل:{' '}
+                {L('المكتمل:', 'Practiced:')}{' '}
                 <span dir="ltr" className="font-bold">
                   {practicedReports.length} / {groupChars.length}
                 </span>
               </div>
               <div className="px-3.5 py-1.5 rounded-xl bg-washi border border-washi-border text-xs font-semibold text-navy">
-                متوسط الدقة: <span className="text-vermilion font-bold">{lessonAvgAccuracy}%</span>
+                {L('متوسط الدقة:', 'Avg Accuracy:')}{' '}
+                <span className="text-vermilion font-bold">{lessonAvgAccuracy}%</span>
               </div>
             </div>
           </div>
@@ -1264,7 +1406,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     switchCharacter(r.index);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`text-right p-3.5 rounded-2xl border transition hover:scale-[1.02] space-y-2 ${
+                  className={`text-start p-3.5 rounded-2xl border transition hover:scale-[1.02] space-y-2 ${
                     isStrong
                       ? 'bg-navy/5 border-navy/25'
                       : isWeak
@@ -1285,7 +1427,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             : 'bg-white text-ink-muted border border-washi-border'
                       }`}
                     >
-                      {r.practiced ? `${r.accuracy}%` : 'لم يبدأ'}
+                      {r.practiced ? `${r.accuracy}%` : L('لم يبدأ', 'New')}
                     </span>
                   </div>
                   <div className="h-1.5 rounded-full bg-washi-deep overflow-hidden">
@@ -1297,13 +1439,15 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     />
                   </div>
                   <div className="text-[11px] text-ink-muted flex items-center justify-between">
-                    <span>{r.kana.arabic}</span>
+                    <span className={isEn ? 'uppercase font-semibold' : ''}>
+                      {isEn ? r.kana.romaji : r.kana.arabic}
+                    </span>
                     <span>
                       {isStrong
-                        ? 'نقطة قوة'
+                        ? L('نقطة قوة', 'Strong')
                         : isWeak
-                          ? 'يحتاج تمرين'
-                          : g('اضغطي للتمرين', 'اضغط للتمرين')}
+                          ? L('يحتاج تمرين', 'Review')
+                          : L(g('اضغطي للتمرين', 'اضغط للتمرين'), 'Practice')}
                     </span>
                   </div>
                 </button>
@@ -1317,20 +1461,26 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             <div className="bg-navy/[0.04] border border-navy/15 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-2 text-navy font-bold text-sm">
                 <TrendingUp className="w-4 h-4 text-navy" />
-                <span>نقاط القوة في هذا الدرس</span>
+                <span>{L('نقاط القوة في هذا الدرس', 'Strengths in This Lesson')}</span>
               </div>
               {practicedReports.length === 0 ? (
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  {g(
-                    'ابدئي بكتابة أول حرف بالقلم لتظهر لكِ نقاط قوتك وإتقانك هنا.',
-                    'ابدأ بكتابة أول حرف بالقلم لتظهر لك نقاط قوتك وإتقانك هنا.'
+                  {L(
+                    g(
+                      'ابدئي بكتابة أول حرف بالقلم لتظهر لكِ نقاط قوتك وإتقانك هنا.',
+                      'ابدأ بكتابة أول حرف بالقلم لتظهر لك نقاط قوتك وإتقانك هنا.'
+                    ),
+                    'Write your first character to see your strengths and mastery highlights here.'
                   )}
                 </p>
               ) : strengthNotes.length === 0 ? (
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  {g(
-                    'استمري بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.',
-                    'استمر بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.'
+                  {L(
+                    g(
+                      'استمري بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.',
+                      'استمر بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.'
+                    ),
+                    'Keep practicing calmly—characters reaching 80%+ accuracy will appear here.'
                   )}
                 </p>
               ) : (
@@ -1349,18 +1499,24 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             <div className="bg-vermilion-soft/45 border border-vermilion/25 rounded-2xl p-4 sm:p-5 space-y-3">
               <div className="flex items-center gap-2 text-vermilion-dark font-bold text-sm">
                 <AlertTriangle className="w-4 h-4 text-vermilion" />
-                <span>نقاط الضعف وما يحتاج تركيزاً</span>
+                <span>{L('نقاط الضعف وما يحتاج تركيزاً', 'Areas to Focus On')}</span>
               </div>
               {practicedReports.length === 0 ? (
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  {g(
-                    'سيحلل التطبيق اتجاه خطوطك ودقتها تلقائياً ويقترح لكِ الحروف التي تستحق مراجعة إضافية.',
-                    'سيحلل التطبيق اتجاه خطوطك ودقتها تلقائياً ويقترح لك الحروف التي تستحق مراجعة إضافية.'
+                  {L(
+                    g(
+                      'سيحلل التطبيق اتجاه خطوطك ودقتها تلقائياً ويقترح لكِ الحروف التي تستحق مراجعة إضافية.',
+                      'سيحلل التطبيق اتجاه خطوطك ودقتها تلقائياً ويقترح لك الحروف التي تستحق مراجعة إضافية.'
+                    ),
+                    'Sumi automatically analyzes stroke order and accuracy to suggest which kana to review.'
                   )}
                 </p>
               ) : weaknessNotes.length === 0 ? (
                 <p className="text-xs text-navy font-medium leading-relaxed">
-                  ما شاء الله! لا توجد نقاط ضعف واضحة في هذا الدرس — يمكنك الانتقال بثقة إلى الدرس التالي.
+                  {L(
+                    'ما شاء الله! لا توجد نقاط ضعف واضحة في هذا الدرس — يمكنك الانتقال بثقة إلى الدرس التالي.',
+                    'Great work! No weak spots detected in this lesson — move confidently to the next one.'
+                  )}
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -1385,7 +1541,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                           }}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-vermilion/30 text-xs font-bold text-vermilion-dark hover:bg-vermilion hover:text-white transition"
                         >
-                          <span>إعادة تمرين</span>
+                          <span>{L('إعادة تمرين', 'Retry')}</span>
                           <span className="font-jp-hand text-sm">{r.kana.char}</span>
                         </button>
                       ))}
@@ -1401,17 +1557,24 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             <div className="text-xs sm:text-sm text-ink-muted">
               {nextGroup ? (
                 <span>
-                  الدرس القادم:{' '}
-                  <strong className="text-navy">{nextGroup.titleAr}</strong>{' '}
+                  {L('الدرس القادم:', 'Up next:')}{' '}
+                  <strong className="text-navy">
+                    {SIMILAR_GROUP_BY_ID.has(nextGroup.id)
+                      ? L(nextGroup.titleAr, `Compare: ${nextGroup.chars.join(' · ')}`)
+                      : localizeGroupTitle(nextGroup, lang)}
+                  </strong>{' '}
                   <span className="font-jp-serif text-vermilion font-semibold">
                     ({nextGroup.jpLabel})
                   </span>
                 </span>
               ) : (
                 <span className="font-semibold text-navy">
-                  {g(
-                    'أتممتِ جميع دروس الهيراغانا والكاتاكانا الأساسية!',
-                    'أتممت جميع دروس الهيراغانا والكاتاكانا الأساسية!'
+                  {L(
+                    g(
+                      'أتممتِ جميع دروس الهيراغانا والكاتاكانا الأساسية!',
+                      'أتممت جميع دروس الهيراغانا والكاتاكانا الأساسية!'
+                    ),
+                    'You have completed all Hiragana & Katakana lessons!'
                   )}
                 </span>
               )}
@@ -1427,8 +1590,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-vermilion text-white text-sm font-bold hover:bg-vermilion-dark transition shadow-xs"
             >
-              <span>{nextGroup ? 'الانتقال للدرس التالي' : 'العودة لكل الدروس'}</span>
-              <ChevronLeft className="w-4 h-4" />
+              <span>
+                {nextGroup
+                  ? L('الانتقال للدرس التالي', 'Next Lesson')
+                  : L('العودة لكل الدروس', 'Back to All Lessons')}
+              </span>
+              <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
             </button>
           </div>
         </section>
@@ -1455,13 +1622,20 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           <div className="space-y-1.5 max-w-xl">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-washi/80 bg-white/10 px-3 py-1 rounded-full">
               <Feather className="w-3.5 h-3.5 text-vermilion" />
-              <span>منهج تدريجي هادئ لقلم الآيباد</span>
+              <span>
+                {L('منهج تدريجي هادئ لقلم الآيباد', 'Calm, step-by-step curriculum for Apple Pencil')}
+              </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">دوجو الكتابة اليابانية</h1>
+            <h1 className="text-2xl sm:text-3xl font-bold">
+              {L('دوجو الكتابة اليابانية', 'Japanese Writing Dojo')}
+            </h1>
             <p className="text-sm text-washi/80 leading-relaxed">
-              {g(
-                'تعلّمي الحروف خطوة بخطوة بدون استعجال. اختاري مجموعة صغيرة، شاهدي حركة الخطوط، تتبّعيها بقلمك، ثم اختبري ذاكرتك.',
-                'تعلّم الحروف خطوة بخطوة بدون استعجال. اختر مجموعة صغيرة، شاهد حركة الخطوط، تتبّعها بقلمك، ثم اختبر ذاكرتك.'
+              {L(
+                g(
+                  'تعلّمي الحروف خطوة بخطوة بدون استعجال. اختاري مجموعة صغيرة، شاهدي حركة الخطوط، تتبّعيها بقلمك، ثم اختبري ذاكرتك.',
+                  'تعلّم الحروف خطوة بخطوة بدون استعجال. اختر مجموعة صغيرة، شاهد حركة الخطوط، تتبّعها بقلمك، ثم اختبر ذاكرتك.'
+                ),
+                'Learn kana calmly step by step. Pick a row, watch the stroke order, trace with your pen, and test your memory.'
               )}
             </p>
           </div>
@@ -1477,12 +1651,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   : 'text-washi/75 hover:text-white'
               }`}
             >
-              <span>الهيراغانا · ひらがな</span>
+              <span>{L('الهيراغانا · ひらがな', 'Hiragana · ひらがな')}</span>
               <span className="text-[11px] opacity-75">
                 <span dir="ltr">
                   {masteredHiragana} / {HIRAGANA_COUNT}
                 </span>{' '}
-                متقن
+                {L('متقن', 'mastered')}
               </span>
             </button>
             <button
@@ -1494,12 +1668,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   : 'text-washi/75 hover:text-white'
               }`}
             >
-              <span>الكاتاكانا · カタカナ</span>
+              <span>{L('الكاتاكانا · カタカナ', 'Katakana · カタカナ')}</span>
               <span className="text-[11px] opacity-75">
                 <span dir="ltr">
                   {masteredKatakana} / {KATAKANA_COUNT}
                 </span>{' '}
-                متقن
+                {L('متقن', 'mastered')}
               </span>
             </button>
             <button
@@ -1511,9 +1685,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   : 'text-washi/75 hover:text-white'
               }`}
             >
-              <span>متشابهة بالشكل · 似た文字</span>
+              <span>{L('متشابهة بالشكل · 似た文字', 'Similar Shapes · 似た文字')}</span>
               <span className="text-[11px] opacity-75">
-                {SIMILAR_KANA_GROUPS.length} مجموعة تمييز
+                {L(`${SIMILAR_KANA_GROUPS.length} مجموعة تمييز`, `${SIMILAR_KANA_GROUPS.length} lookalike sets`)}
               </span>
             </button>
           </div>
@@ -1528,26 +1702,40 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             <div className="space-y-0.5">
               <div className="flex items-center gap-2 text-navy font-bold text-base">
                 <Eye className="w-4 h-4 text-vermilion" />
-                <span>أحرف متشابهة بالشكل ومختلفة بالنطق</span>
+                <span>
+                  {L(
+                    'أحرف متشابهة بالشكل ومختلفة بالنطق',
+                    'Visually Similar Kana with Different Sounds'
+                  )}
+                </span>
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
-                {g(
-                  'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمعي للصوت وقارني بينها ثم تدرّبي على كتابتها معاً.',
-                  'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمع للصوت وقارن بينها ثم تدرّب على كتابتها معاً.'
+                {L(
+                  g(
+                    'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمعي للصوت وقارني بينها ثم تدرّبي على كتابتها معاً.',
+                    'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمع للصوت وقارن بينها ثم تدرّب على كتابتها معاً.'
+                  ),
+                  'Each set groups lookalike characters from the same script (Hiragana-only or Katakana-only). Listen, compare their visual cues, and practice writing them side by side.'
                 )}
               </p>
             </div>
             <div className="flex bg-washi rounded-xl p-1 border border-washi-border shrink-0 self-start sm:self-center">
               {(
                 [
-                  { id: 'all' as const, label: `الكل (${SIMILAR_KANA_GROUPS.length})` },
+                  { id: 'all' as const, label: L(`الكل (${SIMILAR_KANA_GROUPS.length})`, `All (${SIMILAR_KANA_GROUPS.length})`) },
                   {
                     id: 'hiragana' as const,
-                    label: `هيراغانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`,
+                    label: L(
+                      `هيراغانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`,
+                      `Hiragana (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`
+                    ),
                   },
                   {
                     id: 'katakana' as const,
-                    label: `كاتاكانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`,
+                    label: L(
+                      `كاتاكانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`,
+                      `Katakana (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`
+                    ),
                   },
                 ]
               ).map((opt) => (
@@ -1590,19 +1778,25 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                               : 'bg-vermilion-soft text-vermilion-dark border-vermilion/25'
                           }`}
                         >
-                          {sg.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'}
+                          {sg.script === 'hiragana'
+                            ? L('هيراغانا', 'Hiragana')
+                            : L('كاتاكانا', 'Katakana')}
                         </span>
                         <span className="font-jp-hand text-sm font-bold text-ink">
                           {sg.items.map((i) => i.char).join('  ·  ')}
                         </span>
                       </div>
-                      <h3 className="text-base font-bold text-navy mt-2">{sg.titleAr}</h3>
-                      <p className="text-xs text-ink-muted mt-0.5">{sg.subtitleAr}</p>
+                      <h3 className="text-base font-bold text-navy mt-2">
+                        {L(sg.titleAr, sg.titleEn)}
+                      </h3>
+                      <p className="text-xs text-ink-muted mt-0.5">
+                        {L(sg.subtitleAr, sg.subtitleEn)}
+                      </p>
                     </div>
                     {allMastered && (
                       <span className="inline-flex items-center gap-1 text-xs font-bold text-vermilion bg-vermilion-soft px-2.5 py-1 rounded-xl shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>متقنة</span>
+                        <span>{L('متقنة', 'Mastered')}</span>
                       </span>
                     )}
                   </div>
@@ -1632,7 +1826,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             <button
                               type="button"
                               onClick={() => speakJapanese(item.char)}
-                              title={`استماع لنطق ${k?.arabic ?? item.char}`}
+                              title={L(
+                                `استماع لنطق ${k?.arabic ?? item.char}`,
+                                `Listen to ${k?.romaji ?? item.char}`
+                              )}
                               className="p-1 rounded-lg bg-white border border-washi-border text-navy hover:text-vermilion hover:border-vermilion/40 transition"
                             >
                               <Volume2 className="w-3.5 h-3.5" />
@@ -1646,12 +1843,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             <span className="font-jp-hand text-4xl text-navy leading-none group-hover:scale-105 transition">
                               {item.char}
                             </span>
-                            <span className="text-xs font-bold text-vermilion mt-1">
-                              {k?.arabic}
+                            <span className="text-xs font-bold text-vermilion mt-1 uppercase">
+                              {isEn ? k?.romaji : k?.arabic}
                             </span>
                           </button>
                           <p className="text-[11px] text-ink-muted leading-snug pt-1 border-t border-washi-border/70 w-full">
-                            {item.markerAr}
+                            {L(item.markerAr, item.markerEn)}
                           </p>
                         </div>
                       );
@@ -1660,14 +1857,18 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
 
                   {/* Key Visual Difference Tip */}
                   <div className="bg-washi/70 border border-washi-border rounded-2xl px-3.5 py-2.5 text-xs text-ink leading-relaxed">
-                    <span className="font-bold text-vermilion">الفرق البصري: </span>
-                    <span>{adaptCurricularText(sg.diffTipAr, gender)}</span>
+                    <span className="font-bold text-vermilion">
+                      {L('الفرق البصري: ', 'Visual Cue: ')}
+                    </span>
+                    <span>
+                      {isEn ? sg.diffTipEn : adaptCurricularText(sg.diffTipAr, gender)}
+                    </span>
                   </div>
 
                   {/* Card Footer */}
                   <div className="flex items-center justify-between gap-3 pt-1">
                     <span className="text-[11px] text-ink-muted">
-                      الإتقان:{' '}
+                      {L('الإتقان:', 'Mastered:')}{' '}
                       <strong className="text-navy" dir="ltr">
                         {masteredCount} / {sg.items.length}
                       </strong>
@@ -1678,7 +1879,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-vermilion transition"
                     >
                       <Feather className="w-3.5 h-3.5" />
-                      <span>{g('تدرّبي على التمييز', 'تدرّب على التمييز')}</span>
+                      <span>{L(g('تدرّبي على التمييز', 'تدرّب على التمييز'), 'Practice Distinction')}</span>
                     </button>
                   </div>
                 </div>
@@ -1701,21 +1902,25 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-washi text-navy border border-washi-border">
-                        الدرس {group.order}
+                        {L(`الدرس ${group.order}`, `Lesson ${group.order}`)}
                       </span>
                       <span className="font-jp-serif text-sm font-bold text-vermilion">
                         {group.jpLabel}
                       </span>
                     </div>
-                    <h3 className="text-lg font-bold text-navy mt-2">{group.titleAr}</h3>
+                    <h3 className="text-lg font-bold text-navy mt-2">
+                      {localizeGroupTitle(group, lang)}
+                    </h3>
                     <p className="text-xs text-ink-muted mt-0.5">
-                      {adaptCurricularText(group.subtitleAr, gender)}
+                      {isEn
+                        ? localizeGroupSubtitle(group, lang)
+                        : adaptCurricularText(group.subtitleAr, gender)}
                     </p>
                   </div>
                   {pct === 100 && (
                     <span className="inline-flex items-center gap-1 text-xs font-bold text-vermilion bg-vermilion-soft px-2.5 py-1 rounded-xl">
                       <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>مكتمل</span>
+                      <span>{L('مكتمل', 'Complete')}</span>
                     </span>
                   )}
                 </div>
@@ -1727,7 +1932,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       .map((ch, idx) => ({ ch, idx, kana: KANA_BY_CHAR.get(ch) }))
                       .filter((entry) => (entry.kana?.variant ?? 'basic') === variantKey);
                     if (variantEntries.length === 0) return null;
-                    const vMeta = getKanaVariantMeta(variantKey);
+                    const vMeta = getKanaVariantMeta(variantKey, lang);
                     return (
                       <div key={variantKey} className="space-y-1.5">
                         <div className="flex items-center gap-2">
@@ -1757,7 +1962,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                               >
                                 <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
                                 <div className="text-[11px] text-ink-muted mt-0.5">
-                                  {kana?.arabic}
+                                  {isEn ? kana?.romaji : kana?.arabic}
                                 </div>
                               </button>
                             );
@@ -1772,7 +1977,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <div className="flex-1 space-y-1">
                     <div className="flex justify-between text-[11px] text-ink-muted">
-                      <span>التقدم</span>
+                      <span>{L('التقدم', 'Progress')}</span>
                       <span dir="ltr">
                         {masteredInGroup} / {group.chars.length}
                       </span>
@@ -1789,7 +1994,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     onClick={() => openGroup(group.id, 0)}
                     className="px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-vermilion transition shrink-0"
                   >
-                    {masteredInGroup > 0 ? 'مواصلة التمرين' : g('ابدئي الكتابة', 'ابدأ الكتابة')}
+                    {masteredInGroup > 0
+                      ? L('مواصلة التمرين', 'Continue')
+                      : L(g('ابدئي الكتابة', 'ابدأ الكتابة'), 'Start Writing')}
                   </button>
                 </div>
               </div>

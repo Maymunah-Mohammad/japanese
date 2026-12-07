@@ -21,28 +21,32 @@ export interface KanaChar {
   strokes: StrokePoint[][];
 }
 
-export function getKanaVariantMeta(variant: KanaVariant = 'basic'): {
+export function getKanaVariantMeta(
+  variant: KanaVariant = 'basic',
+  lang: 'ar' | 'en' = 'ar'
+): {
   shortLabel: string;
   fullLabel: string;
   pillClass: string;
 } {
+  const en = lang === 'en';
   if (variant === 'dakuten') {
     return {
-      shortLabel: 'مشتق ゛',
-      fullLabel: 'مشتق · داكوتين (゛)',
+      shortLabel: en ? 'Dakuten ゛' : 'مشتق ゛',
+      fullLabel: en ? 'Derived · Dakuten (゛)' : 'مشتق · داكوتين (゛)',
       pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
     };
   }
   if (variant === 'handakuten') {
     return {
-      shortLabel: 'مشتق ゜',
-      fullLabel: 'مشتق · هانداكوتين (゜)',
+      shortLabel: en ? 'Handakuten ゜' : 'مشتق ゜',
+      fullLabel: en ? 'Derived · Handakuten (゜)' : 'مشتق · هانداكوتين (゜)',
       pillClass: 'bg-amber-50 text-amber-900 border-amber-300/80',
     };
   }
   return {
-    shortLabel: 'أساسي',
-    fullLabel: 'حرف أساسي',
+    shortLabel: en ? 'Basic' : 'أساسي',
+    fullLabel: en ? 'Basic Kana' : 'حرف أساسي',
     pillClass: 'bg-navy/10 text-navy border-navy/20',
   };
 }

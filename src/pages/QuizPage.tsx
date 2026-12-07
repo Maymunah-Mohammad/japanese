@@ -17,6 +17,7 @@ import { WritingCanvas } from '../components/WritingCanvas';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender } from '../lib/gender';
+import { useLang, localizeExampleMeaning } from '../lib/i18n';
 
 type QuizScope =
   | 'h_basic'
@@ -54,6 +55,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   onPracticeSaved,
 }) => {
   const { g } = useGender();
+  const { lang, isEn, L } = useLang();
 
   const [scope, setScope] = useState<QuizScope>('h_basic');
   const [deckSize, setDeckSize] = useState<5 | 10 | 15>(5);
@@ -208,17 +210,23 @@ export const QuizPage: React.FC<QuizPageProps> = ({
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold bg-vermilion px-3 py-1 rounded-full">
                 <Award className="w-3.5 h-3.5" />
-                <span>انتهى الاختبار</span>
+                <span>{L('انتهى الاختبار', 'Test Complete')}</span>
               </div>
               <h1 className="text-2xl sm:text-3xl font-bold">
-                {g('نتيجة اختبارك الذاتي', 'نتيجة اختبارك الذاتي')}
+                {L('نتيجة اختبارك الذاتي', 'Your Self-Test Results')}
               </h1>
               <p className="text-sm text-washi/80">
                 {avgAcc >= 85
-                  ? g('أداء ممتاز وذاكرة قوية جداً في كتابة الحروف!', 'أداء ممتاز وذاكرة قوية جداً في كتابة الحروف!')
-                  : g(
-                      'تقدم جميل! راجعي الحروف التي احتاجت تلميحاً لتثبيتها أكثر.',
-                      'تقدم جميل! راجع الحروف التي احتاجت تلميحاً لتثبيتها أكثر.'
+                  ? L(
+                      'أداء ممتاز وذاكرة قوية جداً في كتابة الحروف!',
+                      'Excellent recall and crisp calligraphy!'
+                    )
+                  : L(
+                      g(
+                        'تقدم جميل! راجعي الحروف التي احتاجت تلميحاً لتثبيتها أكثر.',
+                        'تقدم جميل! راجع الحروف التي احتاجت تلميحاً لتثبيتها أكثر.'
+                      ),
+                      'Nice progress! Review the cards that needed hints to lock them in.'
                     )}
               </p>
             </div>
@@ -229,7 +237,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                   onClick={() => startQuiz(needsReview.map((r) => r.kana))}
                   className="px-4 py-2.5 rounded-xl bg-vermilion text-white text-xs sm:text-sm font-bold hover:bg-vermilion-dark transition"
                 >
-                  إعادة الحروف الصعبة ({needsReview.length})
+                  {L(`إعادة الحروف الصعبة (${needsReview.length})`, `Retry Tricky Cards (${needsReview.length})`)}
                 </button>
               )}
               <button
@@ -237,7 +245,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                 onClick={() => startQuiz()}
                 className="px-4 py-2.5 rounded-xl bg-washi text-navy text-xs sm:text-sm font-bold hover:bg-white transition"
               >
-                اختبار جديد
+                {L('اختبار جديد', 'New Test')}
               </button>
               <button
                 type="button"
@@ -247,7 +255,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                 }}
                 className="px-4 py-2.5 rounded-xl bg-white/10 text-white border border-white/15 text-xs sm:text-sm font-semibold hover:bg-white/20 transition"
               >
-                تغيير النطاق
+                {L('تغيير النطاق', 'Change Scope')}
               </button>
             </div>
           </div>
@@ -256,24 +264,24 @@ export const QuizPage: React.FC<QuizPageProps> = ({
         {/* Metrics */}
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-white border border-washi-border rounded-3xl p-5 text-center space-y-1">
-            <div className="text-xs text-ink-muted font-medium">متوسط الدقة</div>
+            <div className="text-xs text-ink-muted font-medium">{L('متوسط الدقة', 'Avg Accuracy')}</div>
             <div className="text-3xl font-bold text-navy">{avgAcc}%</div>
           </div>
           <div className="bg-white border border-washi-border rounded-3xl p-5 text-center space-y-1">
-            <div className="text-xs text-ink-muted font-medium">البطاقات الناجحة</div>
+            <div className="text-xs text-ink-muted font-medium">{L('البطاقات الناجحة', 'Cards Passed')}</div>
             <div className="text-3xl font-bold text-vermilion" dir="ltr">
               {passedCount} / {results.length}
             </div>
           </div>
           <div className="bg-white border border-washi-border rounded-3xl p-5 text-center space-y-1">
-            <div className="text-xs text-ink-muted font-medium">التلميحات المستخدمة</div>
+            <div className="text-xs text-ink-muted font-medium">{L('التلميحات المستخدمة', 'Hints Used')}</div>
             <div className="text-3xl font-bold text-ink">{totalHints}</div>
           </div>
         </div>
 
         {/* Per-card breakdown */}
         <div className="bg-white border border-washi-border rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
-          <h2 className="font-bold text-navy text-base">تفاصيل البطاقات</h2>
+          <h2 className="font-bold text-navy text-base">{L('تفاصيل البطاقات', 'Card Breakdown')}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
             {results.map((r, i) => (
               <div
@@ -288,7 +296,13 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               >
                 <div className="font-jp-hand text-4xl text-navy leading-none">{r.kana.char}</div>
                 <div className="text-xs font-bold text-ink">
-                  {r.kana.arabic} · <span className="text-vermilion uppercase">{r.kana.romaji}</span>
+                  {isEn ? (
+                    <span className="text-vermilion uppercase">{r.kana.romaji}</span>
+                  ) : (
+                    <>
+                      {r.kana.arabic} · <span className="text-vermilion uppercase">{r.kana.romaji}</span>
+                    </>
+                  )}
                 </div>
                 <div className="flex items-center justify-center gap-1.5 text-[11px]">
                   <span
@@ -299,7 +313,9 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     {r.accuracy}%
                   </span>
                   {r.hintsUsed > 0 && (
-                    <span className="text-ink-muted">· {r.hintsUsed} تلميح</span>
+                    <span className="text-ink-muted">
+                      · {r.hintsUsed} {L('تلميح', r.hintsUsed === 1 ? 'hint' : 'hints')}
+                    </span>
                   )}
                 </div>
               </div>
@@ -329,10 +345,10 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                 }}
                 className="px-3 py-1.5 rounded-xl bg-washi text-navy text-xs font-bold hover:bg-washi-deep transition"
               >
-                إنهاء الاختبار
+                {L('إنهاء الاختبار', 'End Test')}
               </button>
               <span className="text-sm font-bold text-navy">
-                البطاقة{' '}
+                {L('البطاقة', 'Card')}{' '}
                 <span dir="ltr" className="inline-block">
                   {cardIdx + 1} / {deck.length}
                 </span>
@@ -349,7 +365,11 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               }`}
             >
               {autoAudio ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-              <span>{autoAudio ? 'الصوت التلقائي: مفعل' : 'الصوت التلقائي: متوقف'}</span>
+              <span>
+                {autoAudio
+                  ? L('الصوت التلقائي: مفعل', 'Auto Audio: On')
+                  : L('الصوت التلقائي: متوقف', 'Auto Audio: Off')}
+              </span>
             </button>
           </div>
           <div className="h-2 rounded-full bg-washi-deep overflow-hidden">
@@ -362,38 +382,52 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
         {/* 2-Column Flashcard + Apple Pencil Canvas */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Arabic Flashcard Prompt & Step-by-Step Hint Controls */}
+          {/* Prompt & Step-by-Step Hint Controls */}
           <div className="lg:col-span-5 space-y-4">
             <div className="bg-white border border-washi-border rounded-3xl p-6 shadow-xs space-y-5 text-center">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-bold px-3 py-1 rounded-full bg-washi text-navy border border-washi-border">
-                    {currentCard.script === 'hiragana' ? 'هيراغانا · ひらがな' : 'كاتاكانا · カタカナ'}
+                    {currentCard.script === 'hiragana'
+                      ? L('هيراغانا · ひらがな', 'Hiragana · ひらがな')
+                      : L('كاتاكانا · カタカナ', 'Katakana · カタカナ')}
                   </span>
                   <span
                     className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
-                      getKanaVariantMeta(currentCard.variant).pillClass
+                      getKanaVariantMeta(currentCard.variant, lang).pillClass
                     }`}
                   >
-                    {getKanaVariantMeta(currentCard.variant).shortLabel}
+                    {getKanaVariantMeta(currentCard.variant, lang).shortLabel}
                   </span>
                 </div>
                 <span className="text-xs font-semibold text-ink-muted">
-                  عدد الخطوط: <strong className="text-navy">{currentCard.strokes.length}</strong>
+                  {L('عدد الخطوط:', 'Strokes:')}{' '}
+                  <strong className="text-navy">{currentCard.strokes.length}</strong>
                 </span>
               </div>
 
-              {/* Big Arabic Sound Card */}
+              {/* Big Sound Prompt Card */}
               <div className="py-5 px-4 rounded-3xl bg-washi/70 border border-washi-border space-y-2">
                 <div className="text-xs text-ink-muted font-medium">
-                  {g('استمعي للصوت واكتبي هذا الحرف بالقلم', 'استمع للصوت واكتب هذا الحرف بالقلم')}
+                  {L(
+                    g('استمعي للصوت واكتبي هذا الحرف بالقلم', 'استمع للصوت واكتب هذا الحرف بالقلم'),
+                    'Listen to the sound and write this character from memory'
+                  )}
                 </div>
-                <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight">
-                  {currentCard.arabic}
-                </div>
-                <div className="text-lg font-bold text-vermilion uppercase tracking-widest">
-                  {currentCard.romaji}
-                </div>
+                {isEn ? (
+                  <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight uppercase tracking-wider">
+                    {currentCard.romaji}
+                  </div>
+                ) : (
+                  <>
+                    <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight">
+                      {currentCard.arabic}
+                    </div>
+                    <div className="text-lg font-bold text-vermilion uppercase tracking-widest">
+                      {currentCard.romaji}
+                    </div>
+                  </>
+                )}
                 <div className="pt-2">
                   <button
                     type="button"
@@ -401,7 +435,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-light transition"
                   >
                     <Volume2 className="w-4 h-4" />
-                    <span>إعادة سماع الصوت</span>
+                    <span>{L('إعادة سماع الصوت', 'Replay Audio')}</span>
                   </button>
                 </div>
               </div>
@@ -412,7 +446,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-vermilion-dark flex items-center gap-1.5">
                       <Lightbulb className="w-4 h-4 text-vermilion" />
-                      <span>مساعدة ترتيب الخطوط</span>
+                      <span>{L('مساعدة ترتيب الخطوط', 'Stroke Order Hint')}</span>
                     </span>
                     <span className="font-bold text-navy" dir="ltr">
                       {hintStrokes} / {currentCard.strokes.length}
@@ -427,12 +461,18 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     <Lightbulb className="w-4 h-4" />
                     <span>
                       {hintsExhausted
-                        ? 'تم إظهار جميع خطوات هذا الحرف'
-                        : `تلميح: أظهر الخط رقم ${hintStrokes + 1}`}
+                        ? L('تم إظهار جميع خطوات هذا الحرف', 'All strokes revealed')
+                        : L(
+                            `تلميح: أظهر الخط رقم ${hintStrokes + 1}`,
+                            `Hint: Reveal stroke #${hintStrokes + 1}`
+                          )}
                     </span>
                   </button>
                   <p className="text-[11px] text-ink-muted leading-relaxed">
-                    كل ضغطة تُظهر لك خطاً واحداً فقط بالترتيب واتجاه السهم على الورقة.
+                    {L(
+                      'كل ضغطة تُظهر لك خطاً واحداً فقط بالترتيب واتجاه السهم على الورقة.',
+                      'Each tap reveals one stroke at a time in order with its direction arrow.'
+                    )}
                   </p>
                 </div>
               )}
@@ -441,7 +481,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               {cardResult && (
                 <div className="space-y-4">
                   <div
-                    className={`rounded-2xl p-4 border text-right space-y-2 ${
+                    className={`rounded-2xl p-4 border text-start space-y-2 ${
                       cardResult.passed
                         ? 'bg-navy text-white border-navy'
                         : 'bg-vermilion-soft text-vermilion-dark border-vermilion/30'
@@ -456,8 +496,11 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                         )}
                         <span>
                           {cardResult.passed
-                            ? g('أحسنتِ! إجابة صحيحة', 'أحسنت! إجابة صحيحة')
-                            : g('محاولة قريبة — شاهدي الشكل الصحيح', 'محاولة قريبة — شاهد الشكل الصحيح')}
+                            ? L(g('أحسنتِ! إجابة صحيحة', 'أحسنت! إجابة صحيحة'), 'Well done! Correct')
+                            : L(
+                                g('محاولة قريبة — شاهدي الشكل الصحيح', 'محاولة قريبة — شاهد الشكل الصحيح'),
+                                'Close try — compare with the correct form'
+                              )}
                         </span>
                       </div>
                       <span className="font-bold text-base">{cardResult.accuracy}%</span>
@@ -465,11 +508,14 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
                     <div className="flex items-center justify-between pt-2 border-t border-current/15">
                       <div>
-                        <div className="text-[11px] opacity-80">الحرف الصحيح والمثال</div>
+                        <div className="text-[11px] opacity-80">
+                          {L('الحرف الصحيح والمثال', 'Correct Character & Example')}
+                        </div>
                         <div className="flex items-baseline gap-2 mt-0.5">
                           <span className="font-jp-hand text-3xl font-bold">{currentCard.char}</span>
                           <span className="text-xs opacity-90">
-                            {currentCard.example.jp} — {currentCard.example.ar}
+                            {currentCard.example.jp} —{' '}
+                            {localizeExampleMeaning(currentCard.example.ar, lang)}
                           </span>
                         </div>
                       </div>
@@ -478,8 +524,14 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     {cardResult.bestAccuracy !== undefined && cardResult.bestAccuracy > 0 && (
                       <div className="text-[11px] pt-1 opacity-90">
                         {cardResult.improved
-                          ? `رقم قياسي جديد لهذا الحرف! (${cardResult.bestAccuracy}%)`
-                          : `أعلى درجة سابقة لهذا الحرف: ${cardResult.bestAccuracy}%`}
+                          ? L(
+                              `رقم قياسي جديد لهذا الحرف! (${cardResult.bestAccuracy}%)`,
+                              `New personal best! (${cardResult.bestAccuracy}%)`
+                            )
+                          : L(
+                              `أعلى درجة سابقة لهذا الحرف: ${cardResult.bestAccuracy}%`,
+                              `Previous personal best: ${cardResult.bestAccuracy}%`
+                            )}
                       </div>
                     )}
                   </div>
@@ -490,9 +542,11 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     className="w-full py-3 rounded-2xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition flex items-center justify-center gap-2 shadow-xs"
                   >
                     <span>
-                      {cardIdx + 1 >= deck.length ? 'عرض نتيجة الاختبار' : 'البطاقة التالية'}
+                      {cardIdx + 1 >= deck.length
+                        ? L('عرض نتيجة الاختبار', 'View Test Results')
+                        : L('البطاقة التالية', 'Next Card')}
                     </span>
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
                   </button>
                 </div>
               )}
@@ -506,7 +560,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               mode="memory"
               resetSignal={canvasReset}
               revealedHintStrokes={hintStrokes}
-              submitLabel="تحقق من كتابتي"
+              submitLabel={L('تحقق من كتابتي', 'Check Writing')}
               onComplete={handleCardEvaluated}
             />
           </div>
@@ -517,17 +571,42 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   // ---------------- QUIZ SETUP LOBBY ----------------
   const scopes: Array<{ id: QuizScope; title: string; sub: string; count: number }> = [
-    { id: 'h_basic', title: 'الهيراغانا الأولى (あ・か)', sub: 'حروف العلة وصف الكاف ومشتقاته', count: getPool('h_basic').length },
-    { id: 'h_three', title: 'أول 3 صفوف هيراغانا (あ・か・さ)', sub: 'مثالي للمبتدئين مع المشتقات', count: getPool('h_three').length },
-    { id: 'h_all', title: 'كل الهيراغانا', sub: 'الأساسية والمشتقة (゛ و ゜)', count: getPool('h_all').length },
-    { id: 'k_basic', title: 'بداية الكاتاكانا (ア・カ)', sub: 'حروف العلة وصف الكاف ومشتقاته', count: getPool('k_basic').length },
-    { id: 'k_all', title: 'كل الكاتاكانا', sub: 'الأساسية والمشتقة (゛ و ゜)', count: getPool('k_all').length },
+    {
+      id: 'h_basic',
+      title: L('الهيراغانا الأولى (あ・か)', 'Starter Hiragana (あ・か)'),
+      sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
+      count: getPool('h_basic').length,
+    },
+    {
+      id: 'h_three',
+      title: L('أول 3 صفوف هيراغانا (あ・か・さ)', 'First 3 Hiragana Rows (あ・か・さ)'),
+      sub: L('مثالي للمبتدئين مع المشتقات', 'Great for beginners including dakuten'),
+      count: getPool('h_three').length,
+    },
+    {
+      id: 'h_all',
+      title: L('كل الهيراغانا', 'All Hiragana'),
+      sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
+      count: getPool('h_all').length,
+    },
+    {
+      id: 'k_basic',
+      title: L('بداية الكاتاكانا (ア・カ)', 'Starter Katakana (ア・カ)'),
+      sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
+      count: getPool('k_basic').length,
+    },
+    {
+      id: 'k_all',
+      title: L('كل الكاتاكانا', 'All Katakana'),
+      sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
+      count: getPool('k_all').length,
+    },
     ...(user && practicedKana.length > 0
       ? [
           {
             id: 'practiced' as const,
-            title: g('حروفي التي تدرّبتُ عليها', 'حروفي التي تدرّبتُ عليها'),
-            sub: 'مراجعة مخصصة لحروفك',
+            title: L('حروفي التي تدرّبتُ عليها', 'My Practiced Kana'),
+            sub: L('مراجعة مخصصة لحروفك', 'Custom review of your characters'),
             count: practicedKana.length,
           },
         ]
@@ -544,13 +623,21 @@ export const QuizPage: React.FC<QuizPageProps> = ({
         <div className="relative z-10 max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
             <Brain className="w-3.5 h-3.5" />
-            <span>بطاقات عربية + صوت تلقائي + تلميح خطوة بخطوة</span>
+            <span>
+              {L(
+                'بطاقات عربية + صوت تلقائي + تلميح خطوة بخطوة',
+                'Sound Flashcards + Auto Audio + Stroke-by-Stroke Hints'
+              )}
+            </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold">اختبر نفسك</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold">{L('اختبر نفسك', 'Self-Test')}</h1>
           <p className="text-sm text-washi/85 leading-relaxed">
-            {g(
-              'ستظهر لكِ بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبيه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لكِ خطاً واحداً في كل مرة عند الحاجة.',
-              'ستظهر لك بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لك خطاً واحداً في كل مرة عند الحاجة.'
+            {L(
+              g(
+                'ستظهر لكِ بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبيه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لكِ خطاً واحداً في كل مرة عند الحاجة.',
+                'ستظهر لك بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لك خطاً واحداً في كل مرة عند الحاجة.'
+              ),
+              'You will see pronunciation flashcards with automatic Japanese audio so you can write each character from memory, with optional one-stroke-at-a-time hints whenever needed.'
             )}
           </p>
         </div>
@@ -559,7 +646,9 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       {/* Setup Card */}
       <div className="bg-white border border-washi-border rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="space-y-3">
-          <h2 className="font-bold text-navy text-base">1. {g('اختاري', 'اختر')} مجموعة الحروف</h2>
+          <h2 className="font-bold text-navy text-base">
+            {L(`1. ${g('اختاري', 'اختر')} مجموعة الحروف`, '1. Choose Character Set')}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {scopes.map((s) => {
               const active = scope === s.id;
@@ -568,7 +657,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                   key={s.id}
                   type="button"
                   onClick={() => setScope(s.id)}
-                  className={`text-right p-4 rounded-2xl border transition space-y-1 ${
+                  className={`text-start p-4 rounded-2xl border transition space-y-1 ${
                     active
                       ? 'bg-navy text-white border-navy shadow-xs'
                       : 'bg-washi/55 text-ink border-washi-border hover:border-navy/40'
@@ -595,7 +684,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-washi-border">
           <div className="space-y-1.5">
-            <div className="text-xs font-bold text-navy">2. عدد البطاقات</div>
+            <div className="text-xs font-bold text-navy">{L('2. عدد البطاقات', '2. Number of Cards')}</div>
             <div className="inline-flex bg-washi rounded-xl p-1 border border-washi-border">
               {([5, 10, 15] as const).map((n) => (
                 <button
@@ -606,7 +695,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                     deckSize === n ? 'bg-navy text-white' : 'text-ink-muted hover:text-navy'
                   }`}
                 >
-                  {n} {n === 15 ? 'بطاقة' : 'بطاقات'}
+                  {L(`${n} ${n === 15 ? 'بطاقة' : 'بطاقات'}`, `${n} cards`)}
                 </button>
               ))}
             </div>
@@ -623,7 +712,11 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               }`}
             >
               {autoAudio ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
-              <span>{autoAudio ? 'نطق تلقائي مفعل' : 'نطق تلقائي متوقف'}</span>
+              <span>
+                {autoAudio
+                  ? L('نطق تلقائي مفعل', 'Auto Audio On')
+                  : L('نطق تلقائي متوقف', 'Auto Audio Off')}
+              </span>
             </button>
 
             <button
@@ -632,7 +725,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               className="inline-flex items-center gap-2 px-7 py-3 rounded-2xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition shadow-sm"
             >
               <Shuffle className="w-4 h-4" />
-              <span>{g('ابدئي الاختبار الآن', 'ابدأ الاختبار الآن')}</span>
+              <span>{L(g('ابدئي الاختبار الآن', 'ابدأ الاختبار الآن'), 'Start Self-Test')}</span>
             </button>
           </div>
         </div>

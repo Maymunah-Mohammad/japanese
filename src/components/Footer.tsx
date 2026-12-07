@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { ShieldCheck, FileText, ExternalLink, X } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 type LegalDoc = 'privacy' | 'terms' | null;
 
 const LINKEDIN_URL = 'https://www.linkedin.com/in/maymunah-aldeghaither-1a6700201';
 
 export const Footer: React.FC = () => {
+  const { isEn, L } = useLang();
   const [openDoc, setOpenDoc] = useState<LegalDoc>(null);
 
   return (
@@ -17,15 +19,18 @@ export const Footer: React.FC = () => {
             <div className="md:col-span-5 flex items-center gap-3.5">
               <img
                 src="/logo.png"
-                alt="شعار سُومي"
+                alt={L('شعار سُومي', 'Sumi Logo')}
                 className="w-16 h-16 object-contain shrink-0"
               />
               <div className="space-y-1">
                 <div className="font-bold text-navy text-base leading-tight">
-                  سُومي — تعلم الكتابة اليابانية
+                  {L('سُومي — تعلم الكتابة اليابانية', 'Sumi — Learn Japanese Writing')}
                 </div>
                 <p className="text-xs text-ink-muted leading-relaxed">
-                  مساحة هادئة ومتدرجة لإتقان الهيراغانا والكاتاكانا بقلم الآيباد مع فعاليات مجتمعية تفاعلية.
+                  {L(
+                    'مساحة هادئة ومتدرجة لإتقان الهيراغانا والكاتاكانا بقلم الآيباد مع فعاليات مجتمعية تفاعلية.',
+                    'A calm, step-by-step dojo to master Hiragana and Katakana with Apple Pencil and live community sessions.'
+                  )}
                 </p>
               </div>
             </div>
@@ -37,14 +42,14 @@ export const Footer: React.FC = () => {
                 onClick={() => setOpenDoc('privacy')}
                 className="hover:text-navy transition"
               >
-                سياسة الخصوصية
+                {L('سياسة الخصوصية', 'Privacy Policy')}
               </button>
               <button
                 type="button"
                 onClick={() => setOpenDoc('terms')}
                 className="hover:text-navy transition"
               >
-                شروط الاستخدام
+                {L('شروط الاستخدام', 'Terms of Use')}
               </button>
             </div>
 
@@ -53,16 +58,16 @@ export const Footer: React.FC = () => {
               <div className="flex flex-col items-center gap-1">
                 <img
                   src="/ai-year-logo.svg"
-                  alt="شعار عام الذكاء الاصطناعي"
+                  alt={L('شعار عام الذكاء الاصطناعي', 'Year of AI Logo')}
                   className="h-9 w-auto object-contain"
                 />
                 <span className="text-[10px] font-medium text-ink-muted">
-                  #عام_الذكاء_الاصطناعي
+                  {L('#عام_الذكاء_الاصطناعي', '#YearOfAI')}
                 </span>
               </div>
               <img
                 src="/saudi-made-logo.png"
-                alt="شعار صنع في السعودية"
+                alt={L('شعار صنع في السعودية', 'Saudi Made Logo')}
                 className="h-14 w-auto object-contain"
               />
             </div>
@@ -70,10 +75,12 @@ export const Footer: React.FC = () => {
 
           {/* Bottom Strip */}
           <div className="pt-4 border-t border-washi-border flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-muted">
-            <span>سُومي (Sumi) · {new Date().getFullYear()}</span>
+            <span>{L(`سُومي (Sumi) · ${new Date().getFullYear()}`, `Sumi · ${new Date().getFullYear()}`)}</span>
             <span className="inline-flex items-center gap-1.5">
-              <span>طُوّر بواسطة</span>
-              <strong className="font-bold text-navy">ميمونة الدغيثر</strong>
+              <span>{L('طُوّر بواسطة', 'Built by')}</span>
+              <strong className="font-bold text-navy">
+                {L('ميمونة الدغيثر', 'Maymunah Aldeghaither')}
+              </strong>
               <span className="text-washi-border">·</span>
               <a
                 href={LINKEDIN_URL}
@@ -104,12 +111,12 @@ export const Footer: React.FC = () => {
                 {openDoc === 'privacy' ? (
                   <>
                     <ShieldCheck className="w-5 h-5 text-vermilion" />
-                    <span>سياسة الخصوصية</span>
+                    <span>{L('سياسة الخصوصية', 'Privacy Policy')}</span>
                   </>
                 ) : (
                   <>
                     <FileText className="w-5 h-5 text-vermilion" />
-                    <span>شروط الاستخدام</span>
+                    <span>{L('شروط الاستخدام', 'Terms of Use')}</span>
                   </>
                 )}
               </div>
@@ -117,32 +124,75 @@ export const Footer: React.FC = () => {
                 type="button"
                 onClick={() => setOpenDoc(null)}
                 className="p-1.5 rounded-xl bg-washi text-ink-muted hover:text-navy transition"
-                aria-label="إغلاق"
+                aria-label={L('إغلاق', 'Close')}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {openDoc === 'privacy' ? (
+              isEn ? (
+                <div className="space-y-3 text-sm text-ink leading-relaxed">
+                  <p>
+                    We respect your privacy at <strong>Sumi</strong> and use your data solely to support your Japanese writing practice.
+                  </p>
+                  <h4 className="font-bold text-navy pt-1">1. Data We Collect</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-ink-muted">
+                    <li>Basic account details: name, email address, grammatical preference, and chosen profile seal.</li>
+                    <li>Learning progress: personal-best accuracy per character, attempts, earned seals, and leaderboard or live session participation.</li>
+                  </ul>
+                  <h4 className="font-bold text-navy pt-1">2. Security & No Third-Party Sharing</h4>
+                  <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-ink-muted">
+                    <li>
+                      Passwords are salted and hashed with <code className="font-mono text-xs bg-washi px-1.5 py-0.5 rounded">scrypt</code> and are never stored in plain text.
+                    </li>
+                    <li>We never sell or share your personal data with advertisers or third parties.</li>
+                  </ul>
+                  <h4 className="font-bold text-navy pt-1">3. Account Control</h4>
+                  <p className="text-xs sm:text-sm text-ink-muted">
+                    You can update your profile or permanently delete your account and all associated data at any time directly from your Profile & Dashboard page.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-3 text-sm text-ink leading-relaxed">
+                  <p>
+                    نحترم خصوصيتك في منصة <strong>سُومي (Sumi)</strong> ونلتزم بحماية بياناتك الشخصية واستخدامها فقط لتحسين تجربتك التعليمية.
+                  </p>
+                  <h4 className="font-bold text-navy pt-1">1. البيانات التي نجمعها</h4>
+                  <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
+                    <li>بيانات الحساب الأساسية: الاسم، البريد الإلكتروني، صيغة المخاطب، ورمز البروفايل المختار.</li>
+                    <li>بيانات التعلّم: أعلى درجات الإتقان لكل حرف، عدد المحاولات، الأختام المكتسبة، والمشاركات في الفعاليات ولوحة الصدارة.</li>
+                  </ul>
+                  <h4 className="font-bold text-navy pt-1">2. أمان البيانات وعدم مشاركتها</h4>
+                  <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
+                    <li>
+                      تُحفظ كلمات المرور مشفّرة باستخدام خوارزمية تشفير آمنة (<code className="font-mono text-xs bg-washi px-1.5 py-0.5 rounded">scrypt</code>) ولا يمكن قراءتها كنص عادي.
+                    </li>
+                    <li>لا نبيع أو نشارك بياناتك مع أي جهات إعلانية أو أطراف ثالثة.</li>
+                  </ul>
+                  <h4 className="font-bold text-navy pt-1">3. التحكم في حسابك</h4>
+                  <p className="text-xs sm:text-sm text-ink-muted">
+                    يمكنك تعديل بيانات ملفك الشخصي أو حذف حسابك وجميع بياناتك نهائياً في أي وقت مباشرة من صفحة الملف التعريفي ولوحتي.
+                  </p>
+                </div>
+              )
+            ) : isEn ? (
               <div className="space-y-3 text-sm text-ink leading-relaxed">
                 <p>
-                  نحترم خصوصيتك في منصة <strong>سُومي (Sumi)</strong> ونلتزم بحماية بياناتك الشخصية واستخدامها فقط لتحسين تجربتك التعليمية.
+                  By using <strong>Sumi</strong> to practice Japanese writing, you agree to these simple terms:
                 </p>
-                <h4 className="font-bold text-navy pt-1">1. البيانات التي نجمعها</h4>
-                <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
-                  <li>بيانات الحساب الأساسية: الاسم، البريد الإلكتروني، صيغة المخاطب، ورمز البروفايل المختار.</li>
-                  <li>بيانات التعلّم: أعلى درجات الإتقان لكل حرف، عدد المحاولات، الأختام المكتسبة، والمشاركات في الفعاليات ولوحة الصدارة.</li>
-                </ul>
-                <h4 className="font-bold text-navy pt-1">2. أمان البيانات وعدم مشاركتها</h4>
-                <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
-                  <li>
-                    تُحفظ كلمات المرور مشفّرة باستخدام خوارزمية تشفير آمنة (<code className="font-mono text-xs bg-washi px-1.5 py-0.5 rounded">scrypt</code>) ولا يمكن قراءتها كنص عادي.
-                  </li>
-                  <li>لا نبيع أو نشارك بياناتك مع أي جهات إعلانية أو أطراف ثالثة.</li>
-                </ul>
-                <h4 className="font-bold text-navy pt-1">3. التحكم في حسابك</h4>
+                <h4 className="font-bold text-navy pt-1">1. Educational Purpose</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
-                  يمكنك تعديل بيانات ملفك الشخصي أو حذف حسابك وجميع بياناتك نهائياً في أي وقت مباشرة من صفحة الملف التعريفي ولوحتي.
+                  Sumi is built for self-paced study and interactive practice of Hiragana and Katakana and is provided "as is" for educational use.
+                </p>
+                <h4 className="font-bold text-navy pt-1">2. Live Sessions Etiquette</h4>
+                <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-ink-muted">
+                  <li>Please use respectful display names and keep Q&A posts and shared drawings polite and welcoming.</li>
+                  <li>Offensive or inappropriate content is not permitted in interactive sessions.</li>
+                </ul>
+                <h4 className="font-bold text-navy pt-1">3. Official Emblems</h4>
+                <p className="text-xs sm:text-sm text-ink-muted">
+                  Displayed national initiative emblems (Year of AI and Saudi Made) belong to their respective official entities.
                 </p>
               </div>
             ) : (
@@ -172,7 +222,7 @@ export const Footer: React.FC = () => {
                 onClick={() => setOpenDoc(null)}
                 className="px-5 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion transition"
               >
-                حسناً، فهمت
+                {L('حسناً، فهمت', 'Got it')}
               </button>
             </div>
           </div>

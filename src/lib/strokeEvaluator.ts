@@ -65,18 +65,22 @@ export function evaluateSingleStroke(
   expectedNorm: StrokePoint[],
   lenient = false,
   minPassScore?: number,
-  gender: UserGender = 'female'
+  gender: UserGender = 'female',
+  lang: 'ar' | 'en' = 'ar'
 ): StrokeCheckResult {
   const g = (f: string, m: string) => (gender === 'male' ? m : f);
+  const en = lang === 'en';
 
   if (drawnNorm.length < 2) {
     return {
       passed: false,
       score: 15,
-      feedbackAr: g(
-        'الخط قصير جداً — اسحبي القلم بوضوح على طول المسار.',
-        'الخط قصير جداً — اسحب القلم بوضوح على طول المسار.'
-      ),
+      feedbackAr: en
+        ? 'Stroke too short — glide your pen smoothly along the guide path.'
+        : g(
+            'الخط قصير جداً — اسحبي القلم بوضوح على طول المسار.',
+            'الخط قصير جداً — اسحب القلم بوضوح على طول المسار.'
+          ),
     };
   }
 
@@ -107,10 +111,12 @@ export function evaluateSingleStroke(
       passed: false,
       score: 30,
       directionError: true,
-      feedbackAr: g(
-        'اتجاه الخط معكوس! ابدئي من النقطة الحمراء المرقمة واتبعي اتجاه السهم.',
-        'اتجاه الخط معكوس! ابدأ من النقطة الحمراء المرقمة واتبع اتجاه السهم.'
-      ),
+      feedbackAr: en
+        ? 'Wrong stroke direction! Start at the numbered red dot and follow the arrow.'
+        : g(
+            'اتجاه الخط معكوس! ابدئي من النقطة الحمراء المرقمة واتبعي اتجاه السهم.',
+            'اتجاه الخط معكوس! ابدأ من النقطة الحمراء المرقمة واتبع اتجاه السهم.'
+          ),
     };
   }
 
@@ -120,10 +126,12 @@ export function evaluateSingleStroke(
     return {
       passed: false,
       score: partialScore,
-      feedbackAr: g(
-        `الدقة ${partialScore}% — أكملي رسم الخط حتى نهاية المسار المنقّط.`,
-        `الدقة ${partialScore}% — أكمل رسم الخط حتى نهاية المسار المنقّط.`
-      ),
+      feedbackAr: en
+        ? `Accuracy ${partialScore}% — continue drawing to the end of the dotted path.`
+        : g(
+            `الدقة ${partialScore}% — أكملي رسم الخط حتى نهاية المسار المنقّط.`,
+            `الدقة ${partialScore}% — أكمل رسم الخط حتى نهاية المسار المنقّط.`
+          ),
     };
   }
 
@@ -139,8 +147,11 @@ export function evaluateSingleStroke(
 
   const passThreshold = minPassScore ?? (lenient ? 52 : 90);
   if (rawScore >= passThreshold) {
-    const praise =
-      rawScore >= 95
+    const praise = en
+      ? rawScore >= 95
+        ? `Graceful, balanced stroke! (${rawScore}%)`
+        : `Great! ${rawScore}% accuracy — move to the next stroke.`
+      : rawScore >= 95
         ? `خط متقن ومتوازن جداً! (${rawScore}%)`
         : g(
             `ممتاز! دقة الخط ${rawScore}% — استمري للخط التالي.`,
@@ -153,20 +164,24 @@ export function evaluateSingleStroke(
     return {
       passed: false,
       score: rawScore,
-      feedbackAr: g(
-        `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — ابدئي من النقطة الحمراء المرقمة بدقة أكبر.`,
-        `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — ابدأ من النقطة الحمراء المرقمة بدقة أكبر.`
-      ),
+      feedbackAr: en
+        ? `Accuracy ${rawScore}% (need ${passThreshold}%+) — start closer to the numbered red dot.`
+        : g(
+            `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — ابدئي من النقطة الحمراء المرقمة بدقة أكبر.`,
+            `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — ابدأ من النقطة الحمراء المرقمة بدقة أكبر.`
+          ),
     };
   }
 
   return {
     passed: false,
     score: rawScore,
-    feedbackAr: g(
-      `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — تتبّعي المسار المنقّط بدقة أعلى للانتقال.`,
-      `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — تتبّع المسار المنقّط بدقة أعلى للانتقال.`
-    ),
+    feedbackAr: en
+      ? `Accuracy ${rawScore}% (need ${passThreshold}%+) — trace the dotted guide more closely.`
+      : g(
+          `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — تتبّعي المسار المنقّط بدقة أعلى للانتقال.`,
+          `الدقة ${rawScore}% (المطلوب ${passThreshold}%+) — تتبّع المسار المنقّط بدقة أعلى للانتقال.`
+        ),
   };
 }
 
@@ -177,11 +192,13 @@ export function evaluateSingleStroke(
 export function evaluateFullCharacter(
   drawnStrokes: StrokePoint[][],
   expectedStrokes: StrokePoint[][],
-  gender: UserGender = 'female'
+  gender: UserGender = 'female',
+  lang: 'ar' | 'en' = 'ar'
 ): { accuracy: number; feedbackAr: string } {
   const g = (f: string, m: string) => (gender === 'male' ? m : f);
+  const en = lang === 'en';
   if (drawnStrokes.length === 0) {
-    return { accuracy: 0, feedbackAr: 'لم يتم رسم أي خط بعد.' };
+    return { accuracy: 0, feedbackAr: en ? 'No strokes drawn yet.' : 'لم يتم رسم أي خط بعد.' };
   }
 
   // Normalize user's overall bounding box slightly toward center so good handwriting written slightly off-center still scores fairly
@@ -212,7 +229,14 @@ export function evaluateFullCharacter(
   const count = Math.min(adjustedDrawn.length, expectedStrokes.length);
   let sum = 0;
   for (let i = 0; i < count; i++) {
-    const res = evaluateSingleStroke(adjustedDrawn[i], expectedStrokes[i], true, undefined, gender);
+    const res = evaluateSingleStroke(
+      adjustedDrawn[i],
+      expectedStrokes[i],
+      true,
+      undefined,
+      gender,
+      lang
+    );
     sum += res.score;
   }
 
@@ -221,19 +245,27 @@ export function evaluateFullCharacter(
   const countPenalty = strokeCountDiff * 14;
   const finalAccuracy = Math.max(15, Math.min(99, Math.round(avgStrokeScore - countPenalty)));
 
-  let feedbackAr = g(
-    'محاولة جيدة! شاهدي ترتيب الخطوط وجرّبي مرة أخرى.',
-    'محاولة جيدة! شاهد ترتيب الخطوط وجرّب مرة أخرى.'
-  );
+  let feedbackAr = en
+    ? 'Good attempt! Review the stroke order and try again.'
+    : g(
+        'محاولة جيدة! شاهدي ترتيب الخطوط وجرّبي مرة أخرى.',
+        'محاولة جيدة! شاهد ترتيب الخطوط وجرّب مرة أخرى.'
+      );
   if (strokeCountDiff > 0) {
-    feedbackAr = g(
-      `عدد الخطوط المتوقع هو ${expectedStrokes.length} بينما رسمتِ ${drawnStrokes.length}.`,
-      `عدد الخطوط المتوقع هو ${expectedStrokes.length} بينما رسمت ${drawnStrokes.length}.`
-    );
+    feedbackAr = en
+      ? `Expected ${expectedStrokes.length} strokes, but you drew ${drawnStrokes.length}.`
+      : g(
+          `عدد الخطوط المتوقع هو ${expectedStrokes.length} بينما رسمتِ ${drawnStrokes.length}.`,
+          `عدد الخطوط المتوقع هو ${expectedStrokes.length} بينما رسمت ${drawnStrokes.length}.`
+        );
   } else if (finalAccuracy >= 88) {
-    feedbackAr = 'كتابة رائعة ومتزنة من الذاكرة!';
+    feedbackAr = en
+      ? 'Beautiful, well-balanced writing from memory!'
+      : 'كتابة رائعة ومتزنة من الذاكرة!';
   } else if (finalAccuracy >= 72) {
-    feedbackAr = 'جميل جداً! شكل الحرف وترتيب خطوطه واضحان.';
+    feedbackAr = en
+      ? 'Very nice! Clear shape and stroke balance.'
+      : 'جميل جداً! شكل الحرف وترتيب خطوطه واضحان.';
   }
 
   return { accuracy: finalAccuracy, feedbackAr };

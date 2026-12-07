@@ -441,7 +441,7 @@ app.delete('/api/account', (req: AuthedRequest, res) => {
   }
 
   const confirm = String(req.body?.confirm ?? '').trim();
-  if (confirm !== 'حذف') {
+  if (confirm !== 'حذف' && confirm.toUpperCase() !== 'DELETE') {
     res.status(400).json({ error: 'يرجى كتابة كلمة «حذف» لتأكيد حذف الحساب نهائياً.' });
     return;
   }
