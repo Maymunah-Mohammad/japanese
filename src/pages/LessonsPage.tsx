@@ -42,6 +42,7 @@ import {
 } from '../data/similarKanaData';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { LearningLangBar } from '../components/LearningLangBar';
+import { BotanicalDecor } from '../components/BotanicalDecor';
 import { speakText } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender, adaptCurricularText } from '../lib/gender';
@@ -1813,6 +1814,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
           {heroMeta.watermark}
         </div>
+        <BotanicalDecor lang={learningLang} placement="hero" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-washi/80 bg-white/10 px-3 py-1 rounded-full">

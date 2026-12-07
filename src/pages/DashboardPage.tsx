@@ -38,6 +38,7 @@ import {
 } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
 import { LearningLangBar } from '../components/LearningLangBar';
+import { BotanicalDecor } from '../components/BotanicalDecor';
 import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
 import { useGender } from '../lib/gender';
 import {
@@ -222,10 +223,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   if (view === 'home' || !user) {
     return (
       <div className="space-y-6">
+        <LearningLangBar
+          value={learningLang}
+          onChange={handleMatrixLangChange}
+          masteredCounts={user ? masteredByLang : undefined}
+        />
+
         <div className="bg-navy text-white rounded-3xl p-7 sm:p-10 relative overflow-hidden">
           <div className="absolute -left-6 -bottom-10 font-jp-serif text-[170px] text-white/5 select-none pointer-events-none">
-            墨道
+            {learningLang === 'ko' ? '무궁' : learningLang === 'zh' ? '梅墨' : '墨道'}
           </div>
+          <BotanicalDecor lang={learningLang} placement="hero" />
           <div className="relative z-10 max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
               <Feather className="w-3.5 h-3.5" />
@@ -357,6 +365,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     <div className="space-y-6">
       {/* Profile Hero Banner */}
       <div className="bg-navy text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <BotanicalDecor lang={learningLang} placement="hero" />
         <div className="absolute -left-4 -bottom-8 font-jp-serif text-[150px] text-white/5 select-none pointer-events-none">
           {user.rankJp}
         </div>

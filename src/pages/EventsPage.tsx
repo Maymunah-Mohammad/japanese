@@ -31,9 +31,11 @@ import {
 import { KANA_BY_CHAR } from '../data/kanaData';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { HankoBadge } from '../components/HankoBadge';
+import { BotanicalDecor } from '../components/BotanicalDecor';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang, localizeGoalText } from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
 
 interface EventsPageProps {
   user: User | null;
@@ -57,6 +59,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
 }) => {
   const { g } = useGender();
   const { lang, isEn, L } = useLang();
+  const { learningLang } = useLearningLang();
   const [tab, setTab] = useState<'live' | 'goals'>(() =>
     new URLSearchParams(window.location.search).get('tab') === 'goals' ? 'goals' : 'live'
   );
@@ -1034,6 +1037,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
         <div className="absolute -left-4 -bottom-8 font-jp-serif text-[130px] text-white/5 select-none pointer-events-none">
           集会
         </div>
+        <BotanicalDecor lang={learningLang} placement="hero" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">

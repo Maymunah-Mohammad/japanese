@@ -2,12 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Trophy, Sparkles, CheckCircle2, Feather } from 'lucide-react';
 import { api, type LeaderboardEntry } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
+import { BotanicalDecor } from '../components/BotanicalDecor';
 import { useGender } from '../lib/gender';
 import { useLang, localizeRankTitle, localizeBio } from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
 
 export const LeaderboardPage: React.FC = () => {
   const { g } = useGender();
   const { lang, L } = useLang();
+  const { learningLang } = useLearningLang();
   const [period, setPeriod] = useState<'weekly' | 'all'>(() =>
     new URLSearchParams(window.location.search).get('period') === 'all' ? 'all' : 'weekly'
   );
@@ -41,6 +44,7 @@ export const LeaderboardPage: React.FC = () => {
         <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
           番付
         </div>
+        <BotanicalDecor lang={learningLang} placement="hero" />
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-washi/85 bg-white/10 px-3 py-1 rounded-full">

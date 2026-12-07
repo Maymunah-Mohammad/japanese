@@ -22,6 +22,7 @@ import {
 import { ALL_CHARACTERS, getCharsForLang } from '../data/curriculumRegistry';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { LearningLangBar } from '../components/LearningLangBar';
+import { BotanicalDecor } from '../components/BotanicalDecor';
 import { speakText } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender } from '../lib/gender';
@@ -277,6 +278,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
           <div className="absolute -left-4 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
             試験
           </div>
+          <BotanicalDecor lang={learningLang} placement="hero" />
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="space-y-1.5">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold bg-vermilion px-3 py-1 rounded-full">
@@ -772,8 +774,9 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       {/* Hero Banner */}
       <div className="bg-navy text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
-          記憶
+          {learningLang === 'ko' ? '기억' : learningLang === 'zh' ? '記憶' : '記憶'}
         </div>
+        <BotanicalDecor lang={learningLang} placement="hero" />
         <div className="relative z-10 max-w-2xl space-y-2">
           <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
             <Brain className="w-3.5 h-3.5" />
@@ -788,10 +791,10 @@ export const QuizPage: React.FC<QuizPageProps> = ({
           <p className="text-sm text-washi/85 leading-relaxed">
             {L(
               g(
-                'ستظهر لكِ بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبيه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لكِ خطاً واحداً في كل مرة عند الحاجة.',
-                'ستظهر لك بطاقات بالحرف بالعربي مع نطقه الياباني تلقائياً لتكتبه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لك خطاً واحداً في كل مرة عند الحاجة.'
+                'ستظهر لكِ بطاقات بالحرف بالعربي مع نطقه الصوتي تلقائياً لتكتبيه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لكِ خطاً واحداً في كل مرة عند الحاجة.',
+                'ستظهر لك بطاقات بالحرف بالعربي مع نطقه الصوتي تلقائياً لتكتبه بقلمك من ذاكرتك، مع إمكانية طلب تلميح يُظهر لك خطاً واحداً في كل مرة عند الحاجة.'
               ),
-              'You will see pronunciation flashcards with automatic Japanese audio so you can write each character from memory, with optional one-stroke-at-a-time hints whenever needed.'
+              'You will see pronunciation flashcards with automatic native audio so you can write each character from memory, with optional one-stroke-at-a-time hints whenever needed.'
             )}
           </p>
         </div>

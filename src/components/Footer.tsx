@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ShieldCheck, FileText, ExternalLink, X } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
+import { BotanicalDecor } from './BotanicalDecor';
 
 type LegalDoc = 'privacy' | 'terms' | null;
 
@@ -8,12 +10,14 @@ const LINKEDIN_URL = 'https://www.linkedin.com/in/maymunah-aldeghaither-1a670020
 
 export const Footer: React.FC = () => {
   const { isEn, L } = useLang();
+  const { learningLang } = useLearningLang();
   const [openDoc, setOpenDoc] = useState<LegalDoc>(null);
 
   return (
     <>
-      <footer className="mt-12 bg-white border-t border-washi-border pb-24 md:pb-8">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 space-y-6">
+      <footer className="mt-12 bg-white border-t border-washi-border pb-24 md:pb-8 relative overflow-hidden">
+        <BotanicalDecor lang={learningLang} placement="footer" />
+        <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
             {/* Brand Column */}
             <div className="md:col-span-5 flex items-center gap-3.5">
