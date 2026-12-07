@@ -25,12 +25,15 @@ import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
 import { useGender } from '../lib/gender';
 
 interface DashboardPageProps {
+  view?: 'home' | 'profile';
   user: User | null;
   progressMap: Map<string, CharacterProgressItem>;
   recentLogs: PracticeLogItem[];
   seals: UserSeal[];
   onPracticeChar: (char: string) => void;
   onGoToLessons: () => void;
+  onGoToQuiz?: () => void;
+  onGoToProfile?: () => void;
   onGoToEvents: () => void;
   onGoToAuth: () => void;
   onUserUpdated: (user: User) => void;
@@ -43,12 +46,15 @@ const HANKO_COLORS = [
 ];
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({
+  view = 'home',
   user,
   progressMap,
   recentLogs,
   seals,
   onPracticeChar,
   onGoToLessons,
+  onGoToQuiz,
+  onGoToProfile,
   onGoToEvents,
   onGoToAuth,
   onUserUpdated,
@@ -100,8 +106,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
   };
 
-  // Guest Welcome Dashboard
-  if (!user) {
+  // Home Landing Page (shown on "الرئيسية", or when guest opens profile)
+  if (view === 'home' || !user) {
     return (
       <div className="space-y-6">
         <div className="bg-navy text-white rounded-3xl p-7 sm:p-10 relative overflow-hidden">
@@ -114,35 +120,40 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <Feather className="w-3.5 h-3.5" />
                 <span>مُصمّم لقلم الآيباد والكتابة الهادئة</span>
               </div>
-              <div className="inline-flex items-center bg-navy-dark/70 border border-white/15 rounded-xl p-1 text-xs font-bold">
-                {(
-                  [
-                    { id: 'female' as const, label: 'أنثى (هي)' },
-                    { id: 'male' as const, label: 'ذكر (هو)' },
-                  ]
-                ).map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    onClick={() => setGender(opt.id)}
-                    className={`px-3 py-1 rounded-lg transition ${
-                      gender === opt.id
-                        ? 'bg-washi text-navy'
-                        : 'text-washi/75 hover:text-white'
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              {!user && (
+                <div className="inline-flex items-center bg-navy-dark/70 border border-white/15 rounded-xl p-1 text-xs font-bold">
+                  {(
+                    [
+                      { id: 'female' as const, label: 'أنثى (هي)' },
+                      { id: 'male' as const, label: 'ذكر (هو)' },
+                    ]
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setGender(opt.id)}
+                      className={`px-3 py-1 rounded-lg transition ${
+                        gender === opt.id
+                          ? 'bg-washi text-navy'
+                          : 'text-washi/75 hover:text-white'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold leading-tight">
-              {g('أهلاً بكِ', 'أهلاً بك')} في <span className="text-washi underline decoration-vermilion underline-offset-8">سُومي</span> — تعلم الكتابة اليابانية
+              {user
+                ? `${g('أهلاً بكِ', 'أهلاً بك')} يا ${user.name} في `
+                : `${g('أهلاً بكِ', 'أهلاً بك')} في `}
+              <span className="text-washi underline decoration-vermilion underline-offset-8">سُومي</span> — تعلم الكتابة اليابانية
             </h1>
             <p className="text-sm sm:text-base text-washi/85 leading-relaxed">
               {g(
-                'تعلّمي الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع جلسات جماعية حية وتحديات تعاونية.',
-                'تعلّم الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع جلسات جماعية حية وتحديات تعاونية.'
+                'تعلّمي الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.',
+                'تعلّم الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.'
               )}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -151,16 +162,39 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 onClick={onGoToLessons}
                 className="px-6 py-3 rounded-2xl bg-vermilion text-white font-bold text-sm hover:bg-vermilion-dark transition"
               >
-                {g('جرّبي الكتابة الآن', 'جرّب الكتابة الآن')}
+                {user ? 'متابعة الدروس' : g('جرّبي الكتابة الآن', 'جرّب الكتابة الآن')}
               </button>
-              <button
-                type="button"
-                onClick={onGoToAuth}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white text-navy font-bold text-sm hover:bg-washi transition"
-              >
-                <LogIn className="w-4 h-4" />
-                <span>إنشاء حساب وحفظ تقدمك</span>
-              </button>
+              {user ? (
+                <>
+                  {onGoToQuiz && (
+                    <button
+                      type="button"
+                      onClick={onGoToQuiz}
+                      className="px-6 py-3 rounded-2xl bg-white text-navy font-bold text-sm hover:bg-washi transition"
+                    >
+                      اختبر نفسك
+                    </button>
+                  )}
+                  {onGoToProfile && (
+                    <button
+                      type="button"
+                      onClick={onGoToProfile}
+                      className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition"
+                    >
+                      ملفي ولوحتي
+                    </button>
+                  )}
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onGoToAuth}
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-white text-navy font-bold text-sm hover:bg-washi transition"
+                >
+                  <LogIn className="w-4 h-4" />
+                  <span>إنشاء حساب وحفظ تقدمك</span>
+                </button>
+              )}
             </div>
           </div>
         </div>

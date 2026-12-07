@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Home,
   BookOpen,
   Brain,
   Radio,
   Trophy,
-  User as UserIcon,
   LogIn,
   LogOut,
 } from 'lucide-react';
@@ -25,10 +25,10 @@ import { HankoBadge } from './components/HankoBadge';
 import { Footer } from './components/Footer';
 import { GenderProvider } from './lib/gender';
 
-type SectionId = 'dashboard' | 'lessons' | 'quiz' | 'events' | 'leaderboard' | 'auth';
+type SectionId = 'home' | 'lessons' | 'quiz' | 'events' | 'leaderboard' | 'profile' | 'auth';
 
 export const App: React.FC = () => {
-  const [section, setSection] = useState<SectionId>('dashboard');
+  const [section, setSection] = useState<SectionId>('home');
   const [user, setUser] = useState<User | null>(null);
   const [progress, setProgress] = useState<CharacterProgressItem[]>([]);
   const [recentLogs, setRecentLogs] = useState<PracticeLogItem[]>([]);
@@ -65,7 +65,7 @@ export const App: React.FC = () => {
       window.history.replaceState({}, '', '/');
     } else if (loginProvider) {
       setOauthError(null);
-      setSection('dashboard');
+      setSection('lessons');
       window.history.replaceState({}, '', '/');
     }
     loadAccountData();
@@ -94,11 +94,11 @@ export const App: React.FC = () => {
     setProgress([]);
     setRecentLogs([]);
     setSeals([]);
-    setSection('dashboard');
+    setSection('home');
   };
 
   const navItems: Array<{ id: SectionId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
-    { id: 'dashboard', label: 'لوحتي', icon: UserIcon },
+    { id: 'home', label: 'الرئيسية', icon: Home },
     { id: 'lessons', label: 'الدروس', icon: BookOpen },
     { id: 'quiz', label: 'اختبر نفسك', icon: Brain },
     { id: 'events', label: 'الفعاليات', icon: Radio },
@@ -114,7 +114,7 @@ export const App: React.FC = () => {
           {/* Logo */}
           <button
             type="button"
-            onClick={() => setSection('dashboard')}
+            onClick={() => setSection('home')}
             className="flex items-center gap-2.5 group"
           >
             <img
@@ -160,14 +160,19 @@ export const App: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => setSection('dashboard')}
-                  className="flex items-center gap-2 bg-washi border border-washi-border rounded-2xl pl-3 pr-1.5 py-1 hover:border-navy/35 transition"
+                  onClick={() => setSection('profile')}
+                  title="الملف التعريفي ولوحتي"
+                  className={`flex items-center gap-2 rounded-2xl pl-3 pr-1.5 py-1 border transition ${
+                    section === 'profile'
+                      ? 'bg-navy/10 border-navy ring-2 ring-navy/15'
+                      : 'bg-washi border-washi-border hover:border-navy/35'
+                  }`}
                 >
                   <HankoBadge text={user.hankoText} color={user.hankoColor} size="sm" />
                   <div className="text-right hidden sm:block">
                     <div className="text-xs font-bold text-navy leading-tight">{user.name}</div>
                     <div className="text-[10px] text-vermilion font-semibold">
-                      {user.totalPoints} نقطة
+                      لوحتي · {user.totalPoints} نقطة
                     </div>
                   </div>
                 </button>
@@ -200,8 +205,9 @@ export const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
-        {section === 'dashboard' && (
+        {(section === 'home' || section === 'profile') && (
           <DashboardPage
+            view={section}
             user={user}
             progressMap={progressMap}
             recentLogs={recentLogs}
@@ -214,6 +220,8 @@ export const App: React.FC = () => {
               setSelectedLessonChar(null);
               setSection('lessons');
             }}
+            onGoToQuiz={() => setSection('quiz')}
+            onGoToProfile={() => setSection('profile')}
             onGoToEvents={() => setSection('events')}
             onGoToAuth={() => setSection('auth')}
             onUserUpdated={(u) => setUser(u)}
@@ -259,7 +267,8 @@ export const App: React.FC = () => {
               setOauthError(null);
               setUser(loggedUser);
               await loadAccountData();
-              setSection('dashboard');
+              setSelectedLessonChar(null);
+              setSection('lessons');
             }}
           />
         )}
