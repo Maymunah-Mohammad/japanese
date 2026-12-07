@@ -14,14 +14,20 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import {
-  KANA_LIST,
   HIRAGANA_COUNT,
   KATAKANA_COUNT,
-  TOTAL_KANA_COUNT,
   getKanaVariantMeta,
+  getScriptLanguage,
   type KanaScript,
   type KanaVariant,
+  type LearningLang,
 } from '../data/kanaData';
+import {
+  ALL_CHARACTERS,
+  KOREAN_CONSONANTS_COUNT,
+  KOREAN_VOWELS_COUNT,
+  HANZI_COUNT,
+} from '../data/curriculumRegistry';
 import {
   api,
   type CharacterProgressItem,
@@ -31,9 +37,17 @@ import {
   type UserSeal,
 } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
+import { LearningLangBar } from '../components/LearningLangBar';
 import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
 import { useGender } from '../lib/gender';
-import { useLang, localizeRankTitle, localizeSealTitle, localizeBio } from '../lib/i18n';
+import {
+  useLang,
+  localizeRankTitle,
+  localizeSealTitle,
+  localizeBio,
+  HANZI_ENGLISH_MEANINGS,
+} from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
 
 interface DashboardPageProps {
   view?: 'home' | 'profile';
@@ -74,7 +88,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 }) => {
   const { gender, setGender, g } = useGender();
   const { lang, isEn, L } = useLang();
-  const [matrixScript, setMatrixScript] = useState<KanaScript>('hiragana');
+  const { learningLang, setLearningLang } = useLearningLang();
+  const [matrixScript, setMatrixScript] = useState<KanaScript>(() =>
+    learningLang === 'ko' ? 'hangul_consonants' : learningLang === 'zh' ? 'hanzi' : 'hiragana'
+  );
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState(user?.name ?? '');
   const [editBio, setEditBio] = useState(user?.bio ?? '');
@@ -89,13 +106,36 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
   const deleteKeyword = isEn ? 'DELETE' : 'حذف';
 
-  const scriptChars = KANA_LIST.filter((k) => k.script === matrixScript);
+  const handleMatrixLangChange = (nextCourse: LearningLang) => {
+    setLearningLang(nextCourse);
+    setMatrixScript(
+      nextCourse === 'ko' ? 'hangul_consonants' : nextCourse === 'zh' ? 'hanzi' : 'hiragana'
+    );
+  };
+
+  const scriptChars = ALL_CHARACTERS.filter((k) => k.script === matrixScript);
   const hiraganaMastered = Array.from(progressMap.values()).filter(
     (p) => p.script === 'hiragana' && p.mastered
   ).length;
   const katakanaMastered = Array.from(progressMap.values()).filter(
     (p) => p.script === 'katakana' && p.mastered
   ).length;
+  const koConsMastered = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hangul_consonants' && p.mastered
+  ).length;
+  const koVowelsMastered = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hangul_vowels' && p.mastered
+  ).length;
+  const hanziMastered = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hanzi' && p.mastered
+  ).length;
+
+  const masteredByLang: Record<LearningLang, number> = {
+    ja: hiraganaMastered + katakanaMastered,
+    ko: koConsMastered + koVowelsMastered,
+    zh: hanziMastered,
+  };
+  const totalAllChars = ALL_CHARACTERS.length;
 
   const openEditor = () => {
     if (!user) return;
@@ -200,7 +240,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <span className="text-washi underline decoration-vermilion underline-offset-8">
                     Sumi
                   </span>{' '}
-                  — Learn Japanese Writing
+                  — East Asian Writing Dojo
                 </>
               ) : (
                 <>
@@ -210,17 +250,17 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   <span className="text-washi underline decoration-vermilion underline-offset-8">
                     سُومي
                   </span>{' '}
-                  — تعلم الكتابة اليابانية
+                  — تعلم الكتابة اليابانية والكورية والصينية
                 </>
               )}
             </h1>
             <p className="text-sm sm:text-base text-washi/85 leading-relaxed">
               {L(
                 g(
-                  'تعلّمي الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.',
-                  'تعلّم الهيراغانا والكاتاكانا بالتدرج الهادئ وبترتيب الخطوط الصحيح على ورق ياباني رقمي، مع بطاقات اختبار الذاكرة والجلسات الجماعية الحية.'
+                  'تعلّمي اليابانية (الهيراغانا والكاتاكانا)، الكورية (الهانغل)، والصينية (رموز HSK 1) بالتدرج الهادئ وبترتيب الخطوط الصحيح بقلم الآيباد.',
+                  'تعلّم اليابانية (الهيراغانا والكاتاكانا)، الكورية (الهانغل)، والصينية (رموز HSK 1) بالتدرج الهادئ وبترتيب الخطوط الصحيح بقلم الآيباد.'
                 ),
-                'Master Hiragana and Katakana calmly with textbook stroke order on digital washi paper, sound flashcards, lookalike drills, and live group sessions.'
+                'Master Japanese (Hiragana & Katakana), Korean (Hangul), and Chinese (HSK 1 Hanzi) calmly with textbook stroke order on digital washi paper.'
               )}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
@@ -584,11 +624,11 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             accent: 'text-vermilion',
           },
           {
-            label: L('الحروف المتقنة', 'Mastered Kana'),
-            value: `${user.masteredCount} / ${TOTAL_KANA_COUNT}`,
+            label: L('الحروف المتقنة', 'Mastered Characters'),
+            value: `${user.masteredCount} / ${totalAllChars}`,
             sub: L(
-              `${hiraganaMastered} هيراغانا · ${katakanaMastered} كاتاكانا`,
-              `${hiraganaMastered} Hiragana · ${katakanaMastered} Katakana`
+              `${masteredByLang.ja} ياباني · ${masteredByLang.ko} كوري · ${masteredByLang.zh} صيني`,
+              `${masteredByLang.ja} JP · ${masteredByLang.ko} KR · ${masteredByLang.zh} CN`
             ),
             icon: Target,
             accent: 'text-navy',
@@ -629,45 +669,85 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Mastery Grid */}
         <div className="lg:col-span-8 bg-white border border-washi-border rounded-3xl p-5 sm:p-6 shadow-xs space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-bold text-navy">
-                {L('خريطة إتقان الحروف', 'Kana Mastery Map')}
-              </h2>
-              <p className="text-xs text-ink-muted">
-                {L(
-                  g(
-                    'اضغطي على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.',
-                    'اضغط على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.'
-                  ),
-                  'Tap any character to jump straight into its guided writing practice.'
-                )}
-              </p>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-navy">
+                  {L('خريطة إتقان الحروف', 'Writing Mastery Map')}
+                </h2>
+                <p className="text-xs text-ink-muted">
+                  {L(
+                    g(
+                      'اضغطي على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.',
+                      'اضغط على أي حرف للانتقال مباشرة إلى صفحة كتابته بالقلم.'
+                    ),
+                    'Tap any character to jump straight into its guided writing practice.'
+                  )}
+                </p>
+              </div>
+              {getScriptLanguage(matrixScript) === 'ja' && (
+                <div className="flex bg-washi rounded-xl p-1 border border-washi-border">
+                  <button
+                    type="button"
+                    onClick={() => setMatrixScript('hiragana')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      matrixScript === 'hiragana' ? 'bg-navy text-white' : 'text-ink-muted'
+                    }`}
+                  >
+                    {L('هيراغانا', 'Hiragana')} ({hiraganaMastered}/{HIRAGANA_COUNT})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMatrixScript('katakana')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      matrixScript === 'katakana' ? 'bg-navy text-white' : 'text-ink-muted'
+                    }`}
+                  >
+                    {L('كاتاكانا', 'Katakana')} ({katakanaMastered}/{KATAKANA_COUNT})
+                  </button>
+                </div>
+              )}
+              {getScriptLanguage(matrixScript) === 'ko' && (
+                <div className="flex bg-washi rounded-xl p-1 border border-washi-border">
+                  <button
+                    type="button"
+                    onClick={() => setMatrixScript('hangul_consonants')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      matrixScript === 'hangul_consonants' ? 'bg-navy text-white' : 'text-ink-muted'
+                    }`}
+                  >
+                    {L('السواكن', 'Consonants')} ({koConsMastered}/{KOREAN_CONSONANTS_COUNT})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMatrixScript('hangul_vowels')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      matrixScript === 'hangul_vowels' ? 'bg-navy text-white' : 'text-ink-muted'
+                    }`}
+                  >
+                    {L('حروف العلة', 'Vowels')} ({koVowelsMastered}/{KOREAN_VOWELS_COUNT})
+                  </button>
+                </div>
+              )}
+              {getScriptLanguage(matrixScript) === 'zh' && (
+                <span className="px-3 py-1.5 rounded-xl bg-washi border border-washi-border text-xs font-bold text-navy">
+                  HSK 1 ({hanziMastered}/{HANZI_COUNT})
+                </span>
+              )}
             </div>
-            <div className="flex bg-washi rounded-xl p-1 border border-washi-border">
-              <button
-                type="button"
-                onClick={() => setMatrixScript('hiragana')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                  matrixScript === 'hiragana' ? 'bg-navy text-white' : 'text-ink-muted'
-                }`}
-              >
-                {L('هيراغانا', 'Hiragana')} ({hiraganaMastered}/{HIRAGANA_COUNT})
-              </button>
-              <button
-                type="button"
-                onClick={() => setMatrixScript('katakana')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                  matrixScript === 'katakana' ? 'bg-navy text-white' : 'text-ink-muted'
-                }`}
-              >
-                {L('كاتاكانا', 'Katakana')} ({katakanaMastered}/{KATAKANA_COUNT})
-              </button>
-            </div>
+
+            <LearningLangBar
+              value={getScriptLanguage(matrixScript)}
+              onChange={handleMatrixLangChange}
+              masteredCounts={masteredByLang}
+              compact
+            />
           </div>
 
           <div className="space-y-4">
-            {(['basic', 'dakuten', 'handakuten'] as KanaVariant[]).map((variantKey) => {
+            {(
+              ['basic', 'dakuten', 'handakuten', 'tense', 'compound', 'radical', 'hsk1'] as KanaVariant[]
+            ).map((variantKey) => {
               const variantChars = scriptChars.filter((k) => k.variant === variantKey);
               if (variantChars.length === 0) return null;
               const vMeta = getKanaVariantMeta(variantKey, lang);
@@ -691,7 +771,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                           key={k.char}
                           type="button"
                           onClick={() => onPracticeChar(k.char)}
-                          className={`py-2.5 rounded-2xl border text-center transition hover:scale-105 ${
+                          className={`py-2.5 px-0.5 rounded-2xl border text-center transition hover:scale-105 ${
                             mastered
                               ? 'bg-navy text-white border-navy shadow-2xs'
                               : started
@@ -702,9 +782,13 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         >
                           <div className="font-jp-hand text-xl leading-none">{k.char}</div>
                           <div
-                            className={`text-[10px] mt-1 ${mastered ? 'text-washi/80' : 'text-ink-muted'}`}
+                            className={`text-[10px] mt-1 truncate ${mastered ? 'text-washi/80' : 'text-ink-muted'}`}
                           >
-                            {isEn ? k.romaji : k.arabic}
+                            {isEn
+                              ? k.script === 'hanzi'
+                                ? HANZI_ENGLISH_MEANINGS[k.char] ?? k.romaji
+                                : k.romaji
+                              : k.arabic.split(' (')[0]}
                           </div>
                         </button>
                       );

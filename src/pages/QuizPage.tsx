@@ -12,12 +12,21 @@ import {
   Award,
   Brain,
 } from 'lucide-react';
-import { KANA_LIST, getKanaVariantMeta, type KanaChar } from '../data/kanaData';
+import {
+  getKanaVariantMeta,
+  getScriptLanguage,
+  getScriptSpeechLocale,
+  type KanaChar,
+  type LearningLang,
+} from '../data/kanaData';
+import { ALL_CHARACTERS, getCharsForLang } from '../data/curriculumRegistry';
 import { WritingCanvas } from '../components/WritingCanvas';
-import { speakJapanese } from '../lib/strokeEvaluator';
+import { LearningLangBar } from '../components/LearningLangBar';
+import { speakText } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender } from '../lib/gender';
-import { useLang, localizeExampleMeaning } from '../lib/i18n';
+import { useLang, localizeExampleMeaning, HANZI_ENGLISH_MEANINGS } from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
 
 type QuizScope =
   | 'h_basic'
@@ -25,6 +34,13 @@ type QuizScope =
   | 'h_all'
   | 'k_basic'
   | 'k_all'
+  | 'ko_cons'
+  | 'ko_vowels'
+  | 'ko_all'
+  | 'zh_numbers'
+  | 'zh_nature'
+  | 'zh_daily'
+  | 'zh_all'
   | 'practiced';
 
 interface CardResult {
@@ -56,10 +72,32 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 }) => {
   const { g } = useGender();
   const { lang, isEn, L } = useLang();
+  const { learningLang, setLearningLang } = useLearningLang();
 
-  const [scope, setScope] = useState<QuizScope>('h_basic');
+  const defaultScopeForLang = (course: LearningLang): QuizScope =>
+    course === 'ko' ? 'ko_cons' : course === 'zh' ? 'zh_numbers' : 'h_basic';
+
+  const [scope, setScope] = useState<QuizScope>(() => defaultScopeForLang(learningLang));
   const [deckSize, setDeckSize] = useState<5 | 10 | 15>(5);
   const [autoAudio, setAutoAudio] = useState(true);
+
+  const handleSwitchCourse = (nextCourse: LearningLang) => {
+    setLearningLang(nextCourse);
+    setScope(defaultScopeForLang(nextCourse));
+  };
+
+  useEffect(() => {
+    const isJaScope = ['h_basic', 'h_three', 'h_all', 'k_basic', 'k_all'].includes(scope);
+    const isKoScope = ['ko_cons', 'ko_vowels', 'ko_all'].includes(scope);
+    const isZhScope = ['zh_numbers', 'zh_nature', 'zh_daily', 'zh_all'].includes(scope);
+    if (
+      (learningLang === 'ja' && !isJaScope && scope !== 'practiced') ||
+      (learningLang === 'ko' && !isKoScope && scope !== 'practiced') ||
+      (learningLang === 'zh' && !isZhScope && scope !== 'practiced')
+    ) {
+      setScope(defaultScopeForLang(learningLang));
+    }
+  }, [learningLang, scope]);
 
   const [deck, setDeck] = useState<KanaChar[]>([]);
   const [cardIdx, setCardIdx] = useState(0);
@@ -76,29 +114,62 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   const [finished, setFinished] = useState(false);
   const [canvasReset, setCanvasReset] = useState(0);
 
+  const langChars = useMemo(() => getCharsForLang(learningLang), [learningLang]);
+
   const practicedKana = useMemo(
-    () => KANA_LIST.filter((k) => (progressMap.get(k.char)?.attempts ?? 0) > 0),
-    [progressMap]
+    () => langChars.filter((k) => (progressMap.get(k.char)?.attempts ?? 0) > 0),
+    [langChars, progressMap]
   );
+
+  const masteredByLang = useMemo<Record<LearningLang, number>>(() => {
+    const counts: Record<LearningLang, number> = { ja: 0, ko: 0, zh: 0 };
+    for (const p of progressMap.values()) {
+      if (p.mastered) {
+        counts[getScriptLanguage(p.script)] += 1;
+      }
+    }
+    return counts;
+  }, [progressMap]);
 
   const getPool = (selectedScope: QuizScope): KanaChar[] => {
     switch (selectedScope) {
       case 'h_basic':
-        return KANA_LIST.filter((k) => k.groupId === 'h-a' || k.groupId === 'h-ka');
+        return ALL_CHARACTERS.filter((k) => k.groupId === 'h-a' || k.groupId === 'h-ka');
       case 'h_three':
-        return KANA_LIST.filter(
+        return ALL_CHARACTERS.filter(
           (k) => k.groupId === 'h-a' || k.groupId === 'h-ka' || k.groupId === 'h-sa'
         );
       case 'h_all':
-        return KANA_LIST.filter((k) => k.script === 'hiragana');
+        return ALL_CHARACTERS.filter((k) => k.script === 'hiragana');
       case 'k_basic':
-        return KANA_LIST.filter((k) => k.groupId === 'k-a' || k.groupId === 'k-ka');
+        return ALL_CHARACTERS.filter((k) => k.groupId === 'k-a' || k.groupId === 'k-ka');
       case 'k_all':
-        return KANA_LIST.filter((k) => k.script === 'katakana');
+        return ALL_CHARACTERS.filter((k) => k.script === 'katakana');
+      case 'ko_cons':
+        return ALL_CHARACTERS.filter((k) => k.script === 'hangul_consonants');
+      case 'ko_vowels':
+        return ALL_CHARACTERS.filter((k) => k.script === 'hangul_vowels');
+      case 'ko_all':
+        return getCharsForLang('ko');
+      case 'zh_numbers':
+        return ALL_CHARACTERS.filter((k) => k.groupId === 'zh-numbers');
+      case 'zh_nature':
+        return ALL_CHARACTERS.filter(
+          (k) => k.groupId === 'zh-nature' || k.groupId === 'zh-people'
+        );
+      case 'zh_daily':
+        return ALL_CHARACTERS.filter(
+          (k) =>
+            k.groupId === 'zh-direction' ||
+            k.groupId === 'zh-daily' ||
+            k.groupId === 'zh-common'
+        );
+      case 'zh_all':
+        return getCharsForLang('zh');
       case 'practiced':
         return practicedKana.length > 0
           ? practicedKana
-          : KANA_LIST.filter((k) => k.groupId === 'h-a' || k.groupId === 'h-ka');
+          : getPool(defaultScopeForLang(learningLang));
     }
   };
 
@@ -116,14 +187,14 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   const currentCard = deck[cardIdx] ?? null;
 
-  // Auto-play Japanese pronunciation whenever a new card appears!
+  // Auto-play pronunciation whenever a new card appears!
   useEffect(() => {
     if (!currentCard || finished || !autoAudio) return;
     const t = window.setTimeout(() => {
-      speakJapanese(currentCard.char);
+      speakText(currentCard.char, getScriptSpeechLocale(currentCard.script));
     }, 220);
     return () => window.clearTimeout(t);
-  }, [currentCard?.char, cardIdx, finished, autoAudio]);
+  }, [currentCard?.char, currentCard?.script, cardIdx, finished, autoAudio]);
 
   const handleRevealNextStrokeHint = () => {
     if (!currentCard) return;
@@ -390,7 +461,13 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                   <span className="text-xs font-bold px-3 py-1 rounded-full bg-washi text-navy border border-washi-border">
                     {currentCard.script === 'hiragana'
                       ? L('هيراغانا · ひらがな', 'Hiragana · ひらがな')
-                      : L('كاتاكانا · カタカナ', 'Katakana · カタカナ')}
+                      : currentCard.script === 'katakana'
+                        ? L('كاتاكانا · カタカナ', 'Katakana · カタカナ')
+                        : currentCard.script === 'hangul_consonants'
+                          ? L('هانغل · سواكن', 'Hangul · Consonant')
+                          : currentCard.script === 'hangul_vowels'
+                            ? L('هانغل · علة', 'Hangul · Vowel')
+                            : L('هانزي · HSK 1', 'Hanzi · HSK 1')}
                   </span>
                   <span
                     className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
@@ -415,15 +492,30 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                   )}
                 </div>
                 {isEn ? (
-                  <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight uppercase tracking-wider">
-                    {currentCard.romaji}
-                  </div>
+                  currentCard.script === 'hanzi' ? (
+                    <>
+                      <div className="text-4xl sm:text-5xl font-bold text-navy leading-tight">
+                        {HANZI_ENGLISH_MEANINGS[currentCard.char] ?? currentCard.romaji}
+                      </div>
+                      <div className="text-lg font-bold text-vermilion tracking-wider">
+                        {currentCard.romaji}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight uppercase tracking-wider">
+                      {currentCard.romaji}
+                    </div>
+                  )
                 ) : (
                   <>
-                    <div className="text-6xl sm:text-7xl font-bold text-navy leading-tight">
+                    <div
+                      className={`${
+                        currentCard.script === 'hanzi' ? 'text-4xl sm:text-5xl' : 'text-6xl sm:text-7xl'
+                      } font-bold text-navy leading-tight`}
+                    >
                       {currentCard.arabic}
                     </div>
-                    <div className="text-lg font-bold text-vermilion uppercase tracking-widest">
+                    <div className="text-lg font-bold text-vermilion tracking-widest">
                       {currentCard.romaji}
                     </div>
                   </>
@@ -431,7 +523,9 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                 <div className="pt-2">
                   <button
                     type="button"
-                    onClick={() => speakJapanese(currentCard.char)}
+                    onClick={() =>
+                      speakText(currentCard.char, getScriptSpeechLocale(currentCard.script))
+                    }
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-navy-light transition"
                   >
                     <Volume2 className="w-4 h-4" />
@@ -570,43 +664,96 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   }
 
   // ---------------- QUIZ SETUP LOBBY ----------------
+  const scopesForLang: Array<{ id: QuizScope; title: string; sub: string; count: number }> =
+    learningLang === 'ko'
+      ? [
+          {
+            id: 'ko_cons',
+            title: L('السواكن الكورية (ㄱ–ㅎ)', 'Korean Consonants (ㄱ–ㅎ)'),
+            sub: L('الأساسية والمشدّدة معاً', 'Basic & double/tense consonants'),
+            count: getPool('ko_cons').length,
+          },
+          {
+            id: 'ko_vowels',
+            title: L('حروف العلة الكورية (ㅏ–ㅢ)', 'Korean Vowels (ㅏ–ㅢ)'),
+            sub: L('العمودية والأفقية والمركّبة', 'Vertical, horizontal & compound vowels'),
+            count: getPool('ko_vowels').length,
+          },
+          {
+            id: 'ko_all',
+            title: L('كل الهانغل (40 حرفاً)', 'All Hangul (40 Jamo)'),
+            sub: L('جدول الهانغل الكامل', 'Complete consonants & vowels'),
+            count: getPool('ko_all').length,
+          },
+        ]
+      : learningLang === 'zh'
+        ? [
+            {
+              id: 'zh_numbers',
+              title: L('الأرقام الصينية (一–十)', 'Chinese Numbers (一–十)'),
+              sub: L('أول 10 رموز مثالية للمبتدئين', 'First 10 essential Hanzi'),
+              count: getPool('zh_numbers').length,
+            },
+            {
+              id: 'zh_nature',
+              title: L('الطبيعة والإنسان (日・山・人)', 'Nature & People (日・山・人)'),
+              sub: L('الجذور التصويرية الأساسية', 'Core pictographic radicals'),
+              count: getPool('zh_nature').length,
+            },
+            {
+              id: 'zh_daily',
+              title: L('الحياة اليومية والضمائر', 'Daily Life & Core Verbs'),
+              sub: L('كلمات HSK 1 الأكثر استخداماً', 'High-frequency HSK 1 characters'),
+              count: getPool('zh_daily').length,
+            },
+            {
+              id: 'zh_all',
+              title: L('كل رموز HSK 1 (50 رمزاً)', 'All HSK 1 Essentials (50)'),
+              sub: L('اختبار شامل للهانزي الأساسي', 'Complete HSK 1 Hanzi deck'),
+              count: getPool('zh_all').length,
+            },
+          ]
+        : [
+            {
+              id: 'h_basic',
+              title: L('الهيراغانا الأولى (あ・か)', 'Starter Hiragana (あ・か)'),
+              sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
+              count: getPool('h_basic').length,
+            },
+            {
+              id: 'h_three',
+              title: L('أول 3 صفوف هيراغانا (あ・か・さ)', 'First 3 Hiragana Rows (あ・か・さ)'),
+              sub: L('مثالي للمبتدئين مع المشتقات', 'Great for beginners including dakuten'),
+              count: getPool('h_three').length,
+            },
+            {
+              id: 'h_all',
+              title: L('كل الهيراغانا', 'All Hiragana'),
+              sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
+              count: getPool('h_all').length,
+            },
+            {
+              id: 'k_basic',
+              title: L('بداية الكاتاكانا (ア・カ)', 'Starter Katakana (ア・カ)'),
+              sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
+              count: getPool('k_basic').length,
+            },
+            {
+              id: 'k_all',
+              title: L('كل الكاتاكانا', 'All Katakana'),
+              sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
+              count: getPool('k_all').length,
+            },
+          ];
+
   const scopes: Array<{ id: QuizScope; title: string; sub: string; count: number }> = [
-    {
-      id: 'h_basic',
-      title: L('الهيراغانا الأولى (あ・か)', 'Starter Hiragana (あ・か)'),
-      sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
-      count: getPool('h_basic').length,
-    },
-    {
-      id: 'h_three',
-      title: L('أول 3 صفوف هيراغانا (あ・か・さ)', 'First 3 Hiragana Rows (あ・か・さ)'),
-      sub: L('مثالي للمبتدئين مع المشتقات', 'Great for beginners including dakuten'),
-      count: getPool('h_three').length,
-    },
-    {
-      id: 'h_all',
-      title: L('كل الهيراغانا', 'All Hiragana'),
-      sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
-      count: getPool('h_all').length,
-    },
-    {
-      id: 'k_basic',
-      title: L('بداية الكاتاكانا (ア・カ)', 'Starter Katakana (ア・カ)'),
-      sub: L('حروف العلة وصف الكاف ومشتقاته', 'Vowels + K/G row'),
-      count: getPool('k_basic').length,
-    },
-    {
-      id: 'k_all',
-      title: L('كل الكاتاكانا', 'All Katakana'),
-      sub: L('الأساسية والمشتقة (゛ و ゜)', 'Basic, dakuten (゛) & handakuten (゜)'),
-      count: getPool('k_all').length,
-    },
+    ...scopesForLang,
     ...(user && practicedKana.length > 0
       ? [
           {
             id: 'practiced' as const,
-            title: L('حروفي التي تدرّبتُ عليها', 'My Practiced Kana'),
-            sub: L('مراجعة مخصصة لحروفك', 'Custom review of your characters'),
+            title: L('حروفي التي تدرّبتُ عليها', 'My Practiced Characters'),
+            sub: L('مراجعة مخصصة لحروفك في هذه اللغة', 'Custom review for this language'),
             count: practicedKana.length,
           },
         ]
@@ -614,7 +761,14 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Calm Learning Language Capsule Switcher */}
+      <LearningLangBar
+        value={learningLang}
+        onChange={handleSwitchCourse}
+        masteredCounts={masteredByLang}
+      />
+
       {/* Hero Banner */}
       <div className="bg-navy text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">

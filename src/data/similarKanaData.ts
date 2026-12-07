@@ -1,4 +1,5 @@
-import type { KanaGroup, KanaScript } from './kanaData';
+import type { KanaGroup, KanaScript, LearningLang } from './kanaData';
+import { getScriptLanguage } from './kanaData';
 
 export interface SimilarKanaItem {
   char: string;
@@ -286,9 +287,225 @@ export const SIMILAR_KANA_GROUPS: SimilarKanaGroup[] = [
       { char: 'ナ', markerAr: 'تقاطع خط أفقي وعمودي', markerEn: 'Horizontal + vertical cross' },
     ],
   },
+
+  // ============== KOREAN HANGUL SIMILAR SHAPES ==============
+  {
+    id: 'sim-ko-a-eo',
+    script: 'hangul_vowels',
+    order: 16,
+    titleAr: 'اتجاه الشرطة الجانبية (يمين أم يسار)',
+    titleEn: 'Side Dash Direction (Right vs. Left)',
+    subtitleAr: 'نفس العمود والشرطة لكن اتجاه الشرطة يغيّر الصوت بالكامل',
+    subtitleEn: 'Same vertical stem—only the side dash direction flips',
+    diffTipAr:
+      'إذا اتجهت الشرطة نحو اليمين فهو ㅏ (آ)، وإذا اتجهت نحو اليسار فهو ㅓ (أو خفيفة).',
+    diffTipEn:
+      'Dash pointing right = ㅏ (a); dash pointing left = ㅓ (eo).',
+    items: [
+      { char: 'ㅏ', markerAr: 'شرطة قصيرة نحو اليمين', markerEn: 'Short dash pointing right' },
+      { char: 'ㅓ', markerAr: 'شرطة قصيرة نحو اليسار', markerEn: 'Short dash pointing left' },
+    ],
+  },
+  {
+    id: 'sim-ko-o-u',
+    script: 'hangul_vowels',
+    order: 17,
+    titleAr: 'شرطة فوق الخط أم تحته',
+    titleEn: 'Dash Above vs. Below the Bar',
+    subtitleAr: 'خط أفقي واحد يتغيّر نطقه بموضع الشرطة العمودية',
+    subtitleEn: 'One horizontal line—check if the vertical tick points up or down',
+    diffTipAr:
+      'الشرطة فوق الخط الأفقي = ㅗ (أوه — كالشمس فوق الأفق)، والشرطة تحت الخط الأفقي = ㅜ (أو — للأسفل).',
+    diffTipEn:
+      'Tick pointing up (above the horizon) = ㅗ (o); tick pointing down = ㅜ (u).',
+    items: [
+      { char: 'ㅗ', markerAr: 'شرطة قصيرة للأعلى فوق الخط', markerEn: 'Short tick pointing up' },
+      { char: 'ㅜ', markerAr: 'شرطة قصيرة للأسفل تحت الخط', markerEn: 'Short tick pointing down' },
+    ],
+  },
+  {
+    id: 'sim-ko-ae-e',
+    script: 'hangul_vowels',
+    order: 18,
+    titleAr: 'عمودان متوازيان بشرطة داخلية أم خارجية',
+    titleEn: 'Two Stems: Inner Bridge vs. Outer Tick',
+    subtitleAr: 'حرفا علة مركّبان متقاربان جداً في الشكل',
+    subtitleEn: 'Two compound vowels that look almost identical at a glance',
+    diffTipAr:
+      'في ㅐ (إيه مفتوحة) تصل الشرطة بين العمودين من الداخل كحرف H، أما في ㅔ (إيه) فتخرج الشرطة لليسار خارج العمودين.',
+    diffTipEn:
+      'In ㅐ (ae) the bar sits inside connecting both stems (like H); in ㅔ (e) the tick sticks out to the left.',
+    items: [
+      { char: 'ㅐ', markerAr: 'شرطة داخلية تصل العمودين (H)', markerEn: 'Inner bar between the two stems' },
+      { char: 'ㅔ', markerAr: 'شرطة خارجية على اليسار', markerEn: 'Outer tick on the left' },
+    ],
+  },
+  {
+    id: 'sim-ko-g-n-d',
+    script: 'hangul_consonants',
+    order: 19,
+    titleAr: 'زوايا قائمة بثلاث وضعيات',
+    titleEn: 'Right-Angle Consonants',
+    subtitleAr: 'ثلاثة سواكن أساسية تُبنى من نفس الفكرة الهندسية',
+    subtitleEn: 'Three foundational consonants built from simple right angles',
+    diffTipAr:
+      'سقف وجدار أيمن = ㄱ (غ/ك)، جدار أيسر وقاعدة = ㄴ (ن)، وبإضافة سقف علوي فوق ㄴ يصبح ㄷ (د/ت).',
+    diffTipEn:
+      'Top + right wall = ㄱ (g/k); left wall + base = ㄴ (n); add a top lid to ㄴ for ㄷ (d/t).',
+    items: [
+      { char: 'ㄱ', markerAr: 'زاوية علوية يمنى', markerEn: 'Top + right corner' },
+      { char: 'ㄴ', markerAr: 'زاوية سفلية يسرى', markerEn: 'Left + bottom corner' },
+      { char: 'ㄷ', markerAr: 'مفتوح من اليمين بسقف وقاعدة', markerEn: 'Open right with top & base' },
+    ],
+  },
+  {
+    id: 'sim-ko-m-b-p',
+    script: 'hangul_consonants',
+    order: 20,
+    titleAr: 'المربع المغلق والعمودان المرتفعان',
+    titleEn: 'Closed Box vs. Extended Pillars',
+    subtitleAr: 'حروف مربّعة الشكل تختلف في بروز الخطوط العلوية أو العرضية',
+    subtitleEn: 'Boxy consonants distinguished by extending lines',
+    diffTipAr:
+      'مربع مغلق بسيط = ㅁ (م)، مربع ترتفع جوانبه للأعلى كالكأس = ㅂ (ب)، وسقف وقاعدة بارزان مع عمودين بالوسط = ㅍ (پ).',
+    diffTipEn:
+      'Simple closed box = ㅁ (m); open-top cup with rising sides = ㅂ (b); wide top & bottom bars over 2 pillars = ㅍ (p).',
+    items: [
+      { char: 'ㅁ', markerAr: 'مربع مغلق من 4 جهات', markerEn: 'Simple closed square' },
+      { char: 'ㅂ', markerAr: 'جانبان يرتفعان فوق الخط الوسطي', markerEn: 'Two sides rising above center' },
+      { char: 'ㅍ', markerAr: 'سقف وقاعدة عريضان فوق عمودين', markerEn: 'Wide top/bottom bars + 2 pillars' },
+    ],
+  },
+  {
+    id: 'sim-ko-s-j-ch',
+    script: 'hangul_consonants',
+    order: 21,
+    titleAr: 'التدرّج من ㅅ إلى ㅈ ثم ㅊ',
+    titleEn: 'Progressive Steps: ㅅ → ㅈ → ㅊ',
+    subtitleAr: 'كل خط إضافي في الأعلى يغيّر الصوت بوضوح',
+    subtitleEn: 'Each extra stroke at the top shifts the sound clearly',
+    diffTipAr:
+      'خطان مائلان فقط = ㅅ (س)، بإضافة سقف أفقي = ㅈ (ج)، وبإضافة شرطة صغيرة فوق السقف = ㅊ (تش).',
+    diffTipEn:
+      'Two slanted legs = ㅅ (s); add a flat roof = ㅈ (j); add a top tick above the roof = ㅊ (ch).',
+    items: [
+      { char: 'ㅅ', markerAr: 'ساقان مائلتان بلا سقف', markerEn: 'Two legs, no roof' },
+      { char: 'ㅈ', markerAr: 'سقف أفقي فوق الساقين', markerEn: 'Flat roof over legs' },
+      { char: 'ㅊ', markerAr: 'شرطة صغيرة فوق السقف', markerEn: 'Top tick above the roof' },
+    ],
+  },
+
+  // ============== CHINESE HANZI SIMILAR SHAPES ==============
+  {
+    id: 'sim-zh-ri-mu',
+    script: 'hanzi',
+    order: 22,
+    titleAr: 'خط واحد أم خطان بالداخل',
+    titleEn: 'One Inner Bar vs. Two Inner Bars',
+    subtitleAr: 'نفس المستطيل العمودي والفرق في عدد الخطوط الداخلية',
+    subtitleEn: 'Identical vertical frame—count the horizontal bars inside',
+    diffTipAr:
+      'خط أفقي واحد في الوسط = 日 (شمس / يوم)، وخطان أفقيان بالداخل = 目 (عين).',
+    diffTipEn:
+      'One horizontal line inside = 日 (sun / day); two horizontal lines inside = 目 (eye).',
+    items: [
+      { char: '日', markerAr: 'خط أفقي واحد داخل المستطيل', markerEn: '1 inner horizontal line' },
+      { char: '目', markerAr: 'خطان أفقيان داخل المستطيل', markerEn: '2 inner horizontal lines' },
+    ],
+  },
+  {
+    id: 'sim-zh-ren-da-tian',
+    script: 'hanzi',
+    order: 23,
+    titleAr: 'إنسان ثم كبير ثم سماء',
+    titleEn: 'Person → Big → Sky',
+    subtitleAr: 'ثلاثة رموز متدرجة بإضافة خط أفقي في كل مرة',
+    subtitleEn: 'A visual progression adding one horizontal bar at a time',
+    diffTipAr:
+      'قدمان فقط = 人 (إنسان)، مع خط أفقي واحد = 大 (كبير)، ومع خطين أفقيين فوقه = 天 (سماء).',
+    diffTipEn:
+      'Two legs only = 人 (person); add 1 horizontal bar = 大 (big); add a 2nd bar on top = 天 (sky).',
+    items: [
+      { char: '人', markerAr: 'ساقان متساندتان فقط', markerEn: 'Two leaning strokes only' },
+      { char: '大', markerAr: 'خط أفقي واحد (ذراعان مفتوحتان)', markerEn: '1 horizontal bar' },
+      { char: '天', markerAr: 'خطان أفقيان (فوق الإنسان = سماء)', markerEn: '2 horizontal bars on top' },
+    ],
+  },
+  {
+    id: 'sim-zh-tu-wang',
+    script: 'hanzi',
+    order: 24,
+    titleAr: 'الأرض والملك — خط علوي إضافي',
+    titleEn: 'Earth vs. King',
+    subtitleAr: 'عمود وسطي وقاعدة عريضة مع خط علوي يفرق بينهما',
+    subtitleEn: 'Same center pillar and wide base—check the top bar',
+    diffTipAr:
+      'في 土 (أرض) يوجد خطان أفقيان فقط ويبرز العمود للأعلى، أما 王 (ملك) فله ثلاثة خطوط أفقية وسقف علوي مغلق.',
+    diffTipEn:
+      '土 (earth) has 2 horizontal bars with the vertical poking up; 王 (king) adds a 3rd horizontal bar across the top.',
+    items: [
+      { char: '土', markerAr: 'خطان أفقيان وعمود بارز للأعلى', markerEn: '2 horizontal bars, open top' },
+      { char: '王', markerAr: 'ثلاثة خطوط أفقية بسقف علوي', markerEn: '3 horizontal bars, flat top' },
+    ],
+  },
+  {
+    id: 'sim-zh-zuo-you',
+    script: 'hanzi',
+    order: 25,
+    titleAr: 'اليسار واليمين — الداخل يصنع الفرق',
+    titleEn: 'Left vs. Right',
+    subtitleAr: 'بداية متطابقة والفرق في الرمز الصغير بالأسفل',
+    subtitleEn: 'Identical top frame—look at the inner component at bottom-right',
+    diffTipAr:
+      'الرمز 左 (يسار) يحتوي بالأسفل على 工 (عمل)، أما 右 (يمين) فيحتوي على مربع الفم 口.',
+    diffTipEn:
+      '左 (left) holds 工 inside at the bottom; 右 (right) holds the square 口 (mouth).',
+    items: [
+      { char: '左', markerAr: 'يحتوي على 工 في الأسفل', markerEn: 'Contains 工 at the bottom' },
+      { char: '右', markerAr: 'يحتوي على مربع 口 في الأسفل', markerEn: 'Contains box 口 at the bottom' },
+    ],
+  },
+  {
+    id: 'sim-zh-xiao-shui',
+    script: 'hanzi',
+    order: 26,
+    titleAr: 'عمود بخطاف مع نقاط أم أجنحة',
+    titleEn: 'Center Hook: Dots vs. Flowing Wings',
+    subtitleAr: 'كلاهما يبدأ بعمود وسطي مع خطاف لليسار',
+    subtitleEn: 'Both center on a vertical hook stroke',
+    diffTipAr:
+      '小 (صغير) تحيط بعموده نقطتان صغيرتان منفصلتان، أما 水 (ماء) فتحيط به أجنحة مائلة متصلة تشبه تدفق الماء.',
+    diffTipEn:
+      '小 (small) has two simple separate side dots; 水 (water) has sweeping angled strokes on both sides.',
+    items: [
+      { char: '小', markerAr: 'نقطتان منفصلتان على الجانبين', markerEn: 'Two simple side dots' },
+      { char: '水', markerAr: 'جناحان مائلان متدفقان', markerEn: 'Sweeping angled side strokes' },
+    ],
+  },
+  {
+    id: 'sim-zh-shang-xia',
+    script: 'hanzi',
+    order: 27,
+    titleAr: 'أعلى وأسفل — خط الأساس في القاعدة أم القمة',
+    titleEn: 'Up vs. Down',
+    subtitleAr: 'رمزان متعاكسان تماماً في موضع الخط الأفقي العريض',
+    subtitleEn: 'Opposites showing direction relative to the horizon bar',
+    diffTipAr:
+      'في 上 (أعلى) يكون الخط العريض في الأسفل والرمز يرتفع فوقه، أما في 下 (أسفل) فالخط العريض في الأعلى والرمز ينزل تحته.',
+    diffTipEn:
+      'In 上 (up) the wide base sits at the bottom with strokes rising above; in 下 (down) the wide bar is on top with strokes hanging below.',
+    items: [
+      { char: '上', markerAr: 'خط عريض بالأسفل وعمود صاعد فوقه', markerEn: 'Wide bar at bottom, rising up' },
+      { char: '下', markerAr: 'خط عريض بالأعلى وعمود نازل تحته', markerEn: 'Wide bar at top, pointing down' },
+    ],
+  },
 ];
 
 export const SIMILAR_GROUP_BY_ID = new Map(SIMILAR_KANA_GROUPS.map((g) => [g.id, g]));
+
+export function getSimilarGroupsForLang(lang: LearningLang): SimilarKanaGroup[] {
+  return SIMILAR_KANA_GROUPS.filter((g) => getScriptLanguage(g.script) === lang);
+}
 
 /** Converts similar-shape groups into KanaGroup objects so they open directly in the Writing Studio */
 export const SIMILAR_AS_KANA_GROUPS: KanaGroup[] = SIMILAR_KANA_GROUPS.map((sg) => ({
@@ -297,6 +514,13 @@ export const SIMILAR_AS_KANA_GROUPS: KanaGroup[] = SIMILAR_KANA_GROUPS.map((sg) 
   order: sg.order,
   titleAr: `تمييز: ${sg.items.map((i) => i.char).join(' · ')}`,
   subtitleAr: sg.titleAr,
-  jpLabel: sg.script === 'hiragana' ? '似たひらがな' : '似たカタカナ',
+  jpLabel:
+    sg.script === 'hiragana'
+      ? '似たひらがな'
+      : sg.script === 'katakana'
+        ? '似たカタカナ'
+        : sg.script === 'hanzi'
+          ? '形近字'
+          : '비슷한 글자',
   chars: sg.items.map((i) => i.char),
 }));

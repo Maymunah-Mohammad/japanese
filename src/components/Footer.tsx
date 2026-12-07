@@ -24,12 +24,15 @@ export const Footer: React.FC = () => {
               />
               <div className="space-y-1">
                 <div className="font-bold text-navy text-base leading-tight">
-                  {L('سُومي — تعلم الكتابة اليابانية', 'Sumi — Learn Japanese Writing')}
+                  {L(
+                    'سُومي — تعلم الكتابة اليابانية والكورية والصينية',
+                    'Sumi — Japanese, Korean & Chinese Writing'
+                  )}
                 </div>
                 <p className="text-xs text-ink-muted leading-relaxed">
                   {L(
-                    'مساحة هادئة ومتدرجة لإتقان الهيراغانا والكاتاكانا بقلم الآيباد مع فعاليات مجتمعية تفاعلية.',
-                    'A calm, step-by-step dojo to master Hiragana and Katakana with Apple Pencil and live community sessions.'
+                    'مساحة هادئة ومتدرجة لإتقان اليابانية والكورية والصينية بقلم الآيباد مع فعاليات مجتمعية تفاعلية.',
+                    'A calm, step-by-step dojo to master Japanese, Korean, and Chinese writing with Apple Pencil and live sessions.'
                   )}
                 </p>
               </div>

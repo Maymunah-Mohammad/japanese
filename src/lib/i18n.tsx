@@ -241,6 +241,76 @@ const EXAMPLE_EN_MAP: Record<string, string> = {
   'بيانو': 'Piano',
   'مسبح': 'Swimming pool',
   'صندوق بريد': 'Postbox',
+  // Korean & Chinese examples
+  'رامن': 'Ramen',
+  'فراولة': 'Strawberry',
+  'أرز': 'Rice',
+  'حساء كوري': 'Korean stew',
+  'أرنب': 'Rabbit',
+  'صباح': 'Morning',
+  'بيسبول': 'Baseball',
+  'أم': 'Mother',
+  'اسم': 'Name',
+  'كلب': 'Dog',
+  'قصة / حديث': 'Story / Talk',
+  'جميل': 'Pretty / Beautiful',
+  'اليوم': 'Today',
+  'طبخ': 'Cooking',
+  'مظلة': 'Umbrella',
+  'موسيقى': 'Music',
+  'فاكهة': 'Fruit',
+  'لماذا': 'Why',
+  'خارج البلاد': 'Abroad',
+  'وون (العملة الكورية)': 'Korean Won',
+  'زفاف': 'Wedding',
+  'فوق / أعلى': 'Up / Above',
+  'كرسي': 'Chair',
+  'واحد': 'One',
+  'فبراير': 'February',
+  'ثلاثة أيام': 'Three days',
+  'الفصول الأربعة': 'Four seasons',
+  'مايو': 'May',
+  'الساعة السادسة': 'Six o’clock',
+  'سبعة أيام': 'Seven days',
+  'أغسطس': 'August',
+  'سبتمبر': 'September',
+  'عشر دقائق': 'Ten minutes',
+  'عيد ميلاد': 'Birthday',
+  'القمر': 'The moon',
+  'الجبال والمياه': 'Mountains & waters',
+  'قطار': 'Train',
+  'أشجار': 'Trees',
+  'أرض': 'Land / Earth',
+  'شخص بالغ': 'Adult',
+  'مدخل': 'Entrance',
+  'هاتف محمول': 'Mobile phone',
+  'هدف': 'Goal / Purpose',
+  'سعيد': 'Happy',
+  'ابنة': 'Daughter',
+  'ابن': 'Son',
+  'ملك': 'King',
+  'ساعة زمنية': 'Hour',
+  'صباحاً': 'Morning (AM)',
+  'بعد الظهر': 'Afternoon (PM)',
+  'الصين': 'China',
+  'الجانب الأيسر': 'Left side',
+  'الجانب الأيمن': 'Right side',
+  'يفتح الباب': 'Open the door',
+  'مرحباً': 'Hello',
+  'هواية': 'Hobby',
+  'طالب': 'Student',
+  'معلم (يُستخدم مع 学生)': 'Teacher',
+  'يقرأ كتاباً': 'Read a book',
+  'صديق': 'Friend',
+  'أفراد العائلة': 'Family members',
+  'سيارة': 'Car',
+  'نحن': 'We / Us',
+  'هم': 'They / Them',
+  'ليس جيداً': 'Not good',
+  'نعم': 'Yes',
+  'لا يوجد': 'Not have / None',
+  'يعود': 'Come back',
+  'يرجع': 'Go back',
 };
 
 export function localizeExampleMeaning(arMeaning: string, lang: AppLang): string {
@@ -270,6 +340,22 @@ const GROUP_EN_MAP: Record<string, { title: string; subtitle: string }> = {
   'k-ya': { title: 'Y Row — Katakana', subtitle: 'Three sharp, easy-to-recognize katakana' },
   'k-ra': { title: 'R Row — Katakana', subtitle: 'Watch the height of the first stroke in リ' },
   'k-wa': { title: 'W Row & N — Katakana', subtitle: 'Final characters completing the Katakana chart' },
+
+  // Korean Hangul groups
+  'ko-c1': { title: 'Basic Consonants 1 & Tense', subtitle: 'First 5 consonants (ㄱ–ㅁ) + double/tense (ㄲ, ㄸ)' },
+  'ko-c2': { title: 'Basic Consonants 2 & Tense', subtitle: 'Common consonants (ㅂ–ㅊ) + double/tense (ㅃ, ㅆ, ㅉ)' },
+  'ko-c3': { title: 'Aspirated Consonants', subtitle: 'Four strong-breath consonants (ㅋ, ㅌ, ㅍ, ㅎ)' },
+  'ko-v1': { title: 'Vertical & Compound Vowels', subtitle: 'Vertical vowels (ㅏ–ㅣ) + compound forms (ㅐ–ㅖ)' },
+  'ko-v2': { title: 'Horizontal Vowels', subtitle: 'Five symmetric horizontal vowels (ㅗ–ㅡ)' },
+  'ko-v3': { title: 'Diphthong Vowels', subtitle: 'Combined w-sound & glide vowels (ㅘ–ㅢ)' },
+
+  // Chinese Hanzi HSK 1 groups
+  'zh-numbers': { title: 'Chinese Numbers (1–10)', subtitle: 'Cleanest Hanzi strokes to master balance & line order' },
+  'zh-nature': { title: 'Nature & Elements', subtitle: 'Pictographic radicals shared across Chinese & Japanese' },
+  'zh-people': { title: 'People & Family', subtitle: 'Essential radicals for people, senses, and family' },
+  'zh-direction': { title: 'Size & Directions', subtitle: 'Everyday spatial and descriptive HSK 1 characters' },
+  'zh-daily': { title: 'Daily Life & Study', subtitle: 'High-frequency HSK 1 characters for everyday words' },
+  'zh-common': { title: 'Pronouns & Core Verbs', subtitle: 'Key characters to start building Chinese sentences' },
 };
 
 export function localizeGroupTitle(group: KanaGroup, lang: AppLang): string {
@@ -282,6 +368,21 @@ export function localizeGroupSubtitle(group: KanaGroup, lang: AppLang): string {
   return GROUP_EN_MAP[group.id]?.subtitle ?? group.subtitleAr;
 }
 
+export const HANZI_ENGLISH_MEANINGS: Record<string, string> = {
+  '一': 'One', '二': 'Two', '三': 'Three', '四': 'Four', '五': 'Five',
+  '六': 'Six', '七': 'Seven', '八': 'Eight', '九': 'Nine', '十': 'Ten',
+  '日': 'Sun / Day', '月': 'Moon / Month', '山': 'Mountain', '水': 'Water',
+  '火': 'Fire', '木': 'Tree / Wood', '土': 'Earth / Soil', '天': 'Sky / Day',
+  '人': 'Person', '口': 'Mouth', '手': 'Hand', '目': 'Eye', '心': 'Heart',
+  '女': 'Woman', '子': 'Child', '王': 'King',
+  '大': 'Big', '小': 'Small', '上': 'Up / Above', '下': 'Down / Below',
+  '中': 'Middle / China', '左': 'Left', '右': 'Right', '门': 'Door / Gate',
+  '好': 'Good', '爱': 'Love', '学': 'Study / Learn', '生': 'Life / Birth',
+  '书': 'Book', '友': 'Friend', '家': 'Home / Family', '车': 'Car / Vehicle',
+  '你': 'You', '我': 'I / Me', '他': 'He / Him', '不': 'Not / No',
+  '是': 'To be / Yes', '有': 'Have / Exist', '来': 'Come', '去': 'Go',
+};
+
 export function localizeKanaTip(kana: KanaChar, lang: AppLang): string {
   if (lang !== 'en') return kana.tipAr;
   if (kana.variant === 'dakuten' && kana.baseChar) {
@@ -290,8 +391,16 @@ export function localizeKanaTip(kana: KanaChar, lang: AppLang): string {
   if (kana.variant === 'handakuten' && kana.baseChar) {
     return `Write the base character ${kana.baseChar} first in its usual stroke order, then draw the small handakuten circle (゜) in the upper-right corner to produce the "${kana.romaji}" sound.`;
   }
+  if (kana.variant === 'tense' && kana.baseChar) {
+    return `Draw the base Hangul consonant ${kana.baseChar} twice side-by-side with balanced width for the tense "${kana.romaji}" sound.`;
+  }
+  if (kana.script === 'hanzi') {
+    const meaning = HANZI_ENGLISH_MEANINGS[kana.char];
+    const strokeWord = kana.strokes.length === 1 ? '1 stroke' : `${kana.strokes.length} strokes`;
+    return `Follow standard Chinese stroke order (top-to-bottom, left-to-right) in ${strokeWord} for "${kana.romaji}"${meaning ? ` (${meaning})` : ''}.`;
+  }
   const strokeWord = kana.strokes.length === 1 ? '1 stroke' : `${kana.strokes.length} strokes`;
-  return `Follow the numbered red dots in order (${strokeWord}) and keep balanced spacing inside the Japanese practice grid for "${kana.romaji}".`;
+  return `Follow the numbered red dots in order (${strokeWord}) and keep balanced spacing inside the practice grid for "${kana.romaji}".`;
 }
 
 export function localizeGoalText(

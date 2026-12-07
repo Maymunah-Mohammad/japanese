@@ -503,7 +503,8 @@ app.get('/api/progress', (req: AuthedRequest, res) => {
 app.post('/api/practice', (req: AuthedRequest, res) => {
   const { charId, script, mode, accuracy, strokesCount } = req.body ?? {};
   const cleanChar = String(charId ?? '').trim();
-  const cleanScript = script === 'katakana' ? 'katakana' : 'hiragana';
+  const validScripts = ['hiragana', 'katakana', 'hangul_consonants', 'hangul_vowels', 'hanzi'];
+  const cleanScript = validScripts.includes(String(script)) ? String(script) : 'hiragana';
   const cleanMode = ['trace', 'memory', 'free'].includes(mode) ? mode : 'trace';
   const cleanAcc = Math.max(0, Math.min(100, Math.round(Number(accuracy ?? 0))));
   const cleanStrokes = Math.max(1, Math.min(20, Math.round(Number(strokesCount ?? 1))));

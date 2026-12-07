@@ -15,13 +15,14 @@ import {
 } from 'lucide-react';
 import {
   pointsToSmoothSvgPath,
+  getScriptSpeechLocale,
   type KanaChar,
   type StrokePoint,
 } from '../data/kanaData';
 import {
   evaluateFullCharacter,
   evaluateSingleStroke,
-  speakJapanese,
+  speakText,
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
@@ -330,7 +331,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             `Well done! Completed ${kana.char} with ${avg}% accuracy`
           );
           setFeedback({ type: 'success', text: msg, accuracy: avg });
-          speakJapanese(kana.char);
+          speakText(kana.char, getScriptSpeechLocale(kana.script));
           // Let canvas paint final stroke before snapshot
           requestAnimationFrame(() => {
             onComplete?.({
@@ -407,7 +408,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
       accuracy: evaluation.accuracy,
     });
     if (mode !== 'live') {
-      speakJapanese(kana.char);
+      speakText(kana.char, getScriptSpeechLocale(kana.script));
     }
     onComplete?.({
       accuracy: evaluation.accuracy,

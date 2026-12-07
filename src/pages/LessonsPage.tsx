@@ -19,21 +19,30 @@ import {
   Eye,
 } from 'lucide-react';
 import {
-  KANA_GROUPS,
-  KANA_BY_CHAR,
   HIRAGANA_COUNT,
   KATAKANA_COUNT,
   getKanaVariantMeta,
+  getScriptLanguage,
+  getScriptSpeechLocale,
   type KanaScript,
   type KanaVariant,
+  type LearningLang,
 } from '../data/kanaData';
 import {
-  SIMILAR_KANA_GROUPS,
+  ALL_CURRICULUM_GROUPS,
+  CHAR_BY_GLYPH,
+  KOREAN_CONSONANTS_COUNT,
+  KOREAN_VOWELS_COUNT,
+  HANZI_COUNT,
+} from '../data/curriculumRegistry';
+import {
   SIMILAR_GROUP_BY_ID,
   SIMILAR_AS_KANA_GROUPS,
+  getSimilarGroupsForLang,
 } from '../data/similarKanaData';
 import { WritingCanvas } from '../components/WritingCanvas';
-import { speakJapanese } from '../lib/strokeEvaluator';
+import { LearningLangBar } from '../components/LearningLangBar';
+import { speakText } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender, adaptCurricularText } from '../lib/gender';
 import {
@@ -43,7 +52,9 @@ import {
   localizeGroupSubtitle,
   localizeKanaTip,
   localizeSealTitle,
+  HANZI_ENGLISH_MEANINGS,
 } from '../lib/i18n';
+import { useLearningLang } from '../lib/learningLang';
 
 type StepperStage = 'trace' | 'memory';
 
@@ -96,6 +107,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
 }) => {
   const { gender, g } = useGender();
   const { lang, isEn, L } = useLang();
+  const { learningLang, setLearningLang } = useLearningLang();
+
+  type LessonTabId = KanaScript | 'similar';
+
+  const defaultTabForLang = (course: LearningLang): LessonTabId =>
+    course === 'ko' ? 'hangul_consonants' : course === 'zh' ? 'hanzi' : 'hiragana';
+
   const initialLessonState = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
     const groupParam = params.get('group');
@@ -107,68 +125,100 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
       if (simGrp) {
         const idx = charParam ? Math.max(0, simGrp.chars.indexOf(charParam)) : 0;
         return {
-          tab: 'similar' as const,
-          similarFilter: 'all' as const,
+          course: getScriptLanguage(simGrp.script),
+          tab: 'similar' as LessonTabId,
+          similarFilter: 'all' as 'all' | KanaScript,
           groupId: simGrp.id,
           charIdx: idx,
         };
       }
-      const stdGrp = KANA_GROUPS.find((grpItem) => grpItem.id === groupParam);
+      const stdGrp = ALL_CURRICULUM_GROUPS.find((grpItem) => grpItem.id === groupParam);
       if (stdGrp) {
         const idx = charParam ? Math.max(0, stdGrp.chars.indexOf(charParam)) : 0;
         return {
-          tab: stdGrp.script as 'hiragana' | 'katakana' | 'similar',
-          similarFilter: 'all' as const,
+          course: getScriptLanguage(stdGrp.script),
+          tab: stdGrp.script as LessonTabId,
+          similarFilter: 'all' as 'all' | KanaScript,
           groupId: stdGrp.id,
           charIdx: idx,
         };
       }
     }
 
-    const kanaFromChar = charParam ? KANA_BY_CHAR.get(charParam) : null;
-    if (kanaFromChar) {
-      const grp = KANA_GROUPS.find((grpItem) => grpItem.id === kanaFromChar.groupId);
+    const glyphFromChar = charParam ? CHAR_BY_GLYPH.get(charParam) : null;
+    if (glyphFromChar) {
+      const grp = ALL_CURRICULUM_GROUPS.find((grpItem) => grpItem.id === glyphFromChar.groupId);
       return {
-        tab: kanaFromChar.script as 'hiragana' | 'katakana' | 'similar',
-        similarFilter: 'all' as const,
-        groupId: kanaFromChar.groupId,
-        charIdx: Math.max(0, grp?.chars.indexOf(kanaFromChar.char) ?? 0),
+        course: getScriptLanguage(glyphFromChar.script),
+        tab: glyphFromChar.script as LessonTabId,
+        similarFilter: 'all' as 'all' | KanaScript,
+        groupId: glyphFromChar.groupId,
+        charIdx: Math.max(0, grp?.chars.indexOf(glyphFromChar.char) ?? 0),
       };
     }
 
+    const courseParam = params.get('course');
+    const resolvedCourse: LearningLang =
+      courseParam === 'ko' || courseParam === 'zh' || courseParam === 'ja'
+        ? courseParam
+        : learningLang;
+
     const tabParam = params.get('tab');
-    const filterParam = params.get('filter');
+    const filterParam = params.get('filter') as KanaScript | null;
     if (tabParam === 'similar') {
       return {
-        tab: 'similar' as const,
-        similarFilter: (filterParam === 'hiragana' || filterParam === 'katakana'
-          ? filterParam
-          : 'all') as 'all' | KanaScript,
+        course: resolvedCourse,
+        tab: 'similar' as LessonTabId,
+        similarFilter: (filterParam ?? 'all') as 'all' | KanaScript,
         groupId: null as string | null,
         charIdx: 0,
       };
     }
 
-    const scriptParam = params.get('script');
+    const scriptParam = params.get('script') as KanaScript | null;
+    if (
+      scriptParam &&
+      ['hiragana', 'katakana', 'hangul_consonants', 'hangul_vowels', 'hanzi'].includes(scriptParam)
+    ) {
+      return {
+        course: getScriptLanguage(scriptParam),
+        tab: scriptParam as LessonTabId,
+        similarFilter: 'all' as 'all' | KanaScript,
+        groupId: null as string | null,
+        charIdx: 0,
+      };
+    }
+
     return {
-      tab: (scriptParam === 'katakana' ? 'katakana' : 'hiragana') as
-        | 'hiragana'
-        | 'katakana'
-        | 'similar',
+      course: resolvedCourse,
+      tab: defaultTabForLang(resolvedCourse),
       similarFilter: 'all' as 'all' | KanaScript,
       groupId: null as string | null,
       charIdx: 0,
     };
   }, [initialChar]);
 
-  const [selectedTab, setSelectedTab] = useState<'hiragana' | 'katakana' | 'similar'>(
-    initialLessonState.tab
-  );
+  useEffect(() => {
+    if (initialLessonState.course !== learningLang) {
+      setLearningLang(initialLessonState.course);
+    }
+    // Only sync initial course on mount / initialChar change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialLessonState.course]);
+
+  const [selectedTab, setSelectedTab] = useState<LessonTabId>(initialLessonState.tab);
   const [similarFilter, setSimilarFilter] = useState<'all' | KanaScript>(
     initialLessonState.similarFilter
   );
   const [activeGroupId, setActiveGroupId] = useState<string | null>(initialLessonState.groupId);
   const [activeCharIdx, setActiveCharIdx] = useState<number>(initialLessonState.charIdx);
+
+  const handleSwitchLearningLang = (nextCourse: LearningLang) => {
+    setLearningLang(nextCourse);
+    setSelectedTab(defaultTabForLang(nextCourse));
+    setSimilarFilter('all');
+    setActiveGroupId(null);
+  };
   const [traceTarget, setTraceTarget] = useState<5 | 7>(5);
   const [stepperByChar, setStepperByChar] = useState<Record<string, CharStepperState>>({});
   const [canvasResetSignal, setCanvasResetSignal] = useState(0);
@@ -207,21 +257,36 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     () =>
       selectedTab === 'similar'
         ? []
-        : KANA_GROUPS.filter((grp) => grp.script === selectedTab),
+        : ALL_CURRICULUM_GROUPS.filter((grp) => grp.script === selectedTab),
     [selectedTab]
+  );
+
+  const langSimilarGroups = useMemo(
+    () => getSimilarGroupsForLang(learningLang),
+    [learningLang]
   );
 
   const filteredSimilarGroups = useMemo(
     () =>
       similarFilter === 'all'
-        ? SIMILAR_KANA_GROUPS
-        : SIMILAR_KANA_GROUPS.filter((sg) => sg.script === similarFilter),
-    [similarFilter]
+        ? langSimilarGroups
+        : langSimilarGroups.filter((sg) => sg.script === similarFilter),
+    [similarFilter, langSimilarGroups]
   );
 
   const activeSimilarGroup = activeGroupId ? (SIMILAR_GROUP_BY_ID.get(activeGroupId) ?? null) : null;
 
-  const activeGroupList = activeSimilarGroup ? SIMILAR_AS_KANA_GROUPS : KANA_GROUPS;
+  const activeGroupList = useMemo(() => {
+    if (activeSimilarGroup) {
+      const course = getScriptLanguage(activeSimilarGroup.script);
+      return SIMILAR_AS_KANA_GROUPS.filter((g) => getScriptLanguage(g.script) === course);
+    }
+    const found = ALL_CURRICULUM_GROUPS.find((g) => g.id === activeGroupId);
+    if (!found) return ALL_CURRICULUM_GROUPS;
+    const course = getScriptLanguage(found.script);
+    return ALL_CURRICULUM_GROUPS.filter((g) => getScriptLanguage(g.script) === course);
+  }, [activeSimilarGroup, activeGroupId]);
+
   const activeGroupIndex = useMemo(
     () => activeGroupList.findIndex((grp) => grp.id === activeGroupId),
     [activeGroupList, activeGroupId]
@@ -236,7 +301,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   const groupChars = useMemo(
     () =>
       activeGroup
-        ? activeGroup.chars.map((c) => KANA_BY_CHAR.get(c)!).filter(Boolean)
+        ? activeGroup.chars.map((c) => CHAR_BY_GLYPH.get(c)!).filter(Boolean)
         : [],
     [activeGroup]
   );
@@ -249,18 +314,21 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     if (activeGroupId && currentKana) {
       params.set('group', activeGroupId);
       params.set('char', currentKana.char);
-    } else if (selectedTab === 'similar') {
-      params.set('tab', 'similar');
-      if (similarFilter !== 'all') params.set('filter', similarFilter);
-    } else if (selectedTab === 'katakana') {
-      params.set('script', 'katakana');
+    } else {
+      if (learningLang !== 'ja') params.set('course', learningLang);
+      if (selectedTab === 'similar') {
+        params.set('tab', 'similar');
+        if (similarFilter !== 'all') params.set('filter', similarFilter);
+      } else if (selectedTab !== defaultTabForLang(learningLang)) {
+        params.set('script', selectedTab);
+      }
     }
     const query = params.toString();
     const nextUrl = query ? `/lessons?${query}` : '/lessons';
     if (window.location.pathname + window.location.search !== nextUrl) {
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [selectedTab, similarFilter, activeGroupId, currentKana]);
+  }, [learningLang, selectedTab, similarFilter, activeGroupId, currentKana]);
 
   const currentStepper: CharStepperState = currentKana
     ? (stepperByChar[currentKana.char] ?? createInitialStepper())
@@ -285,11 +353,16 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
 
   const openGroup = (groupId: string, charIndex = 0) => {
     clearPendingTransition();
-    if (SIMILAR_GROUP_BY_ID.has(groupId)) {
+    const sim = SIMILAR_GROUP_BY_ID.get(groupId);
+    if (sim) {
+      setLearningLang(getScriptLanguage(sim.script));
       setSelectedTab('similar');
     } else {
-      const target = KANA_GROUPS.find((grp) => grp.id === groupId);
-      if (target) setSelectedTab(target.script);
+      const target = ALL_CURRICULUM_GROUPS.find((grp) => grp.id === groupId);
+      if (target) {
+        setLearningLang(getScriptLanguage(target.script));
+        setSelectedTab(target.script);
+      }
     }
     setActiveGroupId(groupId);
     setActiveCharIdx(charIndex);
@@ -417,7 +490,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           }));
           setCanvasResetSignal((s) => s + 1);
           setStepperNotice(null);
-          speakJapanese(charKey);
+          speakText(charKey, getScriptSpeechLocale(currentKana.script));
         }, 1250);
       }
     } else if (st.stage === 'memory') {
@@ -786,14 +859,30 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 <Eye className="w-4 h-4" />
                 <span>
                   {L(
-                    `قاعدة التمييز البصري (${activeSimilarGroup.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'})`,
-                    `Visual Distinction Rule (${activeSimilarGroup.script === 'hiragana' ? 'Hiragana' : 'Katakana'})`
+                    `قاعدة التمييز البصري (${
+                      activeSimilarGroup.script === 'hiragana'
+                        ? 'هيراغانا'
+                        : activeSimilarGroup.script === 'katakana'
+                          ? 'كاتاكانا'
+                          : activeSimilarGroup.script === 'hanzi'
+                            ? 'صيني · هانزي'
+                            : 'كوري · هانغل'
+                    })`,
+                    `Visual Distinction Rule (${
+                      activeSimilarGroup.script === 'hiragana'
+                        ? 'Hiragana'
+                        : activeSimilarGroup.script === 'katakana'
+                          ? 'Katakana'
+                          : activeSimilarGroup.script === 'hanzi'
+                            ? 'Chinese Hanzi'
+                            : 'Korean Hangul'
+                    })`
                   )}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {activeSimilarGroup.items.map((item) => {
-                  const k = KANA_BY_CHAR.get(item.char);
+                  const k = CHAR_BY_GLYPH.get(item.char);
                   const isCurrent = currentKana.char === item.char;
                   return (
                     <span
@@ -860,15 +949,28 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         </span>
                       )}
                     </div>
-                    <div className="flex items-baseline gap-2">
+                    <div className="flex items-baseline gap-2 flex-wrap">
                       {isEn ? (
-                        <span className="text-3xl font-bold text-ink uppercase tracking-wider">
-                          {currentKana.romaji}
-                        </span>
+                        currentKana.script === 'hanzi' ? (
+                          <>
+                            <span className="text-2xl sm:text-3xl font-bold text-ink">
+                              {HANZI_ENGLISH_MEANINGS[currentKana.char] ?? currentKana.romaji}
+                            </span>
+                            <span className="text-base font-semibold text-vermilion">
+                              {currentKana.romaji}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-3xl font-bold text-ink uppercase tracking-wider">
+                            {currentKana.romaji}
+                          </span>
+                        )
                       ) : (
                         <>
-                          <span className="text-3xl font-bold text-ink">{currentKana.arabic}</span>
-                          <span className="text-lg font-medium text-vermilion uppercase tracking-wider">
+                          <span className="text-2xl sm:text-3xl font-bold text-ink">
+                            {currentKana.arabic}
+                          </span>
+                          <span className="text-lg font-medium text-vermilion tracking-wider">
                             {currentKana.romaji}
                           </span>
                         </>
@@ -879,15 +981,30 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       <strong className="text-navy">{currentKana.strokes.length}</strong> ·{' '}
                       {currentKana.script === 'hiragana'
                         ? L('هيراغانا', 'Hiragana')
-                        : L('كاتاكانا', 'Katakana')}
+                        : currentKana.script === 'katakana'
+                          ? L('كاتاكانا', 'Katakana')
+                          : currentKana.script === 'hangul_consonants'
+                            ? L('هانغل · سواكن', 'Hangul · Consonant')
+                            : currentKana.script === 'hangul_vowels'
+                              ? L('هانغل · علة', 'Hangul · Vowel')
+                              : L('هانزي · HSK 1', 'Hanzi · HSK 1')}
                     </p>
                     <button
                       type="button"
-                      onClick={() => speakJapanese(currentKana.char)}
+                      onClick={() =>
+                        speakText(currentKana.char, getScriptSpeechLocale(currentKana.script))
+                      }
                       className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy text-white text-xs font-medium hover:bg-navy-light transition"
                     >
                       <Volume2 className="w-3.5 h-3.5" />
-                      <span>{L('استمع للنطق الياباني', 'Listen to Pronunciation')}</span>
+                      <span>
+                        {currentKana.script === 'hanzi'
+                          ? L('استمع للنطق الصيني', 'Listen (Chinese)')
+                          : currentKana.script === 'hangul_consonants' ||
+                              currentKana.script === 'hangul_vowels'
+                            ? L('استمع للنطق الكوري', 'Listen (Korean)')
+                            : L('استمع للنطق الياباني', 'Listen (Japanese)')}
+                      </span>
                     </button>
                   </div>
                 </div>
@@ -929,9 +1046,14 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               <div className="flex items-center justify-between bg-navy/5 border border-navy/10 rounded-2xl px-4 py-3">
                 <div>
                   <div className="text-[11px] text-ink-muted">
-                    {L('مثال كلمة يابانية', 'Japanese Word Example')}
+                    {currentKana.script === 'hanzi'
+                      ? L('مثال كلمة صينية', 'Chinese Word Example')
+                      : currentKana.script === 'hangul_consonants' ||
+                          currentKana.script === 'hangul_vowels'
+                        ? L('مثال كلمة كورية', 'Korean Word Example')
+                        : L('مثال كلمة يابانية', 'Japanese Word Example')}
                   </div>
-                  <div className="flex items-baseline gap-2 mt-0.5">
+                  <div className="flex items-baseline gap-2 mt-0.5 flex-wrap">
                     <span className="font-jp-serif text-xl font-bold text-navy">
                       {currentKana.example.jp}
                     </span>
@@ -943,7 +1065,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 </div>
                 <button
                   type="button"
-                  onClick={() => speakJapanese(currentKana.example.jp)}
+                  onClick={() =>
+                    speakText(currentKana.example.jp, getScriptSpeechLocale(currentKana.script))
+                  }
                   className="p-2 rounded-xl bg-white border border-washi-border text-navy hover:bg-navy hover:text-white transition"
                   title={L('استمع للكلمة', 'Listen to word')}
                 >
@@ -1152,7 +1276,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                               : prev.traceDone,
                         }));
                         setCanvasResetSignal((s) => s + 1);
-                        if (step.id === 'memory') speakJapanese(currentKana.char);
+                        if (step.id === 'memory') {
+                          speakText(currentKana.char, getScriptSpeechLocale(currentKana.script));
+                        }
                       }}
                       className={`relative flex flex-col items-center justify-center gap-1 px-1.5 sm:px-2.5 py-2.5 rounded-xl border text-center transition ${
                         isActive
@@ -1610,13 +1736,82 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   const masteredKatakana = Array.from(progressMap.values()).filter(
     (p) => p.script === 'katakana' && p.mastered
   ).length;
+  const masteredKoCons = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hangul_consonants' && p.mastered
+  ).length;
+  const masteredKoVowels = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hangul_vowels' && p.mastered
+  ).length;
+  const masteredHanzi = Array.from(progressMap.values()).filter(
+    (p) => p.script === 'hanzi' && p.mastered
+  ).length;
+
+  const masteredByLang: Record<LearningLang, number> = {
+    ja: masteredHiragana + masteredKatakana,
+    ko: masteredKoCons + masteredKoVowels,
+    zh: masteredHanzi,
+  };
+
+  const heroMeta =
+    learningLang === 'ko'
+      ? {
+          watermark: '서예',
+          title: L('دوجو الكتابة الكورية (هانغل)', 'Korean Hangul Writing Dojo'),
+          desc: L(
+            g(
+              'تعلّمي السواكن وحروف العلة الكورية بترتيب الخطوط الهندسي الصحيح، من السواكن الأساسية حتى المشدّدة والمركّبة.',
+              'تعلّم السواكن وحروف العلة الكورية بترتيب الخطوط الهندسي الصحيح، من السواكن الأساسية حتى المشدّدة والمركّبة.'
+            ),
+            'Learn Korean Hangul consonants and vowels with crisp geometric stroke order—from basics to tense and compound jamo.'
+          ),
+        }
+      : learningLang === 'zh'
+        ? {
+            watermark: '书法',
+            title: L('دوجو الكتابة الصينية (هانزي HSK 1)', 'Chinese Hanzi Writing Dojo (HSK 1)'),
+            desc: L(
+              g(
+                'ابدئي بأهم 50 رمزاً صينياً للمبتدئين مقسّمة حسب المواضيع (الأرقام، الطبيعة، الإنسان، الحياة اليومية) مع النطق بالبينيين.',
+                'ابدأ بأهم 50 رمزاً صينياً للمبتدئين مقسّمة حسب المواضيع (الأرقام، الطبيعة، الإنسان، الحياة اليومية) مع النطق بالبينيين.'
+              ),
+              'Master 50 essential beginner Hanzi organized by theme (Numbers, Nature, People, Daily Life) with Pinyin and audio.'
+            ),
+          }
+        : {
+            watermark: '書道',
+            title: L('دوجو الكتابة اليابانية', 'Japanese Writing Dojo'),
+            desc: L(
+              g(
+                'تعلّمي الحروف خطوة بخطوة بدون استعجال. اختاري مجموعة صغيرة، شاهدي حركة الخطوط، تتبّعيها بقلمك، ثم اختبري ذاكرتك.',
+                'تعلّم الحروف خطوة بخطوة بدون استعجال. اختر مجموعة صغيرة، شاهد حركة الخطوط، تتبّعها بقلمك، ثم اختبر ذاكرتك.'
+              ),
+              'Learn kana calmly step by step. Pick a row, watch the stroke order, trace with your pen, and test your memory.'
+            ),
+          };
+
+  const ALL_VARIANTS: KanaVariant[] = [
+    'basic',
+    'dakuten',
+    'handakuten',
+    'tense',
+    'compound',
+    'radical',
+    'hsk1',
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Calm Learning Language Capsule Switcher (Japanese | Korean | Chinese) */}
+      <LearningLangBar
+        value={learningLang}
+        onChange={handleSwitchLearningLang}
+        masteredCounts={masteredByLang}
+      />
+
       {/* Header Banner */}
       <div className="bg-navy text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="absolute -left-6 -bottom-8 font-jp-serif text-[140px] text-white/5 select-none pointer-events-none">
-          書道
+          {heroMeta.watermark}
         </div>
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-xl">
@@ -1626,75 +1821,138 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 {L('منهج تدريجي هادئ لقلم الآيباد', 'Calm, step-by-step curriculum for Apple Pencil')}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold">
-              {L('دوجو الكتابة اليابانية', 'Japanese Writing Dojo')}
-            </h1>
-            <p className="text-sm text-washi/80 leading-relaxed">
-              {L(
-                g(
-                  'تعلّمي الحروف خطوة بخطوة بدون استعجال. اختاري مجموعة صغيرة، شاهدي حركة الخطوط، تتبّعيها بقلمك، ثم اختبري ذاكرتك.',
-                  'تعلّم الحروف خطوة بخطوة بدون استعجال. اختر مجموعة صغيرة، شاهد حركة الخطوط، تتبّعها بقلمك، ثم اختبر ذاكرتك.'
-                ),
-                'Learn kana calmly step by step. Pick a row, watch the stroke order, trace with your pen, and test your memory.'
-              )}
-            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold">{heroMeta.title}</h1>
+            <p className="text-sm text-washi/80 leading-relaxed">{heroMeta.desc}</p>
           </div>
 
-          {/* Script & Similar-Shapes Switcher */}
+          {/* Language-specific Sub-Tab Switcher */}
           <div className="flex flex-wrap bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 shrink-0 self-start sm:self-center gap-1">
+            {learningLang === 'ja' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTab('hiragana')}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                    selectedTab === 'hiragana'
+                      ? 'bg-washi text-navy shadow-sm'
+                      : 'text-washi/75 hover:text-white'
+                  }`}
+                >
+                  <span>{L('الهيراغانا · ひらがな', 'Hiragana · ひらがな')}</span>
+                  <span className="text-[11px] opacity-75">
+                    <span dir="ltr">
+                      {masteredHiragana} / {HIRAGANA_COUNT}
+                    </span>{' '}
+                    {L('متقن', 'mastered')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTab('katakana')}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                    selectedTab === 'katakana'
+                      ? 'bg-washi text-navy shadow-sm'
+                      : 'text-washi/75 hover:text-white'
+                  }`}
+                >
+                  <span>{L('الكاتاكانا · カタカナ', 'Katakana · カタカナ')}</span>
+                  <span className="text-[11px] opacity-75">
+                    <span dir="ltr">
+                      {masteredKatakana} / {KATAKANA_COUNT}
+                    </span>{' '}
+                    {L('متقن', 'mastered')}
+                  </span>
+                </button>
+              </>
+            )}
+
+            {learningLang === 'ko' && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTab('hangul_consonants')}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                    selectedTab === 'hangul_consonants'
+                      ? 'bg-washi text-navy shadow-sm'
+                      : 'text-washi/75 hover:text-white'
+                  }`}
+                >
+                  <span>{L('السواكن · 자음', 'Consonants · 자음')}</span>
+                  <span className="text-[11px] opacity-75">
+                    <span dir="ltr">
+                      {masteredKoCons} / {KOREAN_CONSONANTS_COUNT}
+                    </span>{' '}
+                    {L('متقن', 'mastered')}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTab('hangul_vowels')}
+                  className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                    selectedTab === 'hangul_vowels'
+                      ? 'bg-washi text-navy shadow-sm'
+                      : 'text-washi/75 hover:text-white'
+                  }`}
+                >
+                  <span>{L('حروف العلة · 모음', 'Vowels · 모음')}</span>
+                  <span className="text-[11px] opacity-75">
+                    <span dir="ltr">
+                      {masteredKoVowels} / {KOREAN_VOWELS_COUNT}
+                    </span>{' '}
+                    {L('متقن', 'mastered')}
+                  </span>
+                </button>
+              </>
+            )}
+
+            {learningLang === 'zh' && (
+              <button
+                type="button"
+                onClick={() => setSelectedTab('hanzi')}
+                className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                  selectedTab === 'hanzi'
+                    ? 'bg-washi text-navy shadow-sm'
+                    : 'text-washi/75 hover:text-white'
+                }`}
+              >
+                <span>{L('رموز HSK 1 · 汉字', 'HSK 1 Hanzi · 汉字')}</span>
+                <span className="text-[11px] opacity-75">
+                  <span dir="ltr">
+                    {masteredHanzi} / {HANZI_COUNT}
+                  </span>{' '}
+                  {L('متقن', 'mastered')}
+                </span>
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={() => setSelectedTab('hiragana')}
-              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
-                selectedTab === 'hiragana'
-                  ? 'bg-washi text-navy shadow-sm'
-                  : 'text-washi/75 hover:text-white'
-              }`}
-            >
-              <span>{L('الهيراغانا · ひらがな', 'Hiragana · ひらがな')}</span>
-              <span className="text-[11px] opacity-75">
-                <span dir="ltr">
-                  {masteredHiragana} / {HIRAGANA_COUNT}
-                </span>{' '}
-                {L('متقن', 'mastered')}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedTab('katakana')}
-              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
-                selectedTab === 'katakana'
-                  ? 'bg-washi text-navy shadow-sm'
-                  : 'text-washi/75 hover:text-white'
-              }`}
-            >
-              <span>{L('الكاتاكانا · カタカナ', 'Katakana · カタカナ')}</span>
-              <span className="text-[11px] opacity-75">
-                <span dir="ltr">
-                  {masteredKatakana} / {KATAKANA_COUNT}
-                </span>{' '}
-                {L('متقن', 'mastered')}
-              </span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedTab('similar')}
+              onClick={() => {
+                setSelectedTab('similar');
+                setSimilarFilter('all');
+              }}
               className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
                 selectedTab === 'similar'
                   ? 'bg-washi text-navy shadow-sm'
                   : 'text-washi/75 hover:text-white'
               }`}
             >
-              <span>{L('متشابهة بالشكل · 似た文字', 'Similar Shapes · 似た文字')}</span>
+              <span>
+                {learningLang === 'ko'
+                  ? L('متشابهة بالشكل · 비슷한 글자', 'Similar Shapes · 비슷한 글자')
+                  : learningLang === 'zh'
+                    ? L('متشابهة بالشكل · 形近字', 'Similar Shapes · 形近字')
+                    : L('متشابهة بالشكل · 似た文字', 'Similar Shapes · 似た文字')}
+              </span>
               <span className="text-[11px] opacity-75">
-                {L(`${SIMILAR_KANA_GROUPS.length} مجموعة تمييز`, `${SIMILAR_KANA_GROUPS.length} lookalike sets`)}
+                {L(`${langSimilarGroups.length} مجموعة تمييز`, `${langSimilarGroups.length} lookalike sets`)}
               </span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Visually Similar Kana Tab */}
+      {/* Visually Similar Characters Tab */}
       {selectedTab === 'similar' ? (
         <div className="space-y-5">
           {/* Sub-filter bar */}
@@ -1705,54 +1963,79 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 <span>
                   {L(
                     'أحرف متشابهة بالشكل ومختلفة بالنطق',
-                    'Visually Similar Kana with Different Sounds'
+                    'Visually Similar Characters with Different Sounds'
                   )}
                 </span>
               </div>
               <p className="text-xs text-ink-muted leading-relaxed">
                 {L(
                   g(
-                    'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمعي للصوت وقارني بينها ثم تدرّبي على كتابتها معاً.',
-                    'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمع للصوت وقارن بينها ثم تدرّب على كتابتها معاً.'
+                    'كل مجموعة تضم أحرفاً من نفس التصنيف يسهل الخلط بينها بصرياً. استمعي للصوت وقارني بينها ثم تدرّبي على كتابتها معاً.',
+                    'كل مجموعة تضم أحرفاً من نفس التصنيف يسهل الخلط بينها بصرياً. استمع للصوت وقارن بينها ثم تدرّب على كتابتها معاً.'
                   ),
-                  'Each set groups lookalike characters from the same script (Hiragana-only or Katakana-only). Listen, compare their visual cues, and practice writing them side by side.'
+                  'Each set groups lookalike characters from the same category. Listen, compare their visual cues, and practice writing them side by side.'
                 )}
               </p>
             </div>
-            <div className="flex bg-washi rounded-xl p-1 border border-washi-border shrink-0 self-start sm:self-center">
-              {(
-                [
-                  { id: 'all' as const, label: L(`الكل (${SIMILAR_KANA_GROUPS.length})`, `All (${SIMILAR_KANA_GROUPS.length})`) },
-                  {
-                    id: 'hiragana' as const,
-                    label: L(
-                      `هيراغانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`,
-                      `Hiragana (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`
-                    ),
-                  },
-                  {
-                    id: 'katakana' as const,
-                    label: L(
-                      `كاتاكانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`,
-                      `Katakana (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`
-                    ),
-                  },
-                ]
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setSimilarFilter(opt.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
-                    similarFilter === opt.id
-                      ? 'bg-navy text-white shadow-2xs'
-                      : 'text-ink-muted hover:text-navy'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            {learningLang !== 'zh' && (
+              <div className="flex bg-washi rounded-xl p-1 border border-washi-border shrink-0 self-start sm:self-center">
+                {(learningLang === 'ja'
+                  ? [
+                      {
+                        id: 'all' as const,
+                        label: L(`الكل (${langSimilarGroups.length})`, `All (${langSimilarGroups.length})`),
+                      },
+                      {
+                        id: 'hiragana' as const,
+                        label: L(
+                          `هيراغانا (${langSimilarGroups.filter((s) => s.script === 'hiragana').length})`,
+                          `Hiragana (${langSimilarGroups.filter((s) => s.script === 'hiragana').length})`
+                        ),
+                      },
+                      {
+                        id: 'katakana' as const,
+                        label: L(
+                          `كاتاكانا (${langSimilarGroups.filter((s) => s.script === 'katakana').length})`,
+                          `Katakana (${langSimilarGroups.filter((s) => s.script === 'katakana').length})`
+                        ),
+                      },
+                    ]
+                  : [
+                      {
+                        id: 'all' as const,
+                        label: L(`الكل (${langSimilarGroups.length})`, `All (${langSimilarGroups.length})`),
+                      },
+                      {
+                        id: 'hangul_consonants' as const,
+                        label: L(
+                          `السواكن (${langSimilarGroups.filter((s) => s.script === 'hangul_consonants').length})`,
+                          `Consonants (${langSimilarGroups.filter((s) => s.script === 'hangul_consonants').length})`
+                        ),
+                      },
+                      {
+                        id: 'hangul_vowels' as const,
+                        label: L(
+                          `العلة (${langSimilarGroups.filter((s) => s.script === 'hangul_vowels').length})`,
+                          `Vowels (${langSimilarGroups.filter((s) => s.script === 'hangul_vowels').length})`
+                        ),
+                      },
+                    ]
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSimilarFilter(opt.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                      similarFilter === opt.id
+                        ? 'bg-navy text-white shadow-2xs'
+                        : 'text-ink-muted hover:text-navy'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Similar Groups Grid */}
@@ -1773,14 +2056,20 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       <div className="flex items-center gap-2">
                         <span
                           className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
-                            sg.script === 'hiragana'
+                            sg.script === 'hiragana' || sg.script === 'hangul_consonants' || sg.script === 'hanzi'
                               ? 'bg-navy/10 text-navy border-navy/20'
                               : 'bg-vermilion-soft text-vermilion-dark border-vermilion/25'
                           }`}
                         >
                           {sg.script === 'hiragana'
                             ? L('هيراغانا', 'Hiragana')
-                            : L('كاتاكانا', 'Katakana')}
+                            : sg.script === 'katakana'
+                              ? L('كاتاكانا', 'Katakana')
+                              : sg.script === 'hangul_consonants'
+                                ? L('سواكن كورية', 'Hangul Consonants')
+                                : sg.script === 'hangul_vowels'
+                                  ? L('علة كورية', 'Hangul Vowels')
+                                  : L('هانزي صيني', 'Chinese Hanzi')}
                         </span>
                         <span className="font-jp-hand text-sm font-bold text-ink">
                           {sg.items.map((i) => i.char).join('  ·  ')}
@@ -1808,7 +2097,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     }`}
                   >
                     {sg.items.map((item, idx) => {
-                      const k = KANA_BY_CHAR.get(item.char);
+                      const k = CHAR_BY_GLYPH.get(item.char);
                       const prog = progressMap.get(item.char);
                       return (
                         <div
@@ -1820,12 +2109,17 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                           }`}
                         >
                           <div className="w-full flex items-center justify-between">
-                            <span className="text-[10px] font-semibold text-ink-muted uppercase">
+                            <span className="text-[10px] font-semibold text-ink-muted">
                               {k?.romaji}
                             </span>
                             <button
                               type="button"
-                              onClick={() => speakJapanese(item.char)}
+                              onClick={() =>
+                                speakText(
+                                  item.char,
+                                  getScriptSpeechLocale(k?.script ?? sg.script)
+                                )
+                              }
                               title={L(
                                 `استماع لنطق ${k?.arabic ?? item.char}`,
                                 `Listen to ${k?.romaji ?? item.char}`
@@ -1843,8 +2137,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             <span className="font-jp-hand text-4xl text-navy leading-none group-hover:scale-105 transition">
                               {item.char}
                             </span>
-                            <span className="text-xs font-bold text-vermilion mt-1 uppercase">
-                              {isEn ? k?.romaji : k?.arabic}
+                            <span className="text-xs font-bold text-vermilion mt-1">
+                              {isEn
+                                ? k?.script === 'hanzi'
+                                  ? HANZI_ENGLISH_MEANINGS[item.char] ?? k?.romaji
+                                  : k?.romaji
+                                : k?.arabic}
                             </span>
                           </button>
                           <p className="text-[11px] text-ink-muted leading-snug pt-1 border-t border-washi-border/70 w-full">
@@ -1888,7 +2186,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           </div>
         </div>
       ) : (
-        /* Standard Hiragana / Katakana Lessons Grid */
+        /* Standard Lessons Grid for Active Learning Language & Script */
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {filteredGroups.map((group) => {
             const masteredInGroup = group.chars.filter((c) => progressMap.get(c)?.mastered).length;
@@ -1925,11 +2223,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   )}
                 </div>
 
-                {/* Character Preview Tiles grouped by variant (أساسي / مشتق ゛ / مشتق ゜) */}
+                {/* Character Preview Tiles grouped by variant capsule */}
                 <div className="space-y-3">
-                  {(['basic', 'dakuten', 'handakuten'] as KanaVariant[]).map((variantKey) => {
+                  {ALL_VARIANTS.map((variantKey) => {
                     const variantEntries = group.chars
-                      .map((ch, idx) => ({ ch, idx, kana: KANA_BY_CHAR.get(ch) }))
+                      .map((ch, idx) => ({ ch, idx, kana: CHAR_BY_GLYPH.get(ch) }))
                       .filter((entry) => (entry.kana?.variant ?? 'basic') === variantKey);
                     if (variantEntries.length === 0) return null;
                     const vMeta = getKanaVariantMeta(variantKey, lang);
@@ -1945,6 +2243,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         <div className="grid grid-cols-5 gap-2">
                           {variantEntries.map(({ ch, idx, kana }) => {
                             const prog = progressMap.get(ch);
+                            const isDerived =
+                              variantKey === 'dakuten' ||
+                              variantKey === 'handakuten' ||
+                              variantKey === 'tense' ||
+                              variantKey === 'compound';
                             return (
                               <button
                                 key={ch}
@@ -1955,14 +2258,18 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                                     ? 'bg-vermilion-soft/70 border-vermilion/35 text-navy'
                                     : prog && prog.attempts > 0
                                       ? 'bg-navy/5 border-navy/25 text-navy'
-                                      : variantKey !== 'basic'
+                                      : isDerived
                                         ? 'bg-white border-vermilion/25 text-ink hover:bg-vermilion-soft/30'
                                         : 'bg-washi/60 border-washi-border text-ink hover:bg-washi-deep'
                                 }`}
                               >
                                 <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
-                                <div className="text-[11px] text-ink-muted mt-0.5">
-                                  {isEn ? kana?.romaji : kana?.arabic}
+                                <div className="text-[10px] text-ink-muted mt-0.5 truncate">
+                                  {isEn
+                                    ? kana?.script === 'hanzi'
+                                      ? HANZI_ENGLISH_MEANINGS[ch] ?? kana?.romaji
+                                      : kana?.romaji
+                                    : kana?.arabic.split(' (')[0]}
                                 </div>
                               </button>
                             );

@@ -26,6 +26,7 @@ import { HankoBadge } from './components/HankoBadge';
 import { Footer } from './components/Footer';
 import { GenderProvider } from './lib/gender';
 import { LanguageProvider, useLang } from './lib/i18n';
+import { LearningLangProvider } from './lib/learningLang';
 
 type SectionId = 'home' | 'lessons' | 'quiz' | 'events' | 'leaderboard' | 'profile' | 'auth';
 
@@ -203,7 +204,7 @@ const AppShell: React.FC = () => {
             <div className="text-start">
               <div className="font-bold text-navy text-base leading-none">{L('سُومي', 'Sumi')}</div>
               <div className="text-[11px] text-ink-muted mt-0.5">
-                {L('تعلم الكتابة اليابانية', 'Japanese Writing Dojo')}
+                {L('اليابانية · الكورية · الصينية', 'Japanese · Korean · Chinese')}
               </div>
             </div>
           </button>
@@ -425,7 +426,9 @@ const AppShell: React.FC = () => {
 
 export const App: React.FC = () => (
   <LanguageProvider>
-    <AppShell />
+    <LearningLangProvider>
+      <AppShell />
+    </LearningLangProvider>
   </LanguageProvider>
 );
 

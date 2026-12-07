@@ -271,19 +271,28 @@ export function evaluateFullCharacter(
   return { accuracy: finalAccuracy, feedbackAr };
 }
 
-/** Plays Japanese pronunciation using browser Web Speech API */
-export function speakJapanese(text: string): void {
+/** Plays pronunciation using browser Web Speech API (supports Japanese, Korean, and Mandarin Chinese) */
+export function speakText(
+  text: string,
+  locale: 'ja-JP' | 'ko-KR' | 'zh-CN' = 'ja-JP'
+): void {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
     const utter = new SpeechSynthesisUtterance(text);
-    utter.lang = 'ja-JP';
+    utter.lang = locale;
     utter.rate = 0.85;
+    const prefix = locale.slice(0, 2).toLowerCase();
     const voices = window.speechSynthesis.getVoices();
-    const jpVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ja'));
-    if (jpVoice) utter.voice = jpVoice;
+    const matchedVoice = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (matchedVoice) utter.voice = matchedVoice;
     window.speechSynthesis.speak(utter);
   } catch {
     // Ignore speech synthesis errors on restricted browsers
   }
+}
+
+/** Plays Japanese pronunciation using browser Web Speech API */
+export function speakJapanese(text: string): void {
+  speakText(text, 'ja-JP');
 }

@@ -19,9 +19,16 @@ export interface User {
   createdAt: string;
 }
 
+export type PracticeScript =
+  | 'hiragana'
+  | 'katakana'
+  | 'hangul_consonants'
+  | 'hangul_vowels'
+  | 'hanzi';
+
 export interface CharacterProgressItem {
   charId: string;
-  script: 'hiragana' | 'katakana';
+  script: PracticeScript;
   mastery: number;
   attempts: number;
   bestAccuracy: number;
@@ -205,7 +212,7 @@ export const api = {
 
   submitPractice: (body: {
     charId: string;
-    script: 'hiragana' | 'katakana';
+    script: PracticeScript;
     mode: 'trace' | 'memory' | 'free';
     accuracy: number;
     strokesCount: number;

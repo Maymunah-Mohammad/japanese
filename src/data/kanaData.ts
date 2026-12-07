@@ -1,7 +1,35 @@
-export type KanaScript = 'hiragana' | 'katakana';
-export type KanaVariant = 'basic' | 'dakuten' | 'handakuten';
+export type LearningLang = 'ja' | 'ko' | 'zh';
+
+export type KanaScript =
+  | 'hiragana'
+  | 'katakana'
+  | 'hangul_consonants'
+  | 'hangul_vowels'
+  | 'hanzi';
+
+export type KanaVariant =
+  | 'basic'
+  | 'dakuten'
+  | 'handakuten'
+  | 'tense'
+  | 'compound'
+  | 'radical'
+  | 'hsk1';
 
 export type StrokePoint = [number, number];
+
+export function getScriptLanguage(script: KanaScript): LearningLang {
+  if (script === 'hangul_consonants' || script === 'hangul_vowels') return 'ko';
+  if (script === 'hanzi') return 'zh';
+  return 'ja';
+}
+
+export function getScriptSpeechLocale(script: KanaScript): 'ja-JP' | 'ko-KR' | 'zh-CN' {
+  const lang = getScriptLanguage(script);
+  if (lang === 'ko') return 'ko-KR';
+  if (lang === 'zh') return 'zh-CN';
+  return 'ja-JP';
+}
 
 export interface KanaChar {
   char: string;
@@ -30,25 +58,50 @@ export function getKanaVariantMeta(
   pillClass: string;
 } {
   const en = lang === 'en';
-  if (variant === 'dakuten') {
-    return {
-      shortLabel: en ? 'Dakuten ゛' : 'مشتق ゛',
-      fullLabel: en ? 'Derived · Dakuten (゛)' : 'مشتق · داكوتين (゛)',
-      pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
-    };
+  switch (variant) {
+    case 'dakuten':
+      return {
+        shortLabel: en ? 'Dakuten ゛' : 'مشتق ゛',
+        fullLabel: en ? 'Derived · Dakuten (゛)' : 'مشتق · داكوتين (゛)',
+        pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
+      };
+    case 'handakuten':
+      return {
+        shortLabel: en ? 'Handakuten ゜' : 'مشتق ゜',
+        fullLabel: en ? 'Derived · Handakuten (゜)' : 'مشتق · هانداكوتين (゜)',
+        pillClass: 'bg-amber-50 text-amber-900 border-amber-300/80',
+      };
+    case 'tense':
+      return {
+        shortLabel: en ? 'Tense' : 'مشدّد',
+        fullLabel: en ? 'Double / Tense Consonant' : 'ساكن مشدّد (مضاعف)',
+        pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
+      };
+    case 'compound':
+      return {
+        shortLabel: en ? 'Compound' : 'مركّب',
+        fullLabel: en ? 'Compound Vowel' : 'حرف علة مركّب',
+        pillClass: 'bg-amber-50 text-amber-900 border-amber-300/80',
+      };
+    case 'radical':
+      return {
+        shortLabel: en ? 'Radical' : 'جذر أساسي',
+        fullLabel: en ? 'Core Radical · HSK 1' : 'جذر أساسي · HSK 1',
+        pillClass: 'bg-navy/10 text-navy border-navy/20',
+      };
+    case 'hsk1':
+      return {
+        shortLabel: en ? 'HSK 1' : 'أساسي · HSK 1',
+        fullLabel: en ? 'Essential Hanzi · HSK 1' : 'رمز أساسي · HSK 1',
+        pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
+      };
+    default:
+      return {
+        shortLabel: en ? 'Basic' : 'أساسي',
+        fullLabel: en ? 'Basic' : 'حرف أساسي',
+        pillClass: 'bg-navy/10 text-navy border-navy/20',
+      };
   }
-  if (variant === 'handakuten') {
-    return {
-      shortLabel: en ? 'Handakuten ゜' : 'مشتق ゜',
-      fullLabel: en ? 'Derived · Handakuten (゜)' : 'مشتق · هانداكوتين (゜)',
-      pillClass: 'bg-amber-50 text-amber-900 border-amber-300/80',
-    };
-  }
-  return {
-    shortLabel: en ? 'Basic' : 'أساسي',
-    fullLabel: en ? 'Basic Kana' : 'حرف أساسي',
-    pillClass: 'bg-navy/10 text-navy border-navy/20',
-  };
 }
 
 export interface KanaGroup {
