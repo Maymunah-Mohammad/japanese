@@ -65,23 +65,52 @@ export const LeaderboardPage: React.FC = () => {
 
       {loading ? (
         <div className="text-center py-16 text-sm text-ink-muted">جاري تحميل لوحة الصدارة...</div>
+      ) : entries.length === 0 ? (
+        <div className="bg-white border border-washi-border rounded-3xl p-10 text-center space-y-3 shadow-xs">
+          <div className="w-12 h-12 rounded-2xl bg-washi mx-auto flex items-center justify-center text-vermilion">
+            <Trophy className="w-6 h-6" />
+          </div>
+          <h2 className="text-lg font-bold text-navy">لا توجد حسابات في لوحة الصدارة بعد</h2>
+          <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
+            {g(
+              'سجّلي دخولكِ وابدئي التمرّن على الحروف لتكوني أول من يظهر في لوحة الصدارة الحقيقية.',
+              'سجّل دخولك وابدأ التمرّن على الحروف لتكون أول من يظهر في لوحة الصدارة الحقيقية.'
+            )}
+          </p>
+        </div>
       ) : (
         <>
           {/* Top 3 Editorial Podium */}
           {topThree.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div
+              className={`grid grid-cols-1 gap-4 items-end ${
+                topThree.length === 1
+                  ? 'max-w-sm mx-auto'
+                  : topThree.length === 2
+                    ? 'md:grid-cols-2 max-w-2xl mx-auto'
+                    : 'md:grid-cols-3'
+              }`}
+            >
               {topThree.map((entry, idx) => {
                 const points = period === 'weekly' ? entry.weeklyPoints : entry.totalPoints;
                 const isFirst = idx === 0;
+                const orderClass =
+                  topThree.length === 3
+                    ? isFirst
+                      ? 'md:order-2 md:-translate-y-2'
+                      : idx === 1
+                        ? 'md:order-1'
+                        : 'md:order-3'
+                    : '';
                 return (
                   <div
                     key={entry.id}
-                    className={`rounded-3xl p-6 border transition flex flex-col items-center text-center gap-3 ${
+                    className={`rounded-3xl p-6 border transition flex flex-col items-center text-center gap-3 ${orderClass} ${
                       isFirst
-                        ? 'bg-navy text-white border-navy md:order-2 md:-translate-y-2 shadow-md'
+                        ? 'bg-navy text-white border-navy shadow-md'
                         : idx === 1
-                          ? 'bg-white border-washi-border text-navy md:order-1 shadow-xs'
-                          : 'bg-washi-deep/55 border-washi-border text-ink md:order-3'
+                          ? 'bg-white border-washi-border text-navy shadow-xs'
+                          : 'bg-washi-deep/55 border-washi-border text-ink'
                     }`}
                   >
                     <div

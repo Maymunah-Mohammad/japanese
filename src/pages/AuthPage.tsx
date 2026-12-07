@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { LogIn, UserPlus, Sparkles } from 'lucide-react';
+import { LogIn, UserPlus } from 'lucide-react';
 import { api, type User, type UserGender } from '../lib/api';
 import { HankoBadge } from '../components/HankoBadge';
 import { PROFILE_SEALS, SEAL_BY_KANJI } from '../data/sealCatalog';
@@ -324,27 +324,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ onSuccess, initialError }) =
                 : 'تسجيل الدخول'}
           </button>
         </form>
-
-        {/* Quick Demo Account Hint */}
-        {mode === 'login' && (
-          <div className="bg-washi/70 border border-washi-border rounded-2xl p-3.5 flex items-center justify-between gap-2 text-xs">
-            <div className="text-ink-muted">
-              <span className="font-bold text-navy block">تجربة سريعة بحساب جاهز:</span>
-              <span>sara@sumi.app · sumi2026</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEmail('sara@sumi.app');
-                setPassword('sumi2026');
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-navy text-white font-semibold hover:bg-navy-light shrink-0"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>تعبئة</span>
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
