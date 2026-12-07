@@ -363,7 +363,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <button
                       type="button"
                       onClick={onGoToProfile}
-                      className="px-5 py-3 rounded-2xl bg-white/10 border border-white/20 text-white font-bold text-sm hover:bg-white/20 transition"
+                      className="px-5 py-3 rounded-2xl bg-navy-dark/85 backdrop-blur-sm border border-white/30 text-white font-bold text-sm shadow-sm hover:bg-navy-dark transition"
                     >
                       {L('ملفي ولوحتي', 'Profile & Dashboard')}
                     </button>
@@ -485,7 +485,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             {/* Quick One-Tap Gender Switcher (هي / هو) — Arabic grammatical mode */}
             {!isEn && (
               <div
-                className="inline-flex items-center bg-navy-dark/75 border border-white/15 rounded-xl p-1 text-xs font-bold"
+                className="inline-flex items-center bg-navy-dark/90 backdrop-blur-sm border border-white/25 shadow-sm rounded-xl p-1 text-xs font-bold"
                 title="تبديل صيغة المخاطب"
               >
                 {(
@@ -501,7 +501,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     className={`px-3 py-1.5 rounded-lg transition ${
                       gender === opt.id
                         ? 'bg-washi text-navy shadow-2xs'
-                        : 'text-washi/75 hover:text-white'
+                        : 'text-white/90 hover:text-white'
                     }`}
                   >
                     {opt.label}
@@ -512,7 +512,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={openEditor}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white/10 border border-white/15 text-xs font-semibold hover:bg-white/20 transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white text-navy border border-white/80 text-xs font-bold shadow-sm hover:bg-washi transition"
             >
               <Edit3 className="w-3.5 h-3.5" />
               <span>{L('تعديل الملف والختم', 'Edit Profile & Seal')}</span>
@@ -520,7 +520,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <button
               type="button"
               onClick={onGoToLessons}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold hover:bg-vermilion-dark transition"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold shadow-sm hover:bg-vermilion-dark transition"
             >
               <BookOpen className="w-3.5 h-3.5" />
               <span>{L('متابعة الكتابة', 'Continue Writing')}</span>
