@@ -1828,7 +1828,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           </div>
 
           {/* Language-specific Sub-Tab Switcher */}
-          <div className="flex flex-wrap bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 shrink-0 self-start sm:self-center gap-1">
+          <div className="flex flex-wrap bg-navy-dark/80 backdrop-blur-sm border border-white/20 shadow-sm rounded-2xl p-1.5 shrink-0 self-start sm:self-center gap-1">
             {learningLang === 'ja' && (
               <>
                 <button

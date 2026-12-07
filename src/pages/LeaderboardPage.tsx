@@ -60,7 +60,7 @@ export const LeaderboardPage: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 self-start sm:self-center">
+          <div className="flex bg-navy-dark/80 backdrop-blur-sm border border-white/20 shadow-sm rounded-2xl p-1.5 self-start sm:self-center">
             <button
               type="button"
               onClick={() => setPeriod('weekly')}
