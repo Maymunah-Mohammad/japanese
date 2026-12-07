@@ -141,19 +141,19 @@ export const Footer: React.FC = () => {
                 <p>
                   نحترم خصوصيتك في منصة <strong>سُومي (Sumi)</strong> ونلتزم بحماية بياناتك الشخصية واستخدامها فقط لتحسين تجربتك التعليمية.
                 </p>
-                <h4 className="font-bold text-navy pt-1">١. البيانات التي نجمعها</h4>
+                <h4 className="font-bold text-navy pt-1">1. البيانات التي نجمعها</h4>
                 <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
                   <li>بيانات الحساب الأساسية: الاسم، البريد الإلكتروني، صيغة المخاطب، ورمز البروفايل المختار.</li>
                   <li>بيانات التعلّم: أعلى درجات الإتقان لكل حرف، عدد المحاولات، الأختام المكتسبة، والمشاركات في الفعاليات ولوحة الصدارة.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">٢. أمان البيانات وعدم مشاركتها</h4>
+                <h4 className="font-bold text-navy pt-1">2. أمان البيانات وعدم مشاركتها</h4>
                 <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
                   <li>
                     تُحفظ كلمات المرور مشفّرة باستخدام خوارزمية تشفير آمنة (<code className="font-mono text-xs bg-washi px-1.5 py-0.5 rounded">scrypt</code>) ولا يمكن قراءتها كنص عادي.
                   </li>
                   <li>لا نبيع أو نشارك بياناتك مع أي جهات إعلانية أو أطراف ثالثة.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">٣. التحكم في حسابك</h4>
+                <h4 className="font-bold text-navy pt-1">3. التحكم في حسابك</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
                   يمكنك تعديل بيانات ملفك الشخصي في أي وقت من لوحة التحكم، أو التواصل معنا لأي استفسار يتعلق بالخصوصية أو حذف البيانات.
                 </p>
@@ -163,16 +163,16 @@ export const Footer: React.FC = () => {
                 <p>
                   باستخدامك لتطبيق <strong>سُومي (Sumi)</strong> لتعلّم الكتابة اليابانية، فإنك توافق على الالتزام بهذه الشروط البسيطة والواضحة:
                 </p>
-                <h4 className="font-bold text-navy pt-1">١. الغرض التعليمي</h4>
+                <h4 className="font-bold text-navy pt-1">1. الغرض التعليمي</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
                   التطبيق مصمّم للتعلّم الذاتي والتدريب التفاعلي على كتابة الهيراغانا والكاتاكانا، ويُقدّم «كما هو» لأغراض تعليمية وتدريبية.
                 </p>
-                <h4 className="font-bold text-navy pt-1">٢. آداب الفعاليات الجماعية</h4>
+                <h4 className="font-bold text-navy pt-1">2. آداب الفعاليات الجماعية</h4>
                 <ul className="list-disc pr-5 space-y-1 text-xs sm:text-sm text-ink-muted">
                   <li>يُرجى الالتزام بالاحترام واللباقة عند اختيار اسم الحساب والمشاركة في حائط الأسئلة والجلسات المباشرة.</li>
                   <li>يُمنع إرسال أي محتوى مسيء أو غير لائق داخل الجلسات التفاعلية أو الرسومات المشتركة.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">٣. الملكية الفكرية</h4>
+                <h4 className="font-bold text-navy pt-1">3. الملكية الفكرية</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
                   جميع تصاميم الواجهة والرسومات التوضيحية المخصّصة لرموز البروفايل والشعارات الخاصة بتطبيق سُومي محمية، وتعود ملكية الشعارات الوطنية (عام الذكاء الاصطناعي وصنع في السعودية) لجهاتها الرسمية.
                 </p>

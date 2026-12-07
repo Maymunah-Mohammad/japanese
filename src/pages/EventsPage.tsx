@@ -177,7 +177,7 @@ export const EventsPage: React.FC<EventsPageProps> = ({
     setErrorMsg(null);
     const clean = codeToJoin.trim();
     if (!clean) {
-      setErrorMsg(g('أدخلي رمز الغرفة المكون من ٤ أرقام.', 'أدخل رمز الغرفة المكون من ٤ أرقام.'));
+      setErrorMsg(g('أدخلي رمز الغرفة المكون من 4 أرقام.', 'أدخل رمز الغرفة المكون من 4 أرقام.'));
       return;
     }
     try {
@@ -1242,8 +1242,8 @@ export const EventsPage: React.FC<EventsPageProps> = ({
                   <div className="space-y-1.5 pt-1">
                     <div className="flex justify-between text-xs font-bold">
                       <span className="text-navy">
-                        {goal.currentCount.toLocaleString('ar-EG')} /{' '}
-                        {goal.targetCount.toLocaleString('ar-EG')}
+                        {goal.currentCount.toLocaleString('en-US')} /{' '}
+                        {goal.targetCount.toLocaleString('en-US')}
                       </span>
                       <span className="text-vermilion">{pct}%</span>
                     </div>

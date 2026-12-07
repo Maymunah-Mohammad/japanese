@@ -32,7 +32,7 @@ const DEMO_USERS = [
     email: 'noura@sumi.app',
     hankoText: '月',
     hankoColor: '#C83E37',
-    bio: 'أكتب ١٠ دقائق كل مساء بقلم الآيباد',
+    bio: 'أكتب 10 دقائق كل مساء بقلم الآيباد',
     totalPoints: 1290,
     weeklyPoints: 420,
     totalStrokes: 512,
@@ -125,10 +125,15 @@ export function seedDatabase(): void {
     }
   }
 
-  // Ensure male demo accounts reflect male pronouns/rank titles
-  db.exec(
-    `UPDATE users SET gender = 'male' WHERE email IN ('omar@sumi.app', 'faisal@sumi.app', 'tariq@sumi.app')`
-  );
+  // Ensure male demo accounts reflect male pronouns/rank titles & unify Arabic 0-9 numerals
+  db.exec(`
+    UPDATE users SET gender = 'male' WHERE email IN ('omar@sumi.app', 'faisal@sumi.app', 'tariq@sumi.app');
+    UPDATE users SET bio = REPLACE(bio, '١٠', '10') WHERE bio LIKE '%١٠%';
+    UPDATE collaborative_goals SET title = REPLACE(title, '١٬٠٠٠', '1,000') WHERE title LIKE '%١٬٠٠٠%';
+    UPDATE collaborative_goals SET title = REPLACE(title, '٣٠٠', '300') WHERE title LIKE '%٣٠٠%';
+    UPDATE collaborative_goals SET title = REPLACE(title, '٥٠٠', '500') WHERE title LIKE '%٥٠٠%';
+    UPDATE user_seals SET title = REPLACE(title, '٥', '5') WHERE title LIKE '%٥%';
+  `);
 
   const existingGoals = db
     .prepare('SELECT COUNT(*) as cnt FROM collaborative_goals')
@@ -146,7 +151,7 @@ export function seedDatabase(): void {
     `);
 
     const g1 = insertGoal.run(
-      'تحدي الحبر الأسبوعي: ١٬٠٠٠ حرف هيراغانا معاً',
+      'تحدي الحبر الأسبوعي: 1,000 حرف هيراغانا معاً',
       'كل حرف هيراغانا تتمرن عليه في قسم الدروس أو الجلسات المباشرة يُضاف تلقائياً للهدف المشترك للمجتمع.',
       'hiragana',
       1000,
@@ -156,7 +161,7 @@ export function seedDatabase(): void {
       in5Days
     );
     const g2 = insertGoal.run(
-      'تحدي البداية الهادئة: ٣٠٠ تمرين بدقة عالية',
+      'تحدي البداية الهادئة: 300 تمرين بدقة عالية',
       'هدف تعاوني للمبتدئين للتركيز على ترتيب الخطوط الصحيح وجمال التوازن داخل المربع الياباني.',
       'all',
       300,
@@ -166,7 +171,7 @@ export function seedDatabase(): void {
       in9Days
     );
     const g3 = insertGoal.run(
-      'موسم الكاتاكانا: ٥٠٠ حرف بالفرشاة',
+      'موسم الكاتاكانا: 500 حرف بالفرشاة',
       'نكتشف معاً حروف الكاتاكانا المستخدمة للكلمات الحديثة بتمارين هادئة وتدريجية.',
       'katakana',
       500,

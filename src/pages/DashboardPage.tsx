@@ -463,14 +463,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         {[
           {
             label: 'نقاط الإتقان',
-            value: user.totalPoints.toLocaleString('ar-EG'),
+            value: user.totalPoints.toLocaleString('en-US'),
             sub: `+${user.weeklyPoints} هذا الأسبوع`,
             icon: Sparkles,
             accent: 'text-vermilion',
           },
           {
             label: 'الحروف المتقنة',
-            value: `${user.masteredCount} / ٩٢`,
+            value: `${user.masteredCount} / 92`,
             sub: `${hiraganaMastered} هيراغانا · ${katakanaMastered} كاتاكانا`,
             icon: Target,
             accent: 'text-navy',
@@ -484,7 +484,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           },
           {
             label: 'إجمالي الخطوط المرسومة',
-            value: user.totalStrokes.toLocaleString('ar-EG'),
+            value: user.totalStrokes.toLocaleString('en-US'),
             sub: 'كل خط يرسّخ الذاكرة العضلية',
             icon: Award,
             accent: 'text-navy',
@@ -574,7 +574,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           {/* Legend */}
           <div className="flex flex-wrap items-center gap-4 pt-2 text-[11px] text-ink-muted">
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded bg-navy" /> متقن (٨٥%+)
+              <span className="w-3 h-3 rounded bg-navy" /> متقن (85%+)
             </span>
             <span className="flex items-center gap-1.5">
               <span className="w-3 h-3 rounded bg-vermilion-soft border border-vermilion/40" /> قيد التمرين

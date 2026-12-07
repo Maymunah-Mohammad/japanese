@@ -269,12 +269,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           type: 'success',
           text: st.returningToLastTrace
             ? g(
-                'أحسنتِ في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ ٣ محاولات جديدة.',
-                'أحسنت في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ ٣ محاولات جديدة.'
+                'أحسنتِ في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.',
+                'أحسنت في المراجعة السريعة! نعود الآن لاختبار الذاكرة بـ 3 محاولات جديدة.'
               )
             : g(
-                `رائع! أتممتِ ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (٣ محاولات).`,
-                `رائع! أتممت ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (٣ محاولات).`
+                `رائع! أتممتِ ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`,
+                `رائع! أتممت ${traceTarget} مرات تتبّع متتالية — ننتقل الآن إلى اختبار الذاكرة (3 محاولات).`
               ),
         });
         transitionTimerRef.current = window.setTimeout(() => {
@@ -823,7 +823,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   [
                     {
                       id: 'trace' as const,
-                      stepNum: '١',
+                      stepNum: '1',
                       label: 'التتبع والتعلم',
                       sub: `${Math.min(currentStepper.traceDone, traceTarget)} / ${traceTarget}`,
                       icon: BookOpen,
@@ -832,7 +832,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     },
                     {
                       id: 'memory' as const,
-                      stepNum: '٢',
+                      stepNum: '2',
                       label: 'اختبار الذاكرة',
                       sub: currentStepper.memoryPassed
                         ? 'مكتمل ✓'
@@ -936,7 +936,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   {/* Choose 5 or 7 consecutive traces + 90% precision rule */}
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-vermilion-soft text-vermilion-dark border border-vermilion/25">
-                      شرط الانتقال: ٩٠%+
+                      شرط الانتقال: 90%+
                     </span>
                     <div className="inline-flex items-center bg-washi rounded-xl p-0.5 border border-washi-border text-[11px] font-bold">
                       {([5, 7] as const).map((cnt) => (
@@ -956,7 +956,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                               : 'text-ink-muted hover:text-navy'
                           }`}
                         >
-                          {cnt === 5 ? '٥ مرات' : '٧ مرات'}
+                          {cnt === 5 ? '5 مرات' : '7 مرات'}
                         </button>
                       ))}
                     </div>
@@ -1163,8 +1163,8 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               ) : strengthNotes.length === 0 ? (
                 <p className="text-xs text-ink-muted leading-relaxed">
                   {g(
-                    'استمري بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (٨٠% فأعلى) هنا.',
-                    'استمر بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (٨٠% فأعلى) هنا.'
+                    'استمري بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.',
+                    'استمر بالتمرين الهادئ على الحروف وستظهر الحروف المتقنة (80% فأعلى) هنا.'
                   )}
                 </p>
               ) : (
@@ -1312,7 +1312,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }`}
             >
               <span>الهيراغانا · ひらがな</span>
-              <span className="text-[11px] opacity-75">{masteredHiragana} / ٤٦ متقن</span>
+              <span className="text-[11px] opacity-75">
+                <span dir="ltr">{masteredHiragana} / 46</span> متقن
+              </span>
             </button>
             <button
               type="button"
@@ -1324,7 +1326,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }`}
             >
               <span>الكاتاكانا · カタカナ</span>
-              <span className="text-[11px] opacity-75">{masteredKatakana} / ٤٦ متقن</span>
+              <span className="text-[11px] opacity-75">
+                <span dir="ltr">{masteredKatakana} / 46</span> متقن
+              </span>
             </button>
           </div>
         </div>

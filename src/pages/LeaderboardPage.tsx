@@ -110,7 +110,7 @@ export const LeaderboardPage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-1.5 text-2xl font-bold text-vermilion">
                       <Sparkles className="w-5 h-5" />
-                      <span>{points.toLocaleString('ar-EG')}</span>
+                      <span>{points.toLocaleString('en-US')}</span>
                     </div>
                     <div
                       className={`w-full pt-3 border-t flex items-center justify-around text-xs ${
@@ -188,7 +188,7 @@ export const LeaderboardPage: React.FC = () => {
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-left font-bold text-navy">
-                          {points.toLocaleString('ar-EG')}
+                          {points.toLocaleString('en-US')}
                         </td>
                       </tr>
                     );

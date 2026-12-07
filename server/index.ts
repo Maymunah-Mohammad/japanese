@@ -94,7 +94,7 @@ app.post('/api/auth/register', (req, res) => {
     return;
   }
   if (cleanPass.length < 6) {
-    res.status(400).json({ error: 'كلمة المرور يجب أن تكون ٦ أحرف على الأقل.' });
+    res.status(400).json({ error: 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.' });
     return;
   }
 
@@ -566,8 +566,8 @@ app.post('/api/practice', (req: AuthedRequest, res) => {
     .prepare('SELECT COUNT(*) as cnt FROM character_progress WHERE user_id = ? AND mastered = 1')
     .get(req.user.id) as { cnt: number };
 
-  if (masteredCountRow.cnt >= 5 && awardSeal(req.user.id, 'five_mastered', 'إتقان ٥ حروف', '五', '#162447')) {
-    newSeals.push({ title: 'إتقان ٥ حروف', kanji: '五' });
+  if (masteredCountRow.cnt >= 5 && awardSeal(req.user.id, 'five_mastered', 'إتقان 5 حروف', '五', '#162447')) {
+    newSeals.push({ title: 'إتقان 5 حروف', kanji: '五' });
   }
   if (cleanAcc >= 92 && awardSeal(req.user.id, 'precise_brush', 'دقة الفرشاة', '精', '#C83E37')) {
     newSeals.push({ title: 'دقة الفرشاة', kanji: '精' });

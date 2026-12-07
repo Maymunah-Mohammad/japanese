@@ -509,7 +509,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   // ---------------- QUIZ SETUP LOBBY ----------------
   const scopes: Array<{ id: QuizScope; title: string; sub: string; count: number }> = [
     { id: 'h_basic', title: 'الهيراغانا الأولى (あ・か)', sub: 'حروف العلة وصف الكاف', count: 10 },
-    { id: 'h_three', title: 'أول ٣ صفوف هيراغانا (あ・か・さ)', sub: 'مثالي للمبتدئين', count: 15 },
+    { id: 'h_three', title: 'أول 3 صفوف هيراغانا (あ・か・さ)', sub: 'مثالي للمبتدئين', count: 15 },
     { id: 'h_all', title: 'كل الهيراغانا', sub: 'جدول الهيراغانا الكامل', count: 46 },
     { id: 'k_basic', title: 'بداية الكاتاكانا (ア・カ)', sub: 'حروف العلة وصف الكاف', count: 10 },
     { id: 'k_all', title: 'كل الكاتاكانا', sub: 'جدول الكاتاكانا الكامل', count: 46 },
@@ -550,7 +550,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       {/* Setup Card */}
       <div className="bg-white border border-washi-border rounded-3xl p-6 sm:p-7 shadow-xs space-y-6">
         <div className="space-y-3">
-          <h2 className="font-bold text-navy text-base">١. {g('اختاري', 'اختر')} مجموعة الحروف</h2>
+          <h2 className="font-bold text-navy text-base">1. {g('اختاري', 'اختر')} مجموعة الحروف</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {scopes.map((s) => {
               const active = scope === s.id;
@@ -586,7 +586,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2 border-t border-washi-border">
           <div className="space-y-1.5">
-            <div className="text-xs font-bold text-navy">٢. عدد البطاقات</div>
+            <div className="text-xs font-bold text-navy">2. عدد البطاقات</div>
             <div className="inline-flex bg-washi rounded-xl p-1 border border-washi-border">
               {([5, 10, 15] as const).map((n) => (
                 <button
