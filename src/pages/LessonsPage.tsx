@@ -213,6 +213,23 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   );
   const [activeGroupId, setActiveGroupId] = useState<string | null>(initialLessonState.groupId);
   const [activeCharIdx, setActiveCharIdx] = useState<number>(initialLessonState.charIdx);
+  const prevGroupIdRef = useRef<string | null>(initialLessonState.groupId);
+
+  const scrollPageToTop = () => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        document.documentElement.scrollTo?.({ top: 0, left: 0, behavior: 'smooth' });
+      });
+    });
+  };
+
+  useEffect(() => {
+    if (prevGroupIdRef.current !== activeGroupId) {
+      prevGroupIdRef.current = activeGroupId;
+      scrollPageToTop();
+    }
+  }, [activeGroupId]);
 
   const handleSwitchLearningLang = (nextCourse: LearningLang) => {
     setLearningLang(nextCourse);
@@ -372,7 +389,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     setSessionStats({});
     setResultsFocused(false);
     setRewardBanner(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    scrollPageToTop();
   };
 
   const handlePracticeComplete = async (res: {
@@ -1698,10 +1715,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 <span className="font-semibold text-navy">
                   {L(
                     g(
-                      'أتممتِ جميع دروس الهيراغانا والكاتاكانا الأساسية!',
-                      'أتممت جميع دروس الهيراغانا والكاتاكانا الأساسية!'
+                      'أتممتِ جميع دروس هذا القسم بنجاح!',
+                      'أتممت جميع دروس هذا القسم بنجاح!'
                     ),
-                    'You have completed all Hiragana & Katakana lessons!'
+                    'You have completed all lessons in this section!'
                   )}
                 </span>
               )}
