@@ -996,8 +996,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </h3>
             <p className="text-xs text-ink-muted leading-relaxed max-w-xl">
               {L(
-                'رسالة هادئة واحدة كل يوم أحد الساعة 6:00 مساءً بتوقيت السعودية تلخّص تقدّمك وتذكّرك بممارسة الكتابة عبر بريدك المسجّل.',
-                'One calm email every Sunday at 6:00 PM Riyadh time summarizing your mastery progress and nudging you to practice.'
+                'رسالة هادئة واحدة كل يوم خميس الساعة 6:00 مساءً بتوقيت السعودية تلخّص تقدّمك وتذكّرك بممارسة الكتابة عبر بريدك المسجّل.',
+                'One calm email every Thursday at 6:00 PM Riyadh time summarizing your mastery progress and nudging you to practice.'
               )}
             </p>
           </div>

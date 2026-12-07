@@ -22,14 +22,14 @@ export function getBrevoConfig(): {
   const apiKey = (process.env.BREVO_API_KEY ?? '').trim();
   const senderEmail = (process.env.BREVO_SENDER_EMAIL ?? '').trim();
   const senderName = (process.env.BREVO_SENDER_NAME ?? 'سُومي | Sumi').trim();
-  const rawDay = Number(process.env.WEEKLY_REMINDER_DAY ?? '0');
+  const rawDay = Number(process.env.WEEKLY_REMINDER_DAY ?? '4');
   const rawHour = Number(process.env.WEEKLY_REMINDER_HOUR ?? '18');
   return {
     apiKey,
     senderEmail,
     senderName,
     configured: Boolean(apiKey && senderEmail),
-    dayOfWeek: Number.isFinite(rawDay) && rawDay >= 0 && rawDay <= 6 ? Math.floor(rawDay) : 0,
+    dayOfWeek: Number.isFinite(rawDay) && rawDay >= 0 && rawDay <= 6 ? Math.floor(rawDay) : 4,
     hourRiyadh: Number.isFinite(rawHour) && rawHour >= 0 && rawHour <= 23 ? Math.floor(rawHour) : 18,
   };
 }
