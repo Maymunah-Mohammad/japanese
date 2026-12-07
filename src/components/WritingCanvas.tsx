@@ -164,10 +164,9 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   // Render strokes onto high-DPI HTML5 canvas
   const redrawCanvas = useCallback(() => {
     const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
+    if (!canvas) return;
 
-    const rect = container.getBoundingClientRect();
+    const rect = canvas.getBoundingClientRect();
     const dpr = Math.max(window.devicePixelRatio || 1, 2);
     const width = Math.max(200, Math.round(rect.width));
     const height = Math.max(200, Math.round(rect.height));
@@ -561,31 +560,51 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </svg>
         )}
 
-        {/* Textbook Reference Character Watermark (Trace mode, Free mode optional, or Memory revealed) */}
-        {((mode === 'trace' && showGlyphGuide) ||
-          (mode === 'free' && showGlyphGuide) ||
-          (mode === 'memory' && memoryRevealed)) && (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
-            <span
-              className="font-jp-hand leading-none"
-              style={{
-                fontSize: compact ? '210px' : '270px',
-                color:
-                  mode === 'memory'
-                    ? 'rgba(200, 62, 55, 0.2)'
-                    : `rgba(22, 36, 71, ${guideOpacity ?? 0.08})`,
-              }}
-            >
-              {kana.char}
-            </span>
-          </div>
-        )}
-
-        {/* Guided Stroke Order SVG Overlay (Trace mode, Progressive Memory Hints & Stroke Animation) */}
+        {/* Stroke-Matched Vector Ghost Watermark & Guided Stroke Order Overlay (exact 0..100 alignment) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
+          {/* Unified Ghost Character Underlay — rendered from the exact stroke paths so size & position match 100% */}
+          {((mode === 'trace' && showGlyphGuide) ||
+            (mode === 'free' && showGlyphGuide) ||
+            (mode === 'memory' && memoryRevealed)) && (() => {
+            const total = kana.strokes.length;
+            const baseGhostWidth = total >= 8 ? 5.6 : total >= 5 ? 6.6 : 7.8;
+            const ghostOpacity =
+              mode === 'memory'
+                ? 0.28
+                : Math.min(0.24, Math.max(0.065, (guideOpacity ?? 0.09) * 1.55));
+            const markStartIdx =
+              kana.variant === 'dakuten'
+                ? total - 2
+                : kana.variant === 'handakuten'
+                  ? total - 1
+                  : total;
+            return (
+              <g opacity={ghostOpacity}>
+                {kana.strokes.map((st, idx) => {
+                  const isMark = idx >= markStartIdx;
+                  const sw = isMark
+                    ? kana.variant === 'handakuten'
+                      ? 3.8
+                      : 4.8
+                    : baseGhostWidth;
+                  return (
+                    <path
+                      key={`ghost-${idx}`}
+                      d={pointsToSmoothSvgPath(st)}
+                      fill="none"
+                      stroke={mode === 'memory' ? '#C83E37' : '#162447'}
+                      strokeWidth={sw}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  );
+                })}
+              </g>
+            );
+          })()}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
           {mode === 'memory' &&
             revealedHintStrokes > 0 &&
