@@ -190,6 +190,11 @@ export const api = {
     hankoColor: string;
     gender: UserGender;
   }) => request<{ user: User }>('/api/profile', { method: 'PATCH', body: JSON.stringify(body) }),
+  deleteAccount: (confirm: string) =>
+    request<{ ok: boolean }>('/api/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirm }),
+    }),
 
   getProgress: () =>
     request<{

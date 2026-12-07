@@ -35,6 +35,7 @@ export const App: React.FC = () => {
   const [seals, setSeals] = useState<UserSeal[]>([]);
   const [selectedLessonChar, setSelectedLessonChar] = useState<string | null>(null);
   const [oauthError, setOauthError] = useState<string | null>(null);
+  const [accountNotice, setAccountNotice] = useState<string | null>(null);
 
   const loadAccountData = useCallback(async () => {
     try {
@@ -94,6 +95,16 @@ export const App: React.FC = () => {
     setProgress([]);
     setRecentLogs([]);
     setSeals([]);
+    setSection('home');
+  };
+
+  const handleAccountDeleted = () => {
+    setUser(null);
+    setProgress([]);
+    setRecentLogs([]);
+    setSeals([]);
+    setSelectedLessonChar(null);
+    setAccountNotice('تم حذف حسابك وجميع بياناتك نهائياً بنجاح.');
     setSection('home');
   };
 
@@ -205,6 +216,19 @@ export const App: React.FC = () => {
 
       {/* Main Content */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        {accountNotice && (
+          <div className="mb-5 flex items-center justify-between gap-3 bg-white border border-navy/20 text-navy rounded-2xl px-4 py-3 text-xs sm:text-sm font-semibold shadow-xs">
+            <span>{accountNotice}</span>
+            <button
+              type="button"
+              onClick={() => setAccountNotice(null)}
+              className="px-2.5 py-1 rounded-lg bg-washi text-ink-muted hover:text-navy text-xs font-bold transition"
+            >
+              إغلاق
+            </button>
+          </div>
+        )}
+
         {(section === 'home' || section === 'profile') && (
           <DashboardPage
             view={section}
@@ -225,6 +249,7 @@ export const App: React.FC = () => {
             onGoToEvents={() => setSection('events')}
             onGoToAuth={() => setSection('auth')}
             onUserUpdated={(u) => setUser(u)}
+            onAccountDeleted={handleAccountDeleted}
           />
         )}
 
@@ -265,6 +290,7 @@ export const App: React.FC = () => {
             initialError={oauthError}
             onSuccess={async (loggedUser) => {
               setOauthError(null);
+              setAccountNotice(null);
               setUser(loggedUser);
               await loadAccountData();
               setSelectedLessonChar(null);

@@ -434,6 +434,38 @@ app.patch('/api/profile', (req: AuthedRequest, res) => {
   res.json({ user: formatSafeUser(row) });
 });
 
+app.delete('/api/account', (req: AuthedRequest, res) => {
+  if (!req.user) {
+    res.status(401).json({ error: 'يجب تسجيل الدخول أولاً.' });
+    return;
+  }
+
+  const confirm = String(req.body?.confirm ?? '').trim();
+  if (confirm !== 'حذف') {
+    res.status(400).json({ error: 'يرجى كتابة كلمة «حذف» لتأكيد حذف الحساب نهائياً.' });
+    return;
+  }
+
+  const userId = req.user.id;
+  db.exec('BEGIN');
+  try {
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM character_progress WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM practice_logs WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM goal_contributions WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM user_seals WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    res.status(500).json({ error: 'تعذر حذف الحساب حالياً، يرجى المحاولة مرة أخرى.' });
+    return;
+  }
+
+  res.clearCookie('sumi_session');
+  res.json({ ok: true });
+});
+
 // ---------------- PROGRESS & PRACTICE ----------------
 app.get('/api/progress', (req: AuthedRequest, res) => {
   if (!req.user) {

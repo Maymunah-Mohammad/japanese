@@ -10,6 +10,8 @@ import {
   X,
   Clock,
   LogIn,
+  Trash2,
+  AlertTriangle,
 } from 'lucide-react';
 import { KANA_LIST, type KanaScript } from '../data/kanaData';
 import {
@@ -37,6 +39,7 @@ interface DashboardPageProps {
   onGoToEvents: () => void;
   onGoToAuth: () => void;
   onUserUpdated: (user: User) => void;
+  onAccountDeleted?: () => void;
 }
 
 const HANKO_COLORS = [
@@ -58,6 +61,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   onGoToEvents,
   onGoToAuth,
   onUserUpdated,
+  onAccountDeleted,
 }) => {
   const { gender, setGender, g } = useGender();
   const [matrixScript, setMatrixScript] = useState<KanaScript>('hiragana');
@@ -68,6 +72,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [editColor, setEditColor] = useState(user?.hankoColor ?? '#C83E37');
   const [editGender, setEditGender] = useState<UserGender>(user?.gender ?? gender);
   const [saving, setSaving] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState('');
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const scriptChars = KANA_LIST.filter((k) => k.script === matrixScript);
   const hiraganaMastered = Array.from(progressMap.values()).filter(
@@ -121,6 +129,33 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       onUserUpdated(res.user);
     } catch {
       // keep local gender state
+    }
+  };
+
+  const openDeleteModal = () => {
+    setDeleteConfirmText('');
+    setDeleteError(null);
+    setDeleteModalOpen(true);
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (deleteConfirmText.trim() !== 'حذف') {
+      setDeleteError('يرجى كتابة كلمة «حذف» للتأكيد.');
+      return;
+    }
+    setDeletingAccount(true);
+    setDeleteError(null);
+    try {
+      await api.deleteAccount(deleteConfirmText.trim());
+      setDeleteModalOpen(false);
+      onAccountDeleted?.();
+    } catch (err) {
+      setDeleteError(
+        err instanceof Error ? err.message : 'تعذر حذف الحساب، يرجى المحاولة مرة أخرى.'
+      );
+    } finally {
+      setDeletingAccount(false);
     }
   };
 
@@ -444,7 +479,15 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                 <HankoBadge text={editSeal} color={editColor} size="md" />
               </div>
             </div>
-            <div className="flex justify-end gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={openDeleteModal}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-vermilion hover:bg-vermilion-soft transition"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>حذف الحساب</span>
+              </button>
               <button
                 type="submit"
                 disabled={saving}
@@ -662,6 +705,126 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Account Management / Delete Account Card */}
+      <div className="bg-white border border-vermilion/25 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h3 className="font-bold text-navy text-base flex items-center gap-2">
+            <Trash2 className="w-4 h-4 text-vermilion" />
+            <span>حذف الحساب</span>
+          </h3>
+          <p className="text-xs text-ink-muted leading-relaxed max-w-xl">
+            {g(
+              'يمكنكِ حذف حسابكِ نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتكِ، تقدمكِ في الحروف، وسجل تمارينكِ وأختامكِ بشكل دائم ولا يمكن التراجع عنه.',
+              'يمكنك حذف حسابك نهائياً في أي وقت. سيؤدي هذا الإجراء إلى مسح جميع بياناتك، تقدمك في الحروف، وسجل تمارينك وأختامك بشكل دائم ولا يمكن التراجع عنه.'
+            )}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={openDeleteModal}
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-vermilion/40 bg-vermilion-soft/70 text-vermilion-dark text-xs font-bold hover:bg-vermilion hover:text-white transition shrink-0"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          <span>حذف الحساب نهائياً</span>
+        </button>
+      </div>
+
+      {/* Delete Account Confirmation Modal */}
+      {deleteModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-ink/50 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => !deletingAccount && setDeleteModalOpen(false)}
+        >
+          <form
+            onSubmit={handleDeleteAccount}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white border border-washi-border rounded-3xl max-w-md w-full p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-vermilion-soft text-vermilion flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-navy text-base">تأكيد حذف الحساب</h3>
+                  <p className="text-[11px] text-ink-muted">{user.email}</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteModalOpen(false)}
+                className="p-1.5 rounded-xl bg-washi text-ink-muted hover:text-navy transition"
+                aria-label="إغلاق"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="bg-vermilion-soft/50 border border-vermilion/25 rounded-2xl p-3.5 space-y-1.5 text-xs text-ink leading-relaxed">
+              <p className="font-bold text-vermilion-dark">
+                {g(
+                  'هل أنتِ متأكدة من حذف حسابكِ نهائياً؟',
+                  'هل أنت متأكد من حذف حسابك نهائياً؟'
+                )}
+              </p>
+              <ul className="list-disc pr-4 space-y-0.5 text-ink-muted">
+                <li>سيتم حذف ملفك الشخصي وختم الهانكو والبريد الإلكتروني.</li>
+                <li>سيتم مسح جميع نقاطك، تقدمك في الهيراغانا والكاتاكانا، والأختام المكتسبة.</li>
+                <li>لا يمكن استرجاع الحساب أو البيانات بعد الحذف.</li>
+              </ul>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-semibold text-navy">
+                {g(
+                  'للمتابعة، اكتبي كلمة',
+                  'للمتابعة، اكتب كلمة'
+                )}{' '}
+                <span className="font-bold text-vermilion">حذف</span> في الحقل أدناه:
+              </label>
+              <input
+                type="text"
+                value={deleteConfirmText}
+                onChange={(e) => {
+                  setDeleteConfirmText(e.target.value);
+                  if (deleteError) setDeleteError(null);
+                }}
+                placeholder="حذف"
+                autoFocus
+                disabled={deletingAccount}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-washi-border text-sm focus:outline-none focus:border-vermilion"
+              />
+            </div>
+
+            {deleteError && (
+              <div className="text-xs font-semibold text-vermilion bg-vermilion-soft/70 border border-vermilion/30 rounded-xl px-3 py-2">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                disabled={deletingAccount}
+                onClick={() => setDeleteModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-washi text-navy text-xs font-bold border border-washi-border hover:bg-washi-deep transition"
+              >
+                إلغاء
+              </button>
+              <button
+                type="submit"
+                disabled={deletingAccount || deleteConfirmText.trim() !== 'حذف'}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-vermilion text-white text-xs font-bold hover:bg-vermilion-dark transition disabled:opacity-45 disabled:cursor-not-allowed"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>{deletingAccount ? 'جاري حذف الحساب...' : 'تأكيد الحذف نهائياً'}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 };
