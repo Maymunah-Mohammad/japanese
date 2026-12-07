@@ -1,4 +1,5 @@
 export type KanaScript = 'hiragana' | 'katakana';
+export type KanaVariant = 'basic' | 'dakuten' | 'handakuten';
 
 export type StrokePoint = [number, number];
 
@@ -8,6 +9,8 @@ export interface KanaChar {
   arabic: string;
   script: KanaScript;
   groupId: string;
+  variant: KanaVariant;
+  baseChar?: string;
   tipAr: string;
   example: {
     jp: string;
@@ -16,6 +19,32 @@ export interface KanaChar {
   };
   /** Ordered stroke polylines in a 0..100 coordinate grid following textbook stroke order */
   strokes: StrokePoint[][];
+}
+
+export function getKanaVariantMeta(variant: KanaVariant = 'basic'): {
+  shortLabel: string;
+  fullLabel: string;
+  pillClass: string;
+} {
+  if (variant === 'dakuten') {
+    return {
+      shortLabel: 'مشتق ゛',
+      fullLabel: 'مشتق · داكوتين (゛)',
+      pillClass: 'bg-vermilion-soft text-vermilion-dark border-vermilion/30',
+    };
+  }
+  if (variant === 'handakuten') {
+    return {
+      shortLabel: 'مشتق ゜',
+      fullLabel: 'مشتق · هانداكوتين (゜)',
+      pillClass: 'bg-amber-50 text-amber-900 border-amber-300/80',
+    };
+  }
+  return {
+    shortLabel: 'أساسي',
+    fullLabel: 'حرف أساسي',
+    pillClass: 'bg-navy/10 text-navy border-navy/20',
+  };
 }
 
 export interface KanaGroup {
@@ -29,32 +58,34 @@ export interface KanaGroup {
 }
 
 export const KANA_GROUPS: KanaGroup[] = [
-  // Hiragana (46)
+  // Hiragana (46 basic + 25 dakuten/handakuten = 71)
   { id: 'h-a', script: 'hiragana', order: 1, titleAr: 'حروف العلة الخمسة', subtitleAr: 'أساس النطق الياباني وكل الحروف اللاحقة', jpLabel: 'あ行', chars: ['あ', 'い', 'う', 'え', 'お'] },
-  { id: 'h-ka', script: 'hiragana', order: 2, titleAr: 'صف الكاف', subtitleAr: 'صوت K مع حروف العلة الخمسة', jpLabel: 'か行', chars: ['か', 'き', 'く', 'け', 'こ'] },
-  { id: 'h-sa', script: 'hiragana', order: 3, titleAr: 'صف السين', subtitleAr: 'انتبهي لنطق し كـ "شي"', jpLabel: 'さ行', chars: ['さ', 'し', 'す', 'せ', 'そ'] },
-  { id: 'h-ta', script: 'hiragana', order: 4, titleAr: 'صف التاء', subtitleAr: 'ち تُنطق "تشي" و つ تُنطق "تسو"', jpLabel: 'た行', chars: ['た', 'ち', 'つ', 'て', 'と'] },
+  { id: 'h-ka', script: 'hiragana', order: 2, titleAr: 'صف الكاف والغين', subtitleAr: 'حروف الكاف الأساسية + المشتقة بالشرطتين (が〜ご)', jpLabel: 'か・が行', chars: ['か', 'き', 'く', 'け', 'こ', 'が', 'ぎ', 'ぐ', 'げ', 'ご'] },
+  { id: 'h-sa', script: 'hiragana', order: 3, titleAr: 'صف السين والزاي', subtitleAr: 'حروف السين الأساسية + المشتقة بالشرطتين (ざ〜ぞ)', jpLabel: 'さ・ざ行', chars: ['さ', 'し', 'す', 'せ', 'そ', 'ざ', 'じ', 'ず', 'ぜ', 'ぞ'] },
+  { id: 'h-ta', script: 'hiragana', order: 4, titleAr: 'صف التاء والدال', subtitleAr: 'حروف التاء الأساسية + المشتقة بالشرطتين (だ〜ど)', jpLabel: 'た・だ行', chars: ['た', 'ち', 'つ', 'て', 'と', 'だ', 'ぢ', 'づ', 'で', 'ど'] },
   { id: 'h-na', script: 'hiragana', order: 5, titleAr: 'صف النون', subtitleAr: 'حروف انسيابية ذات منحنيات هادئة', jpLabel: 'な行', chars: ['な', 'に', 'ぬ', 'ね', 'の'] },
-  { id: 'h-ha', script: 'hiragana', order: 6, titleAr: 'صف الهاء', subtitleAr: 'ふ صوت خفيف بين الفاء والهاء', jpLabel: 'は行', chars: ['は', 'ひ', 'ふ', 'へ', 'ほ'] },
+  { id: 'h-ha', script: 'hiragana', order: 6, titleAr: 'صف الهاء والباء والـ P', subtitleAr: 'حروف الهاء الأساسية + الشرطتان (ば〜ぼ) والدائرة (ぱ〜ぽ)', jpLabel: 'は・ば・ぱ行', chars: ['は', 'ひ', 'ふ', 'へ', 'ほ', 'ば', 'び', 'ぶ', 'べ', 'ぼ', 'ぱ', 'ぴ', 'ぷ', 'ぺ', 'ぽ'] },
   { id: 'h-ma', script: 'hiragana', order: 7, titleAr: 'صف الميم', subtitleAr: 'حروف متوازنة تجمع الخطوط الأفقية والمنحنية', jpLabel: 'ま行', chars: ['ま', 'み', 'む', 'め', 'も'] },
   { id: 'h-ya', script: 'hiragana', order: 8, titleAr: 'صف الياء', subtitleAr: 'ثلاثة حروف أساسية تدخل في الأصوات المركبة', jpLabel: 'や行', chars: ['や', 'ゆ', 'よ'] },
   { id: 'h-ra', script: 'hiragana', order: 9, titleAr: 'صف الراء', subtitleAr: 'صوت ياباني لطيف بين الراء واللام', jpLabel: 'ら行', chars: ['ら', 'り', 'る', 'れ', 'ろ'] },
-  { id: 'h-wa', script: 'hiragana', order: 10, titleAr: 'صف الواو والنون الساكنة', subtitleAr: 'ختام جدول الهيراغانا الأساسي', jpLabel: 'わ行・ん', chars: ['わ', 'を', 'ん'] },
+  { id: 'h-wa', script: 'hiragana', order: 10, titleAr: 'صف الواو والنون الساكنة', subtitleAr: 'ختام جدول الهيراغانا', jpLabel: 'わ行・ん', chars: ['わ', 'を', 'ん'] },
 
-  // Katakana (46)
+  // Katakana (46 basic + 25 dakuten/handakuten = 71)
   { id: 'k-a', script: 'katakana', order: 1, titleAr: 'حروف العلة — كاتاكانا', subtitleAr: 'خطوط مستقيمة وزوايا حادة وأنيقة', jpLabel: 'ア行', chars: ['ア', 'イ', 'ウ', 'エ', 'オ'] },
-  { id: 'k-ka', script: 'katakana', order: 2, titleAr: 'صف الكاف — كاتاكانا', subtitleAr: 'قريبة في شكلها من الهيراغانا بزوايا أوضح', jpLabel: 'カ行', chars: ['カ', 'キ', 'ク', 'ケ', 'コ'] },
-  { id: 'k-sa', script: 'katakana', order: 3, titleAr: 'صف السين — كاتاكانا', subtitleAr: 'ركزي على اتجاه الخط الثالث في シ', jpLabel: 'サ行', chars: ['サ', 'シ', 'ス', 'セ', 'ソ'] },
-  { id: 'k-ta', script: 'katakana', order: 4, titleAr: 'صف التاء — كاتاكانا', subtitleAr: 'قارني بين اتجاه ツ و シ بدقة', jpLabel: 'タ行', chars: ['タ', 'チ', 'ツ', 'テ', 'ト'] },
+  { id: 'k-ka', script: 'katakana', order: 2, titleAr: 'صف الكاف والغين — كاتاكانا', subtitleAr: 'الكاف الأساسية + المشتقة بالشرطتين (ガ〜ゴ)', jpLabel: 'カ・ガ行', chars: ['カ', 'キ', 'ク', 'ケ', 'コ', 'ガ', 'ギ', 'グ', 'ゲ', 'ゴ'] },
+  { id: 'k-sa', script: 'katakana', order: 3, titleAr: 'صف السين والزاي — كاتاكانا', subtitleAr: 'السين الأساسية + المشتقة بالشرطتين (ザ〜ゾ)', jpLabel: 'サ・ザ行', chars: ['サ', 'シ', 'ス', 'セ', 'ソ', 'ザ', 'ジ', 'ズ', 'ゼ', 'ゾ'] },
+  { id: 'k-ta', script: 'katakana', order: 4, titleAr: 'صف التاء والدال — كاتاكانا', subtitleAr: 'التاء الأساسية + المشتقة بالشرطتين (ダ〜ド)', jpLabel: 'タ・ダ行', chars: ['タ', 'チ', 'ツ', 'テ', 'ト', 'ダ', 'ヂ', 'ヅ', 'デ', 'ド'] },
   { id: 'k-na', script: 'katakana', order: 5, titleAr: 'صف النون — كاتاكانا', subtitleAr: 'أشكال مختصرة وسريعة الكتابة', jpLabel: 'ナ行', chars: ['ナ', 'ニ', 'ヌ', 'ネ', 'ノ'] },
-  { id: 'k-ha', script: 'katakana', order: 6, titleAr: 'صف الهاء — كاتاكانا', subtitleAr: 'حروف متناسقة وسهلة التمييز', jpLabel: 'ハ行', chars: ['ハ', 'ヒ', 'フ', 'ヘ', 'ホ'] },
+  { id: 'k-ha', script: 'katakana', order: 6, titleAr: 'صف الهاء والباء والـ P — كاتاكانا', subtitleAr: 'الهاء الأساسية + الشرطتان (バ〜ボ) والدائرة (パ〜ポ)', jpLabel: 'ハ・バ・パ行', chars: ['ハ', 'ヒ', 'フ', 'ヘ', 'ホ', 'バ', 'ビ', 'ブ', 'ベ', 'ボ', 'パ', 'ピ', 'プ', 'ペ', 'ポ'] },
   { id: 'k-ma', script: 'katakana', order: 7, titleAr: 'صف الميم — كاتاكانا', subtitleAr: 'تدرّبي على توازن الزوايا في マ و ム', jpLabel: 'マ行', chars: ['マ', 'ミ', 'ム', 'メ', 'モ'] },
   { id: 'k-ya', script: 'katakana', order: 8, titleAr: 'صف الياء — كاتاكانا', subtitleAr: 'ثلاثة حروف حادة وواضحة', jpLabel: 'ヤ行', chars: ['ヤ', 'ユ', 'ヨ'] },
   { id: 'k-ra', script: 'katakana', order: 9, titleAr: 'صف الراء — كاتاكانا', subtitleAr: 'انتبهي لارتفاع الخط الأول في リ', jpLabel: 'ラ行', chars: ['ラ', 'リ', 'ル', 'レ', 'ロ'] },
-  { id: 'k-wa', script: 'katakana', order: 10, titleAr: 'صف الواو والنون — كاتاكانا', subtitleAr: 'الختام الكامل للكاتاكانا الأساسية', jpLabel: 'ワ行・ン', chars: ['ワ', 'ヲ', 'ン'] },
+  { id: 'k-wa', script: 'katakana', order: 10, titleAr: 'صف الواو والنون — كاتاكانا', subtitleAr: 'ختام جدول الكاتاكانا', jpLabel: 'ワ行・ン', chars: ['ワ', 'ヲ', 'ン'] },
 ];
 
-export const KANA_LIST: KanaChar[] = [
+type RawBaseKanaChar = Omit<KanaChar, 'variant' | 'baseChar'>;
+
+const RAW_BASE_KANA_LIST: RawBaseKanaChar[] = [
   // ============== HIRAGANA ==============
   {
     char: 'あ', romaji: 'a', arabic: 'آ', script: 'hiragana', groupId: 'h-a',
@@ -951,7 +982,145 @@ export const KANA_LIST: KanaChar[] = [
   },
 ];
 
+interface DerivedKanaSpec {
+  char: string;
+  baseChar: string;
+  romaji: string;
+  arabic: string;
+  variant: 'dakuten' | 'handakuten';
+  example: { jp: string; romaji: string; ar: string };
+}
+
+const DERIVED_KANA_SPECS: DerivedKanaSpec[] = [
+  // Hiragana Dakuten (20)
+  { char: 'が', baseChar: 'か', romaji: 'ga', arabic: 'غا', variant: 'dakuten', example: { jp: 'がっこう', romaji: 'gakkou', ar: 'مدرسة' } },
+  { char: 'ぎ', baseChar: 'き', romaji: 'gi', arabic: 'غي', variant: 'dakuten', example: { jp: 'ぎんこう', romaji: 'ginkou', ar: 'بنك' } },
+  { char: 'ぐ', baseChar: 'く', romaji: 'gu', arabic: 'غو', variant: 'dakuten', example: { jp: 'ぐあい', romaji: 'guai', ar: 'حالة' } },
+  { char: 'げ', baseChar: 'け', romaji: 'ge', arabic: 'غيه', variant: 'dakuten', example: { jp: 'げんき', romaji: 'genki', ar: 'بصحة ونشاط' } },
+  { char: 'ご', baseChar: 'こ', romaji: 'go', arabic: 'غوه', variant: 'dakuten', example: { jp: 'ごはん', romaji: 'gohan', ar: 'أرز / وجبة' } },
+
+  { char: 'ざ', baseChar: 'さ', romaji: 'za', arabic: 'زا', variant: 'dakuten', example: { jp: 'ざっし', romaji: 'zasshi', ar: 'مجلة' } },
+  { char: 'じ', baseChar: 'し', romaji: 'ji', arabic: 'جي', variant: 'dakuten', example: { jp: 'じかん', romaji: 'jikan', ar: 'وقت' } },
+  { char: 'ず', baseChar: 'す', romaji: 'zu', arabic: 'زو', variant: 'dakuten', example: { jp: 'みず', romaji: 'mizu', ar: 'ماء' } },
+  { char: 'ぜ', baseChar: 'せ', romaji: 'ze', arabic: 'زيه', variant: 'dakuten', example: { jp: 'かぜ', romaji: 'kaze', ar: 'رياح' } },
+  { char: 'ぞ', baseChar: 'そ', romaji: 'zo', arabic: 'زوه', variant: 'dakuten', example: { jp: 'ぞう', romaji: 'zou', ar: 'فيل' } },
+
+  { char: 'だ', baseChar: 'た', romaji: 'da', arabic: 'دا', variant: 'dakuten', example: { jp: 'だいがく', romaji: 'daigaku', ar: 'جامعة' } },
+  { char: 'ぢ', baseChar: 'ち', romaji: 'ji', arabic: 'جي', variant: 'dakuten', example: { jp: 'はなぢ', romaji: 'hanaji', ar: 'نزيف أنف' } },
+  { char: 'づ', baseChar: 'つ', romaji: 'zu', arabic: 'زو', variant: 'dakuten', example: { jp: 'つづく', romaji: 'tsuzuku', ar: 'يستمر' } },
+  { char: 'で', baseChar: 'て', romaji: 'de', arabic: 'ديه', variant: 'dakuten', example: { jp: 'でんわ', romaji: 'denwa', ar: 'هاتف' } },
+  { char: 'ど', baseChar: 'と', romaji: 'do', arabic: 'دوه', variant: 'dakuten', example: { jp: 'まど', romaji: 'mado', ar: 'نافذة' } },
+
+  { char: 'ば', baseChar: 'は', romaji: 'ba', arabic: 'با', variant: 'dakuten', example: { jp: 'かばん', romaji: 'kaban', ar: 'حقيبة' } },
+  { char: 'び', baseChar: 'ひ', romaji: 'bi', arabic: 'بي', variant: 'dakuten', example: { jp: 'びじゅつ', romaji: 'bijutsu', ar: 'فن' } },
+  { char: 'ぶ', baseChar: 'ふ', romaji: 'bu', arabic: 'بو', variant: 'dakuten', example: { jp: 'ぶどう', romaji: 'budou', ar: 'عنب' } },
+  { char: 'べ', baseChar: 'へ', romaji: 'be', arabic: 'بيه', variant: 'dakuten', example: { jp: 'べんきょう', romaji: 'benkyou', ar: 'دراسة' } },
+  { char: 'ぼ', baseChar: 'ほ', romaji: 'bo', arabic: 'بوه', variant: 'dakuten', example: { jp: 'ぼうし', romaji: 'boushi', ar: 'قبعة' } },
+
+  // Hiragana Handakuten (5)
+  { char: 'ぱ', baseChar: 'は', romaji: 'pa', arabic: 'پـا', variant: 'handakuten', example: { jp: 'ぱん', romaji: 'pan', ar: 'خبز' } },
+  { char: 'ぴ', baseChar: 'ひ', romaji: 'pi', arabic: 'پي', variant: 'handakuten', example: { jp: 'えんぴつ', romaji: 'enpitsu', ar: 'قلم رصاص' } },
+  { char: 'ぷ', baseChar: 'ふ', romaji: 'pu', arabic: 'پو', variant: 'handakuten', example: { jp: 'てんぷら', romaji: 'tenpura', ar: 'تمبورا' } },
+  { char: 'ぺ', baseChar: 'へ', romaji: 'pe', arabic: 'پيه', variant: 'handakuten', example: { jp: 'ぺこぺこ', romaji: 'pekopeko', ar: 'جائع جداً' } },
+  { char: 'ぽ', baseChar: 'ほ', romaji: 'po', arabic: 'پوه', variant: 'handakuten', example: { jp: 'さんぽ', romaji: 'sanpo', ar: 'نزهة مشياً' } },
+
+  // Katakana Dakuten (20)
+  { char: 'ガ', baseChar: 'カ', romaji: 'ga', arabic: 'غا', variant: 'dakuten', example: { jp: 'ガラス', romaji: 'garasu', ar: 'زجاج' } },
+  { char: 'ギ', baseChar: 'キ', romaji: 'gi', arabic: 'غي', variant: 'dakuten', example: { jp: 'ギター', romaji: 'gitaa', ar: 'غيتار' } },
+  { char: 'グ', baseChar: 'ク', romaji: 'gu', arabic: 'غو', variant: 'dakuten', example: { jp: 'グラス', romaji: 'gurasu', ar: 'كوب' } },
+  { char: 'ゲ', baseChar: 'ケ', romaji: 'ge', arabic: 'غيه', variant: 'dakuten', example: { jp: 'ゲーム', romaji: 'geemu', ar: 'لعبة' } },
+  { char: 'ゴ', baseChar: 'コ', romaji: 'go', arabic: 'غوه', variant: 'dakuten', example: { jp: 'ゴルフ', romaji: 'gorufu', ar: 'غولف' } },
+
+  { char: 'ザ', baseChar: 'サ', romaji: 'za', arabic: 'زا', variant: 'dakuten', example: { jp: 'ピザ', romaji: 'piza', ar: 'بيتزا' } },
+  { char: 'ジ', baseChar: 'シ', romaji: 'ji', arabic: 'جي', variant: 'dakuten', example: { jp: 'ジュース', romaji: 'juusu', ar: 'عصير' } },
+  { char: 'ズ', baseChar: 'ス', romaji: 'zu', arabic: 'زو', variant: 'dakuten', example: { jp: 'チーズ', romaji: 'chiizu', ar: 'جبن' } },
+  { char: 'ゼ', baseChar: 'セ', romaji: 'ze', arabic: 'زيه', variant: 'dakuten', example: { jp: 'ゼロ', romaji: 'zero', ar: 'صفر' } },
+  { char: 'ゾ', baseChar: 'ソ', romaji: 'zo', arabic: 'زوه', variant: 'dakuten', example: { jp: 'リゾート', romaji: 'rizooto', ar: 'منتجع' } },
+
+  { char: 'ダ', baseChar: 'タ', romaji: 'da', arabic: 'دا', variant: 'dakuten', example: { jp: 'ダンス', romaji: 'dansu', ar: 'رقص' } },
+  { char: 'ヂ', baseChar: 'チ', romaji: 'ji', arabic: 'جي', variant: 'dakuten', example: { jp: 'チヂミ', romaji: 'chijimi', ar: 'فطيرة كورية' } },
+  { char: 'ヅ', baseChar: 'ツ', romaji: 'zu', arabic: 'زو', variant: 'dakuten', example: { jp: 'ミヅ', romaji: 'mizu', ar: 'ماء (تهجئة قديمة)' } },
+  { char: 'デ', baseChar: 'テ', romaji: 'de', arabic: 'ديه', variant: 'dakuten', example: { jp: 'デザイン', romaji: 'dezain', ar: 'تصميم' } },
+  { char: 'ド', baseChar: 'ト', romaji: 'do', arabic: 'دوه', variant: 'dakuten', example: { jp: 'ドア', romaji: 'doa', ar: 'باب' } },
+
+  { char: 'バ', baseChar: 'ハ', romaji: 'ba', arabic: 'با', variant: 'dakuten', example: { jp: 'バス', romaji: 'basu', ar: 'حافلة' } },
+  { char: 'ビ', baseChar: 'ヒ', romaji: 'bi', arabic: 'بي', variant: 'dakuten', example: { jp: 'ビデオ', romaji: 'bideo', ar: 'فيديو' } },
+  { char: 'ブ', baseChar: 'フ', romaji: 'bu', arabic: 'بو', variant: 'dakuten', example: { jp: 'ブーツ', romaji: 'buutsu', ar: 'حذاء طويل' } },
+  { char: 'ベ', baseChar: 'ヘ', romaji: 'be', arabic: 'بيه', variant: 'dakuten', example: { jp: 'ベッド', romaji: 'beddo', ar: 'سرير' } },
+  { char: 'ボ', baseChar: 'ホ', romaji: 'bo', arabic: 'بوه', variant: 'dakuten', example: { jp: 'ボール', romaji: 'booru', ar: 'كرة' } },
+
+  // Katakana Handakuten (5)
+  { char: 'パ', baseChar: 'ハ', romaji: 'pa', arabic: 'پـا', variant: 'handakuten', example: { jp: 'パン', romaji: 'pan', ar: 'خبز' } },
+  { char: 'ピ', baseChar: 'ヒ', romaji: 'pi', arabic: 'پي', variant: 'handakuten', example: { jp: 'ピアノ', romaji: 'piano', ar: 'بيانو' } },
+  { char: 'プ', baseChar: 'フ', romaji: 'pu', arabic: 'پو', variant: 'handakuten', example: { jp: 'プール', romaji: 'puuru', ar: 'مسبح' } },
+  { char: 'ペ', baseChar: 'ヘ', romaji: 'pe', arabic: 'پيه', variant: 'handakuten', example: { jp: 'ペン', romaji: 'pen', ar: 'قلم' } },
+  { char: 'ポ', baseChar: 'ホ', romaji: 'po', arabic: 'پوه', variant: 'handakuten', example: { jp: 'ポスト', romaji: 'posuto', ar: 'صندوق بريد' } },
+];
+
+const DAKUTEN_STROKES: StrokePoint[][] = [
+  [[74, 15], [81, 24]],
+  [[84, 13], [91, 22]],
+];
+
+const HANDAKUTEN_STROKES: StrokePoint[][] = [
+  [
+    [83, 13],
+    [78.5, 15],
+    [76.5, 19.5],
+    [78.5, 24],
+    [83, 26],
+    [87.5, 24],
+    [89.5, 19.5],
+    [87.5, 15],
+    [83, 13],
+  ],
+];
+
+function scaleBaseStrokesForMark(strokes: StrokePoint[][]): StrokePoint[][] {
+  return strokes.map((stroke) =>
+    stroke.map(([x, y]) => [
+      Math.round((x * 0.85 + 2) * 10) / 10,
+      Math.round((y * 0.92 + 5) * 10) / 10,
+    ])
+  );
+}
+
+const BASE_KANA_LIST: KanaChar[] = RAW_BASE_KANA_LIST.map((item) => ({
+  ...item,
+  variant: 'basic',
+}));
+
+const BASE_BY_CHAR = new Map<string, KanaChar>(BASE_KANA_LIST.map((k) => [k.char, k]));
+
+const DERIVED_KANA_LIST: KanaChar[] = DERIVED_KANA_SPECS.map((spec) => {
+  const base = BASE_BY_CHAR.get(spec.baseChar)!;
+  const markStrokes = spec.variant === 'dakuten' ? DAKUTEN_STROKES : HANDAKUTEN_STROKES;
+  const markTip =
+    spec.variant === 'dakuten'
+      ? `اكتبي الحرف الأساسي ${base.char} (${base.arabic}) أولاً بالترتيب المعتاد، ثم أضيفي شرطتي الداكوتين (゛) الصغيرتين في الزاوية العليا اليمنى من اليسار لليمين.`
+      : `اكتبي الحرف الأساسي ${base.char} (${base.arabic}) أولاً بالترتيب المعتاد، ثم أضيفي الدائرة الصغيرة (゜) في الزاوية العليا اليمنى لتحويل النطق إلى صوت P.`;
+
+  return {
+    char: spec.char,
+    romaji: spec.romaji,
+    arabic: spec.arabic,
+    script: base.script,
+    groupId: base.groupId,
+    variant: spec.variant,
+    baseChar: base.char,
+    tipAr: markTip,
+    example: spec.example,
+    strokes: [...scaleBaseStrokesForMark(base.strokes), ...markStrokes],
+  };
+});
+
+export const KANA_LIST: KanaChar[] = [...BASE_KANA_LIST, ...DERIVED_KANA_LIST];
+
 export const KANA_BY_CHAR = new Map<string, KanaChar>(KANA_LIST.map((k) => [k.char, k]));
+
+export const HIRAGANA_COUNT = KANA_LIST.filter((k) => k.script === 'hiragana').length;
+export const KATAKANA_COUNT = KANA_LIST.filter((k) => k.script === 'katakana').length;
+export const TOTAL_KANA_COUNT = KANA_LIST.length;
 
 export function getGroupChars(groupId: string): KanaChar[] {
   const group = KANA_GROUPS.find((g) => g.id === groupId);

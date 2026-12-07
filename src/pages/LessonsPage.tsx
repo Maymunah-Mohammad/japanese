@@ -21,7 +21,11 @@ import {
 import {
   KANA_GROUPS,
   KANA_BY_CHAR,
+  HIRAGANA_COUNT,
+  KATAKANA_COUNT,
+  getKanaVariantMeta,
   type KanaScript,
+  type KanaVariant,
 } from '../data/kanaData';
 import {
   SIMILAR_KANA_GROUPS,
@@ -661,22 +665,26 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           </div>
 
           {/* Character pills for this group */}
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             {groupChars.map((k, idx) => {
               const p = progressMap.get(k.char);
               const isCurrent = idx === activeCharIdx;
               const isMastered = Boolean(p?.mastered);
+              const vMeta = getKanaVariantMeta(k.variant);
               return (
                 <button
                   key={k.char}
                   type="button"
                   onClick={() => switchCharacter(idx)}
+                  title={`${k.char} (${k.arabic}) — ${vMeta.fullLabel}`}
                   className={`relative w-11 h-11 rounded-xl font-jp-hand text-xl font-semibold border transition flex items-center justify-center ${
                     isCurrent
                       ? 'bg-navy text-white border-navy shadow-sm scale-105'
                       : isMastered
                         ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/30'
-                        : 'bg-washi/70 text-ink border-washi-border hover:bg-washi-deep'
+                        : k.variant !== 'basic'
+                          ? 'bg-white text-ink border-vermilion/30 hover:bg-vermilion-soft/40'
+                          : 'bg-washi/70 text-ink border-washi-border hover:bg-washi-deep'
                   }`}
                 >
                   {k.char}
@@ -751,6 +759,21 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     )}
                   </div>
                   <div>
+                    <div className="flex flex-wrap items-center gap-1.5 mb-1.5">
+                      <span
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                          getKanaVariantMeta(currentKana.variant).pillClass
+                        }`}
+                      >
+                        {getKanaVariantMeta(currentKana.variant).fullLabel}
+                      </span>
+                      {currentKana.baseChar && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-washi text-ink-muted border border-washi-border">
+                          <span>من</span>
+                          <span className="font-jp-hand text-navy font-bold">{currentKana.baseChar}</span>
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-baseline gap-2">
                       <span className="text-3xl font-bold text-ink">{currentKana.arabic}</span>
                       <span className="text-lg font-medium text-vermilion uppercase tracking-wider">
@@ -1456,7 +1479,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             >
               <span>الهيراغانا · ひらがな</span>
               <span className="text-[11px] opacity-75">
-                <span dir="ltr">{masteredHiragana} / 46</span> متقن
+                <span dir="ltr">
+                  {masteredHiragana} / {HIRAGANA_COUNT}
+                </span>{' '}
+                متقن
               </span>
             </button>
             <button
@@ -1470,7 +1496,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             >
               <span>الكاتاكانا · カタカナ</span>
               <span className="text-[11px] opacity-75">
-                <span dir="ltr">{masteredKatakana} / 46</span> متقن
+                <span dir="ltr">
+                  {masteredKatakana} / {KATAKANA_COUNT}
+                </span>{' '}
+                متقن
               </span>
             </button>
             <button
@@ -1691,27 +1720,50 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   )}
                 </div>
 
-                {/* Character Preview Tiles */}
-                <div className="flex items-center gap-2">
-                  {group.chars.map((ch, idx) => {
-                    const k = KANA_BY_CHAR.get(ch);
-                    const prog = progressMap.get(ch);
+                {/* Character Preview Tiles grouped by variant (أساسي / مشتق ゛ / مشتق ゜) */}
+                <div className="space-y-3">
+                  {(['basic', 'dakuten', 'handakuten'] as KanaVariant[]).map((variantKey) => {
+                    const variantEntries = group.chars
+                      .map((ch, idx) => ({ ch, idx, kana: KANA_BY_CHAR.get(ch) }))
+                      .filter((entry) => (entry.kana?.variant ?? 'basic') === variantKey);
+                    if (variantEntries.length === 0) return null;
+                    const vMeta = getKanaVariantMeta(variantKey);
                     return (
-                      <button
-                        key={ch}
-                        type="button"
-                        onClick={() => openGroup(group.id, idx)}
-                        className={`flex-1 py-2.5 rounded-2xl border text-center transition hover:scale-[1.03] ${
-                          prog?.mastered
-                            ? 'bg-vermilion-soft/70 border-vermilion/35 text-navy'
-                            : prog && prog.attempts > 0
-                              ? 'bg-navy/5 border-navy/25 text-navy'
-                              : 'bg-washi/60 border-washi-border text-ink hover:bg-washi-deep'
-                        }`}
-                      >
-                        <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
-                        <div className="text-[11px] text-ink-muted mt-0.5">{k?.arabic}</div>
-                      </button>
+                      <div key={variantKey} className="space-y-1.5">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${vMeta.pillClass}`}
+                          >
+                            {vMeta.fullLabel}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-5 gap-2">
+                          {variantEntries.map(({ ch, idx, kana }) => {
+                            const prog = progressMap.get(ch);
+                            return (
+                              <button
+                                key={ch}
+                                type="button"
+                                onClick={() => openGroup(group.id, idx)}
+                                className={`py-2.5 px-1 rounded-2xl border text-center transition hover:scale-[1.03] ${
+                                  prog?.mastered
+                                    ? 'bg-vermilion-soft/70 border-vermilion/35 text-navy'
+                                    : prog && prog.attempts > 0
+                                      ? 'bg-navy/5 border-navy/25 text-navy'
+                                      : variantKey !== 'basic'
+                                        ? 'bg-white border-vermilion/25 text-ink hover:bg-vermilion-soft/30'
+                                        : 'bg-washi/60 border-washi-border text-ink hover:bg-washi-deep'
+                                }`}
+                              >
+                                <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
+                                <div className="text-[11px] text-ink-muted mt-0.5">
+                                  {kana?.arabic}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

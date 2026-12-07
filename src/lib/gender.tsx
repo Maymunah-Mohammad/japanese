@@ -60,6 +60,7 @@ export function adaptCurricularText(text: string, gender: UserGender): string {
   if (gender === 'female') return text;
   return text
     .replace(/ابدئي/g, 'ابدأ')
+    .replace(/اكتبي/g, 'اكتب')
     .replace(/انتبهي/g, 'انتبه')
     .replace(/تدرّبي/g, 'تدرّب')
     .replace(/ركزي/g, 'ركز')

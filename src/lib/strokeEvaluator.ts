@@ -97,9 +97,12 @@ export function evaluateSingleStroke(
 
   const startDist = dist(userResampled[0], targetResampled[0]);
   const endDist = dist(userResampled[19], targetResampled[19]);
+  const isClosedLoop =
+    expectedNorm.length >= 5 &&
+    dist(expectedNorm[0], expectedNorm[expectedNorm.length - 1]) < 4;
 
-  // Detect backwards stroke!
-  if (reverseErr + 5 < forwardErr && startDist > 14) {
+  // Detect backwards stroke (skip for closed loops like the small handakuten circle ゜)
+  if (!isClosedLoop && reverseErr + 5 < forwardErr && startDist > 14) {
     return {
       passed: false,
       score: 30,
@@ -125,10 +128,13 @@ export function evaluateSingleStroke(
   }
 
   // Compute fair precision score (0..100), slightly forgiving natural human curve wobble on long loops
-  const isComplexLoop = expectedNorm.length >= 6 || expectedLen > 95;
+  const effectiveErr = isClosedLoop ? Math.min(forwardErr, reverseErr) : forwardErr;
+  const isComplexLoop = isClosedLoop || expectedNorm.length >= 6 || expectedLen > 95;
   const tolerance = lenient ? 1.25 : isComplexLoop ? 1.18 : 1.0;
-  const shapePenalty = (forwardErr / tolerance) * 1.85;
-  const anchorPenalty = ((startDist + endDist) / 2 / tolerance) * 0.6;
+  const shapePenalty = (effectiveErr / tolerance) * 1.85;
+  const anchorPenalty = isClosedLoop
+    ? 0
+    : ((startDist + endDist) / 2 / tolerance) * 0.6;
   const rawScore = Math.max(10, Math.min(100, Math.round(106 - shapePenalty - anchorPenalty)));
 
   const passThreshold = minPassScore ?? (lenient ? 52 : 90);

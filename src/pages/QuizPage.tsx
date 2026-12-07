@@ -12,7 +12,7 @@ import {
   Award,
   Brain,
 } from 'lucide-react';
-import { KANA_LIST, type KanaChar } from '../data/kanaData';
+import { KANA_LIST, getKanaVariantMeta, type KanaChar } from '../data/kanaData';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
@@ -365,10 +365,19 @@ export const QuizPage: React.FC<QuizPageProps> = ({
           {/* Arabic Flashcard Prompt & Step-by-Step Hint Controls */}
           <div className="lg:col-span-5 space-y-4">
             <div className="bg-white border border-washi-border rounded-3xl p-6 shadow-xs space-y-5 text-center">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-washi text-navy border border-washi-border">
-                  {currentCard.script === 'hiragana' ? 'هيراغانا · ひらがな' : 'كاتاكانا · カタカナ'}
-                </span>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-bold px-3 py-1 rounded-full bg-washi text-navy border border-washi-border">
+                    {currentCard.script === 'hiragana' ? 'هيراغانا · ひらがな' : 'كاتاكانا · カタカナ'}
+                  </span>
+                  <span
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full border ${
+                      getKanaVariantMeta(currentCard.variant).pillClass
+                    }`}
+                  >
+                    {getKanaVariantMeta(currentCard.variant).shortLabel}
+                  </span>
+                </div>
                 <span className="text-xs font-semibold text-ink-muted">
                   عدد الخطوط: <strong className="text-navy">{currentCard.strokes.length}</strong>
                 </span>
@@ -508,11 +517,11 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   // ---------------- QUIZ SETUP LOBBY ----------------
   const scopes: Array<{ id: QuizScope; title: string; sub: string; count: number }> = [
-    { id: 'h_basic', title: 'الهيراغانا الأولى (あ・か)', sub: 'حروف العلة وصف الكاف', count: 10 },
-    { id: 'h_three', title: 'أول 3 صفوف هيراغانا (あ・か・さ)', sub: 'مثالي للمبتدئين', count: 15 },
-    { id: 'h_all', title: 'كل الهيراغانا', sub: 'جدول الهيراغانا الكامل', count: 46 },
-    { id: 'k_basic', title: 'بداية الكاتاكانا (ア・カ)', sub: 'حروف العلة وصف الكاف', count: 10 },
-    { id: 'k_all', title: 'كل الكاتاكانا', sub: 'جدول الكاتاكانا الكامل', count: 46 },
+    { id: 'h_basic', title: 'الهيراغانا الأولى (あ・か)', sub: 'حروف العلة وصف الكاف ومشتقاته', count: getPool('h_basic').length },
+    { id: 'h_three', title: 'أول 3 صفوف هيراغانا (あ・か・さ)', sub: 'مثالي للمبتدئين مع المشتقات', count: getPool('h_three').length },
+    { id: 'h_all', title: 'كل الهيراغانا', sub: 'الأساسية والمشتقة (゛ و ゜)', count: getPool('h_all').length },
+    { id: 'k_basic', title: 'بداية الكاتاكانا (ア・カ)', sub: 'حروف العلة وصف الكاف ومشتقاته', count: getPool('k_basic').length },
+    { id: 'k_all', title: 'كل الكاتاكانا', sub: 'الأساسية والمشتقة (゛ و ゜)', count: getPool('k_all').length },
     ...(user && practicedKana.length > 0
       ? [
           {

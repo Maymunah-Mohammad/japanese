@@ -13,7 +13,15 @@ import {
   Trash2,
   AlertTriangle,
 } from 'lucide-react';
-import { KANA_LIST, type KanaScript } from '../data/kanaData';
+import {
+  KANA_LIST,
+  HIRAGANA_COUNT,
+  KATAKANA_COUNT,
+  TOTAL_KANA_COUNT,
+  getKanaVariantMeta,
+  type KanaScript,
+  type KanaVariant,
+} from '../data/kanaData';
 import {
   api,
   type CharacterProgressItem,
@@ -513,7 +521,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           },
           {
             label: 'الحروف المتقنة',
-            value: `${user.masteredCount} / 92`,
+            value: `${user.masteredCount} / ${TOTAL_KANA_COUNT}`,
             sub: `${hiraganaMastered} هيراغانا · ${katakanaMastered} كاتاكانا`,
             icon: Target,
             accent: 'text-navy',
@@ -572,7 +580,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   matrixScript === 'hiragana' ? 'bg-navy text-white' : 'text-ink-muted'
                 }`}
               >
-                هيراغانا ({hiraganaMastered}/46)
+                هيراغانا ({hiraganaMastered}/{HIRAGANA_COUNT})
               </button>
               <button
                 type="button"
@@ -581,35 +589,56 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   matrixScript === 'katakana' ? 'bg-navy text-white' : 'text-ink-muted'
                 }`}
               >
-                كاتاكانا ({katakanaMastered}/46)
+                كاتاكانا ({katakanaMastered}/{KATAKANA_COUNT})
               </button>
             </div>
           </div>
 
-          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
-            {scriptChars.map((k) => {
-              const p = progressMap.get(k.char);
-              const mastered = Boolean(p?.mastered);
-              const started = Boolean(p && p.attempts > 0);
+          <div className="space-y-4">
+            {(['basic', 'dakuten', 'handakuten'] as KanaVariant[]).map((variantKey) => {
+              const variantChars = scriptChars.filter((k) => k.variant === variantKey);
+              if (variantChars.length === 0) return null;
+              const vMeta = getKanaVariantMeta(variantKey);
               return (
-                <button
-                  key={k.char}
-                  type="button"
-                  onClick={() => onPracticeChar(k.char)}
-                  className={`py-2.5 rounded-2xl border text-center transition hover:scale-105 ${
-                    mastered
-                      ? 'bg-navy text-white border-navy shadow-2xs'
-                      : started
-                        ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
-                        : 'bg-washi/60 text-ink border-washi-border hover:bg-washi-deep'
-                  }`}
-                  title={`${k.char} (${k.arabic}) — إتقان ${p?.mastery ?? 0}%`}
-                >
-                  <div className="font-jp-hand text-xl leading-none">{k.char}</div>
-                  <div className={`text-[10px] mt-1 ${mastered ? 'text-washi/80' : 'text-ink-muted'}`}>
-                    {k.arabic}
+                <div key={variantKey} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${vMeta.pillClass}`}
+                    >
+                      {vMeta.fullLabel}
+                    </span>
+                    <span className="text-[11px] text-ink-muted">({variantChars.length})</span>
                   </div>
-                </button>
+                  <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+                    {variantChars.map((k) => {
+                      const p = progressMap.get(k.char);
+                      const mastered = Boolean(p?.mastered);
+                      const started = Boolean(p && p.attempts > 0);
+                      return (
+                        <button
+                          key={k.char}
+                          type="button"
+                          onClick={() => onPracticeChar(k.char)}
+                          className={`py-2.5 rounded-2xl border text-center transition hover:scale-105 ${
+                            mastered
+                              ? 'bg-navy text-white border-navy shadow-2xs'
+                              : started
+                                ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
+                                : 'bg-washi/60 text-ink border-washi-border hover:bg-washi-deep'
+                          }`}
+                          title={`${k.char} (${k.arabic}) — ${vMeta.fullLabel} — إتقان ${p?.mastery ?? 0}%`}
+                        >
+                          <div className="font-jp-hand text-xl leading-none">{k.char}</div>
+                          <div
+                            className={`text-[10px] mt-1 ${mastered ? 'text-washi/80' : 'text-ink-muted'}`}
+                          >
+                            {k.arabic}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>
