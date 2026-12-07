@@ -31,44 +31,40 @@ export const Footer: React.FC = () => {
             </div>
 
             {/* Legal Links */}
-            <div className="md:col-span-3 flex flex-wrap items-center justify-start md:justify-center gap-2">
+            <div className="md:col-span-3 flex flex-wrap items-center justify-start md:justify-center gap-5 text-xs font-medium text-ink-muted">
               <button
                 type="button"
                 onClick={() => setOpenDoc('privacy')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-washi/70 border border-washi-border text-xs font-semibold text-navy hover:bg-washi-deep transition"
+                className="hover:text-navy transition"
               >
-                <ShieldCheck className="w-3.5 h-3.5 text-vermilion" />
-                <span>سياسة الخصوصية</span>
+                سياسة الخصوصية
               </button>
               <button
                 type="button"
                 onClick={() => setOpenDoc('terms')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-washi/70 border border-washi-border text-xs font-semibold text-navy hover:bg-washi-deep transition"
+                className="hover:text-navy transition"
               >
-                <FileText className="w-3.5 h-3.5 text-vermilion" />
-                <span>شروط الاستخدام</span>
+                شروط الاستخدام
               </button>
             </div>
 
-            {/* National & Initiative Badges: AI Year + Saudi Made */}
-            <div className="md:col-span-4 flex flex-wrap items-center justify-start md:justify-end gap-3">
-              <div className="flex flex-col items-center gap-1 bg-washi/60 border border-washi-border rounded-2xl px-3.5 py-2.5">
+            {/* National & Initiative Logos: AI Year + Saudi Made */}
+            <div className="md:col-span-4 flex flex-wrap items-center justify-start md:justify-end gap-6">
+              <div className="flex flex-col items-center gap-1">
                 <img
                   src="/ai-year-logo.svg"
                   alt="شعار عام الذكاء الاصطناعي"
                   className="h-9 w-auto object-contain"
                 />
-                <span className="text-[10px] font-bold text-navy tracking-tight">
+                <span className="text-[10px] font-medium text-ink-muted">
                   #عام_الذكاء_الاصطناعي
                 </span>
               </div>
-              <div className="flex items-center justify-center bg-white border border-washi-border rounded-2xl px-3.5 py-2.5 h-[66px]">
-                <img
-                  src="/saudi-made-logo.png"
-                  alt="شعار صنع في السعودية"
-                  className="h-9 w-auto object-contain"
-                />
-              </div>
+              <img
+                src="/saudi-made-logo.png"
+                alt="شعار صنع في السعودية"
+                className="h-14 w-auto object-contain"
+              />
             </div>
           </div>
 
