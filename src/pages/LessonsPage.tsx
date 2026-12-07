@@ -16,13 +16,18 @@ import {
   BarChart2,
   Lock,
   RotateCcw,
+  Eye,
 } from 'lucide-react';
 import {
   KANA_GROUPS,
   KANA_BY_CHAR,
-  getGroupChars,
   type KanaScript,
 } from '../data/kanaData';
+import {
+  SIMILAR_KANA_GROUPS,
+  SIMILAR_GROUP_BY_ID,
+  SIMILAR_AS_KANA_GROUPS,
+} from '../data/similarKanaData';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { speakJapanese } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
@@ -80,33 +85,75 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   const { gender, g } = useGender();
   const initialLessonState = useMemo(() => {
     const params = new URLSearchParams(window.location.search);
+    const groupParam = params.get('group');
     const charParam = initialChar ?? params.get('char');
+
+    // If URL explicitly references a group (curriculum or similar-shape), restore it directly
+    if (groupParam) {
+      const simGrp = SIMILAR_AS_KANA_GROUPS.find((grpItem) => grpItem.id === groupParam);
+      if (simGrp) {
+        const idx = charParam ? Math.max(0, simGrp.chars.indexOf(charParam)) : 0;
+        return {
+          tab: 'similar' as const,
+          similarFilter: 'all' as const,
+          groupId: simGrp.id,
+          charIdx: idx,
+        };
+      }
+      const stdGrp = KANA_GROUPS.find((grpItem) => grpItem.id === groupParam);
+      if (stdGrp) {
+        const idx = charParam ? Math.max(0, stdGrp.chars.indexOf(charParam)) : 0;
+        return {
+          tab: stdGrp.script as 'hiragana' | 'katakana' | 'similar',
+          similarFilter: 'all' as const,
+          groupId: stdGrp.id,
+          charIdx: idx,
+        };
+      }
+    }
+
     const kanaFromChar = charParam ? KANA_BY_CHAR.get(charParam) : null;
     if (kanaFromChar) {
       const grp = KANA_GROUPS.find((grpItem) => grpItem.id === kanaFromChar.groupId);
       return {
-        script: kanaFromChar.script,
+        tab: kanaFromChar.script as 'hiragana' | 'katakana' | 'similar',
+        similarFilter: 'all' as const,
         groupId: kanaFromChar.groupId,
         charIdx: Math.max(0, grp?.chars.indexOf(kanaFromChar.char) ?? 0),
       };
     }
-    const groupParam = params.get('group');
-    const grpFromParam = groupParam ? KANA_GROUPS.find((grpItem) => grpItem.id === groupParam) : null;
-    if (grpFromParam) {
+
+    const tabParam = params.get('tab');
+    const filterParam = params.get('filter');
+    if (tabParam === 'similar') {
       return {
-        script: grpFromParam.script,
-        groupId: grpFromParam.id,
+        tab: 'similar' as const,
+        similarFilter: (filterParam === 'hiragana' || filterParam === 'katakana'
+          ? filterParam
+          : 'all') as 'all' | KanaScript,
+        groupId: null as string | null,
         charIdx: 0,
       };
     }
+
     const scriptParam = params.get('script');
     return {
-      script: (scriptParam === 'katakana' ? 'katakana' : 'hiragana') as KanaScript,
+      tab: (scriptParam === 'katakana' ? 'katakana' : 'hiragana') as
+        | 'hiragana'
+        | 'katakana'
+        | 'similar',
+      similarFilter: 'all' as 'all' | KanaScript,
       groupId: null as string | null,
       charIdx: 0,
     };
   }, [initialChar]);
-  const [selectedScript, setSelectedScript] = useState<KanaScript>(initialLessonState.script);
+
+  const [selectedTab, setSelectedTab] = useState<'hiragana' | 'katakana' | 'similar'>(
+    initialLessonState.tab
+  );
+  const [similarFilter, setSimilarFilter] = useState<'all' | KanaScript>(
+    initialLessonState.similarFilter
+  );
   const [activeGroupId, setActiveGroupId] = useState<string | null>(initialLessonState.groupId);
   const [activeCharIdx, setActiveCharIdx] = useState<number>(initialLessonState.charIdx);
   const [traceTarget, setTraceTarget] = useState<5 | 7>(5);
@@ -144,23 +191,40 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   }, []);
 
   const filteredGroups = useMemo(
-    () => KANA_GROUPS.filter((g) => g.script === selectedScript),
-    [selectedScript]
+    () =>
+      selectedTab === 'similar'
+        ? []
+        : KANA_GROUPS.filter((grp) => grp.script === selectedTab),
+    [selectedTab]
   );
 
+  const filteredSimilarGroups = useMemo(
+    () =>
+      similarFilter === 'all'
+        ? SIMILAR_KANA_GROUPS
+        : SIMILAR_KANA_GROUPS.filter((sg) => sg.script === similarFilter),
+    [similarFilter]
+  );
+
+  const activeSimilarGroup = activeGroupId ? (SIMILAR_GROUP_BY_ID.get(activeGroupId) ?? null) : null;
+
+  const activeGroupList = activeSimilarGroup ? SIMILAR_AS_KANA_GROUPS : KANA_GROUPS;
   const activeGroupIndex = useMemo(
-    () => KANA_GROUPS.findIndex((g) => g.id === activeGroupId),
-    [activeGroupId]
+    () => activeGroupList.findIndex((grp) => grp.id === activeGroupId),
+    [activeGroupList, activeGroupId]
   );
 
-  const activeGroup = activeGroupIndex >= 0 ? KANA_GROUPS[activeGroupIndex] : null;
+  const activeGroup = activeGroupIndex >= 0 ? activeGroupList[activeGroupIndex] : null;
   const nextGroup =
-    activeGroupIndex >= 0 && activeGroupIndex + 1 < KANA_GROUPS.length
-      ? KANA_GROUPS[activeGroupIndex + 1]
+    activeGroupIndex >= 0 && activeGroupIndex + 1 < activeGroupList.length
+      ? activeGroupList[activeGroupIndex + 1]
       : null;
 
   const groupChars = useMemo(
-    () => (activeGroup ? getGroupChars(activeGroup.id) : []),
+    () =>
+      activeGroup
+        ? activeGroup.chars.map((c) => KANA_BY_CHAR.get(c)!).filter(Boolean)
+        : [],
     [activeGroup]
   );
 
@@ -172,7 +236,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     if (activeGroupId && currentKana) {
       params.set('group', activeGroupId);
       params.set('char', currentKana.char);
-    } else if (selectedScript === 'katakana') {
+    } else if (selectedTab === 'similar') {
+      params.set('tab', 'similar');
+      if (similarFilter !== 'all') params.set('filter', similarFilter);
+    } else if (selectedTab === 'katakana') {
       params.set('script', 'katakana');
     }
     const query = params.toString();
@@ -180,7 +247,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     if (window.location.pathname + window.location.search !== nextUrl) {
       window.history.replaceState({}, '', nextUrl);
     }
-  }, [selectedScript, activeGroupId, currentKana]);
+  }, [selectedTab, similarFilter, activeGroupId, currentKana]);
 
   const currentStepper: CharStepperState = currentKana
     ? (stepperByChar[currentKana.char] ?? createInitialStepper())
@@ -205,8 +272,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
 
   const openGroup = (groupId: string, charIndex = 0) => {
     clearPendingTransition();
-    const target = KANA_GROUPS.find((g) => g.id === groupId);
-    if (target) setSelectedScript(target.script);
+    if (SIMILAR_GROUP_BY_ID.has(groupId)) {
+      setSelectedTab('similar');
+    } else {
+      const target = KANA_GROUPS.find((grp) => grp.id === groupId);
+      if (target) setSelectedTab(target.script);
+    }
     setActiveGroupId(groupId);
     setActiveCharIdx(charIndex);
     setStepperByChar({});
@@ -619,6 +690,43 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             })}
           </div>
         </div>
+
+        {/* Visual Distinction Guide when practicing a Similar-Shape Group */}
+        {activeSimilarGroup && (
+          <div className="bg-white border border-vermilion/25 rounded-2xl p-4 shadow-xs space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-bold text-vermilion">
+                <Eye className="w-4 h-4" />
+                <span>قاعدة التمييز البصري ({activeSimilarGroup.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'})</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {activeSimilarGroup.items.map((item) => {
+                  const k = KANA_BY_CHAR.get(item.char);
+                  const isCurrent = currentKana.char === item.char;
+                  return (
+                    <span
+                      key={item.char}
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] border ${
+                        isCurrent
+                          ? 'bg-navy text-white border-navy font-bold'
+                          : 'bg-washi/70 text-ink border-washi-border'
+                      }`}
+                    >
+                      <span className="font-jp-hand text-sm">{item.char}</span>
+                      <span>({k?.arabic})</span>
+                      <span className={isCurrent ? 'text-washi/80' : 'text-ink-muted'}>
+                        · {item.markerAr}
+                      </span>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+            <p className="text-xs text-ink leading-relaxed">
+              {adaptCurricularText(activeSimilarGroup.diffTipAr, gender)}
+            </p>
+          </div>
+        )}
 
         {/* Main 2-Column iPad Landscape Layout: Info & Guide | Apple Pencil Canvas */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -1335,13 +1443,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             </p>
           </div>
 
-          {/* Script Switcher */}
-          <div className="flex bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 shrink-0 self-start sm:self-center">
+          {/* Script & Similar-Shapes Switcher */}
+          <div className="flex flex-wrap bg-navy-dark/70 border border-white/15 rounded-2xl p-1.5 shrink-0 self-start sm:self-center gap-1">
             <button
               type="button"
-              onClick={() => setSelectedScript('hiragana')}
-              className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
-                selectedScript === 'hiragana'
+              onClick={() => setSelectedTab('hiragana')}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                selectedTab === 'hiragana'
                   ? 'bg-washi text-navy shadow-sm'
                   : 'text-washi/75 hover:text-white'
               }`}
@@ -1353,9 +1461,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             </button>
             <button
               type="button"
-              onClick={() => setSelectedScript('katakana')}
-              className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
-                selectedScript === 'katakana'
+              onClick={() => setSelectedTab('katakana')}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                selectedTab === 'katakana'
                   ? 'bg-washi text-navy shadow-sm'
                   : 'text-washi/75 hover:text-white'
               }`}
@@ -1365,96 +1473,278 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 <span dir="ltr">{masteredKatakana} / 46</span> متقن
               </span>
             </button>
+            <button
+              type="button"
+              onClick={() => setSelectedTab('similar')}
+              className={`px-3.5 py-2.5 rounded-xl text-sm font-semibold transition flex flex-col items-center ${
+                selectedTab === 'similar'
+                  ? 'bg-washi text-navy shadow-sm'
+                  : 'text-washi/75 hover:text-white'
+              }`}
+            >
+              <span>متشابهة بالشكل · 似た文字</span>
+              <span className="text-[11px] opacity-75">
+                {SIMILAR_KANA_GROUPS.length} مجموعة تمييز
+              </span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Lessons Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredGroups.map((group) => {
-          const masteredInGroup = group.chars.filter((c) => progressMap.get(c)?.mastered).length;
-          const pct = Math.round((masteredInGroup / group.chars.length) * 100);
-          return (
-            <div
-              key={group.id}
-              className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-washi text-navy border border-washi-border">
-                      الدرس {group.order}
-                    </span>
-                    <span className="font-jp-serif text-sm font-bold text-vermilion">
-                      {group.jpLabel}
-                    </span>
-                  </div>
-                  <h3 className="text-lg font-bold text-navy mt-2">{group.titleAr}</h3>
-                  <p className="text-xs text-ink-muted mt-0.5">
-                    {adaptCurricularText(group.subtitleAr, gender)}
-                  </p>
-                </div>
-                {pct === 100 && (
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-vermilion bg-vermilion-soft px-2.5 py-1 rounded-xl">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>مكتمل</span>
-                  </span>
+      {/* Visually Similar Kana Tab */}
+      {selectedTab === 'similar' ? (
+        <div className="space-y-5">
+          {/* Sub-filter bar */}
+          <div className="bg-white border border-washi-border rounded-3xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <div className="flex items-center gap-2 text-navy font-bold text-base">
+                <Eye className="w-4 h-4 text-vermilion" />
+                <span>أحرف متشابهة بالشكل ومختلفة بالنطق</span>
+              </div>
+              <p className="text-xs text-ink-muted leading-relaxed">
+                {g(
+                  'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمعي للصوت وقارني بينها ثم تدرّبي على كتابتها معاً.',
+                  'كل مجموعة تضم أحرفاً من نفس التصنيف (هيراغانا فقط أو كاتاكانا فقط) يسهل الخلط بينها بصرياً. استمع للصوت وقارن بينها ثم تدرّب على كتابتها معاً.'
                 )}
-              </div>
+              </p>
+            </div>
+            <div className="flex bg-washi rounded-xl p-1 border border-washi-border shrink-0 self-start sm:self-center">
+              {(
+                [
+                  { id: 'all' as const, label: `الكل (${SIMILAR_KANA_GROUPS.length})` },
+                  {
+                    id: 'hiragana' as const,
+                    label: `هيراغانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'hiragana').length})`,
+                  },
+                  {
+                    id: 'katakana' as const,
+                    label: `كاتاكانا (${SIMILAR_KANA_GROUPS.filter((s) => s.script === 'katakana').length})`,
+                  },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setSimilarFilter(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    similarFilter === opt.id
+                      ? 'bg-navy text-white shadow-2xs'
+                      : 'text-ink-muted hover:text-navy'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-              {/* Character Preview Tiles */}
-              <div className="flex items-center gap-2">
-                {group.chars.map((ch, idx) => {
-                  const k = KANA_BY_CHAR.get(ch);
-                  const prog = progressMap.get(ch);
-                  return (
-                    <button
-                      key={ch}
-                      type="button"
-                      onClick={() => openGroup(group.id, idx)}
-                      className={`flex-1 py-2.5 rounded-2xl border text-center transition hover:scale-[1.03] ${
-                        prog?.mastered
-                          ? 'bg-vermilion-soft/70 border-vermilion/35 text-navy'
-                          : prog && prog.attempts > 0
-                            ? 'bg-navy/5 border-navy/25 text-navy'
-                            : 'bg-washi/60 border-washi-border text-ink hover:bg-washi-deep'
-                      }`}
-                    >
-                      <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
-                      <div className="text-[11px] text-ink-muted mt-0.5">{k?.arabic}</div>
-                    </button>
-                  );
-                })}
-              </div>
+          {/* Similar Groups Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {filteredSimilarGroups.map((sg) => {
+              const masteredCount = sg.items.filter(
+                (item) => progressMap.get(item.char)?.mastered
+              ).length;
+              const allMastered = masteredCount === sg.items.length;
 
-              {/* Progress + Start Button */}
-              <div className="flex items-center justify-between gap-3 pt-1">
-                <div className="flex-1 space-y-1">
-                  <div className="flex justify-between text-[11px] text-ink-muted">
-                    <span>التقدم</span>
-                    <span dir="ltr">
-                      {masteredInGroup} / {group.chars.length}
-                    </span>
+              return (
+                <div
+                  key={sg.id}
+                  className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full border ${
+                            sg.script === 'hiragana'
+                              ? 'bg-navy/10 text-navy border-navy/20'
+                              : 'bg-vermilion-soft text-vermilion-dark border-vermilion/25'
+                          }`}
+                        >
+                          {sg.script === 'hiragana' ? 'هيراغانا' : 'كاتاكانا'}
+                        </span>
+                        <span className="font-jp-hand text-sm font-bold text-ink">
+                          {sg.items.map((i) => i.char).join('  ·  ')}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold text-navy mt-2">{sg.titleAr}</h3>
+                      <p className="text-xs text-ink-muted mt-0.5">{sg.subtitleAr}</p>
+                    </div>
+                    {allMastered && (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-vermilion bg-vermilion-soft px-2.5 py-1 rounded-xl shrink-0">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>متقنة</span>
+                      </span>
+                    )}
                   </div>
-                  <div className="h-1.5 rounded-full bg-washi-deep overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-navy transition-all"
-                      style={{ width: `${pct}%` }}
-                    />
+
+                  {/* Side-by-side Character Comparison Cards */}
+                  <div
+                    className={`grid gap-2.5 ${
+                      sg.items.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
+                    }`}
+                  >
+                    {sg.items.map((item, idx) => {
+                      const k = KANA_BY_CHAR.get(item.char);
+                      const prog = progressMap.get(item.char);
+                      return (
+                        <div
+                          key={item.char}
+                          className={`rounded-2xl border p-3 flex flex-col items-center text-center gap-1.5 transition ${
+                            prog?.mastered
+                              ? 'bg-vermilion-soft/50 border-vermilion/30'
+                              : 'bg-washi/60 border-washi-border'
+                          }`}
+                        >
+                          <div className="w-full flex items-center justify-between">
+                            <span className="text-[10px] font-semibold text-ink-muted uppercase">
+                              {k?.romaji}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => speakJapanese(item.char)}
+                              title={`استماع لنطق ${k?.arabic ?? item.char}`}
+                              className="p-1 rounded-lg bg-white border border-washi-border text-navy hover:text-vermilion hover:border-vermilion/40 transition"
+                            >
+                              <Volume2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openGroup(sg.id, idx)}
+                            className="group flex flex-col items-center gap-1 w-full py-1"
+                          >
+                            <span className="font-jp-hand text-4xl text-navy leading-none group-hover:scale-105 transition">
+                              {item.char}
+                            </span>
+                            <span className="text-xs font-bold text-vermilion mt-1">
+                              {k?.arabic}
+                            </span>
+                          </button>
+                          <p className="text-[11px] text-ink-muted leading-snug pt-1 border-t border-washi-border/70 w-full">
+                            {item.markerAr}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Key Visual Difference Tip */}
+                  <div className="bg-washi/70 border border-washi-border rounded-2xl px-3.5 py-2.5 text-xs text-ink leading-relaxed">
+                    <span className="font-bold text-vermilion">الفرق البصري: </span>
+                    <span>{adaptCurricularText(sg.diffTipAr, gender)}</span>
+                  </div>
+
+                  {/* Card Footer */}
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-[11px] text-ink-muted">
+                      الإتقان:{' '}
+                      <strong className="text-navy" dir="ltr">
+                        {masteredCount} / {sg.items.length}
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openGroup(sg.id, 0)}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-vermilion transition"
+                    >
+                      <Feather className="w-3.5 h-3.5" />
+                      <span>{g('تدرّبي على التمييز', 'تدرّب على التمييز')}</span>
+                    </button>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => openGroup(group.id, 0)}
-                  className="px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-vermilion transition shrink-0"
-                >
-                  {masteredInGroup > 0 ? 'مواصلة التمرين' : g('ابدئي الكتابة', 'ابدأ الكتابة')}
-                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* Standard Hiragana / Katakana Lessons Grid */
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {filteredGroups.map((group) => {
+            const masteredInGroup = group.chars.filter((c) => progressMap.get(c)?.mastered).length;
+            const pct = Math.round((masteredInGroup / group.chars.length) * 100);
+            return (
+              <div
+                key={group.id}
+                className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-washi text-navy border border-washi-border">
+                        الدرس {group.order}
+                      </span>
+                      <span className="font-jp-serif text-sm font-bold text-vermilion">
+                        {group.jpLabel}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-navy mt-2">{group.titleAr}</h3>
+                    <p className="text-xs text-ink-muted mt-0.5">
+                      {adaptCurricularText(group.subtitleAr, gender)}
+                    </p>
+                  </div>
+                  {pct === 100 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-vermilion bg-vermilion-soft px-2.5 py-1 rounded-xl">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>مكتمل</span>
+                    </span>
+                  )}
+                </div>
+
+                {/* Character Preview Tiles */}
+                <div className="flex items-center gap-2">
+                  {group.chars.map((ch, idx) => {
+                    const k = KANA_BY_CHAR.get(ch);
+                    const prog = progressMap.get(ch);
+                    return (
+                      <button
+                        key={ch}
+                        type="button"
+                        onClick={() => openGroup(group.id, idx)}
+                        className={`flex-1 py-2.5 rounded-2xl border text-center transition hover:scale-[1.03] ${
+                          prog?.mastered
+                            ? 'bg-vermilion-soft/70 border-vermilion/35 text-navy'
+                            : prog && prog.attempts > 0
+                              ? 'bg-navy/5 border-navy/25 text-navy'
+                              : 'bg-washi/60 border-washi-border text-ink hover:bg-washi-deep'
+                        }`}
+                      >
+                        <div className="font-jp-hand text-2xl leading-tight">{ch}</div>
+                        <div className="text-[11px] text-ink-muted mt-0.5">{k?.arabic}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Progress + Start Button */}
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex-1 space-y-1">
+                    <div className="flex justify-between text-[11px] text-ink-muted">
+                      <span>التقدم</span>
+                      <span dir="ltr">
+                        {masteredInGroup} / {group.chars.length}
+                      </span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-washi-deep overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-navy transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openGroup(group.id, 0)}
+                    className="px-4 py-2 rounded-xl bg-navy text-white text-xs font-semibold hover:bg-vermilion transition shrink-0"
+                  >
+                    {masteredInGroup > 0 ? 'مواصلة التمرين' : g('ابدئي الكتابة', 'ابدأ الكتابة')}
+                  </button>
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
