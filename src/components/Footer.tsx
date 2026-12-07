@@ -70,7 +70,7 @@ export const Footer: React.FC = () => {
 
           {/* Bottom Strip */}
           <div className="pt-4 border-t border-washi-border flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-muted">
-            <span>© {new Date().getFullYear()} سُومي (Sumi). جميع الحقوق محفوظة.</span>
+            <span>سُومي (Sumi) · {new Date().getFullYear()}</span>
             <span className="inline-flex items-center gap-1.5">
               <span>طُوّر بواسطة</span>
               <strong className="font-bold text-navy">ميمونة الدغيثر</strong>
@@ -159,9 +159,9 @@ export const Footer: React.FC = () => {
                   <li>يُرجى الالتزام بالاحترام واللباقة عند اختيار اسم الحساب والمشاركة في حائط الأسئلة والجلسات المباشرة.</li>
                   <li>يُمنع إرسال أي محتوى مسيء أو غير لائق داخل الجلسات التفاعلية أو الرسومات المشتركة.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">3. الملكية الفكرية</h4>
+                <h4 className="font-bold text-navy pt-1">3. الشعارات الرسمية</h4>
                 <p className="text-xs sm:text-sm text-ink-muted">
-                  جميع تصاميم الواجهة والرسومات التوضيحية المخصّصة لرموز البروفايل والشعارات الخاصة بتطبيق سُومي محمية، وتعود ملكية الشعارات الوطنية (عام الذكاء الاصطناعي وصنع في السعودية) لجهاتها الرسمية.
+                  تعود ملكية الشعارات الوطنية المعروضة (عام الذكاء الاصطناعي وصنع في السعودية) لجهاتها الرسمية.
                 </p>
               </div>
             )}
