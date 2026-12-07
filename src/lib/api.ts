@@ -16,6 +16,7 @@ export interface User {
   rankJp: string;
   nextRankPoints: number | null;
   masteredCount: number;
+  weeklyReminderOptIn?: boolean;
   createdAt: string;
 }
 
@@ -191,12 +192,15 @@ export const api = {
     request<{ user: User }>('/api/auth/login', { method: 'POST', body: JSON.stringify(body) }),
   logout: () => request<{ ok: boolean }>('/api/auth/logout', { method: 'POST' }),
   updateProfile: (body: {
-    name: string;
-    bio: string;
-    hankoText: string;
-    hankoColor: string;
-    gender: UserGender;
+    name?: string;
+    bio?: string;
+    hankoText?: string;
+    hankoColor?: string;
+    gender?: UserGender;
+    weeklyReminderOptIn?: boolean;
   }) => request<{ user: User }>('/api/profile', { method: 'PATCH', body: JSON.stringify(body) }),
+  sendTestReminderEmail: () =>
+    request<{ ok: boolean; messageId?: string }>('/api/reminders/test', { method: 'POST' }),
   deleteAccount: (confirm: string) =>
     request<{ ok: boolean }>('/api/account', {
       method: 'DELETE',

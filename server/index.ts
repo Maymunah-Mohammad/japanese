@@ -17,6 +17,11 @@ import {
 } from './db.js';
 import { seedDatabase } from './seed.js';
 import { liveEngine, type LiveMode, type LiveScope } from './liveEngine.js';
+import {
+  getBrevoConfig,
+  sendWeeklyReminderToUser,
+  startWeeklyReminderScheduler,
+} from './emailReminders.js';
 
 // Load local .env file if present (without overriding existing process.env vars)
 const envPath = path.resolve(process.cwd(), '.env');
@@ -417,7 +422,7 @@ app.patch('/api/profile', (req: AuthedRequest, res) => {
     res.status(401).json({ error: 'يجب تسجيل الدخول أولاً.' });
     return;
   }
-  const { name, bio, hankoText, hankoColor, gender } = req.body ?? {};
+  const { name, bio, hankoText, hankoColor, gender, weeklyReminderOptIn } = req.body ?? {};
   const cleanName = String(name ?? req.user.name).trim().slice(0, 40) || req.user.name;
   const cleanBio = String(bio ?? req.user.bio).trim().slice(0, 140);
   const cleanSeal = String(hankoText ?? req.user.hankoText).trim().slice(0, 2) || req.user.hankoText;
@@ -425,13 +430,150 @@ app.patch('/api/profile', (req: AuthedRequest, res) => {
     ? hankoColor
     : req.user.hankoColor;
   const cleanGender = gender === 'male' ? 'male' : gender === 'female' ? 'female' : req.user.gender;
+  const cleanReminderOptIn =
+    typeof weeklyReminderOptIn === 'boolean'
+      ? weeklyReminderOptIn
+        ? 1
+        : 0
+      : req.user.weeklyReminderOptIn
+        ? 1
+        : 0;
 
   db.prepare(
-    `UPDATE users SET name = ?, bio = ?, hanko_text = ?, hanko_color = ?, gender = ? WHERE id = ?`
-  ).run(cleanName, cleanBio, cleanSeal, cleanColor, cleanGender, req.user.id);
+    `UPDATE users
+     SET name = ?, bio = ?, hanko_text = ?, hanko_color = ?, gender = ?, weekly_reminder_opt_in = ?
+     WHERE id = ?`
+  ).run(cleanName, cleanBio, cleanSeal, cleanColor, cleanGender, cleanReminderOptIn, req.user.id);
 
   const row = db.prepare('SELECT * FROM users WHERE id = ?').get(req.user.id) as Record<string, unknown>;
   res.json({ user: formatSafeUser(row) });
+});
+
+// ---------------- WEEKLY EMAIL REMINDERS (BREVO) ----------------
+const lastTestEmailByUser = new Map<number, number>();
+
+app.get('/api/reminders/status', (_req, res) => {
+  const cfg = getBrevoConfig();
+  res.json({
+    configured: cfg.configured,
+    dayOfWeek: cfg.dayOfWeek,
+    hourRiyadh: cfg.hourRiyadh,
+  });
+});
+
+app.post('/api/reminders/test', async (req: AuthedRequest, res) => {
+  if (!req.user) {
+    res.status(401).json({ error: 'يجب تسجيل الدخول أولاً.' });
+    return;
+  }
+  const lastAt = lastTestEmailByUser.get(req.user.id) ?? 0;
+  if (Date.now() - lastAt < 45_000) {
+    res.status(429).json({ error: 'يرجى الانتظار قليلاً قبل إرسال رسالة تجريبية أخرى.' });
+    return;
+  }
+  const appUrl = getRequestBaseUrl(req);
+  const result = await sendWeeklyReminderToUser({
+    user: req.user,
+    appUrl,
+    isTest: true,
+  });
+  if (!result.ok) {
+    res.status(502).json({ error: result.error || 'تعذر إرسال الرسالة التجريبية.' });
+    return;
+  }
+  lastTestEmailByUser.set(req.user.id, Date.now());
+  res.json({ ok: true, messageId: result.messageId });
+});
+
+function renderUnsubscribePage(opts: {
+  title: string;
+  body: string;
+  actionLabel?: string;
+  actionUrl?: string;
+}): string {
+  return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${opts.title} — سُومي</title>
+</head>
+<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F5EFE6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Tahoma,Arial,sans-serif;padding:20px;color:#141414;">
+  <div style="max-width:460px;width:100%;background:#FFFFFF;border:1px solid #E6DAC8;border-radius:24px;padding:32px 28px;text-align:center;">
+    <div style="width:48px;height:48px;border-radius:14px;background:#162447;color:#FFFFFF;font-size:22px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-bottom:14px;">墨</div>
+    <h1 style="margin:0 0 10px 0;font-size:21px;color:#162447;">${opts.title}</h1>
+    <p style="margin:0 0 22px 0;font-size:14px;line-height:1.8;color:#555555;">${opts.body}</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+      <a href="/" style="display:inline-block;padding:11px 22px;border-radius:12px;background:#162447;color:#FFFFFF;text-decoration:none;font-size:13px;font-weight:700;">العودة إلى سُومي</a>
+      ${
+        opts.actionUrl && opts.actionLabel
+          ? `<a href="${opts.actionUrl}" style="display:inline-block;padding:11px 20px;border-radius:12px;background:#F5EFE6;border:1px solid #E2D6C5;color:#162447;text-decoration:none;font-size:13px;font-weight:700;">${opts.actionLabel}</a>`
+          : ''
+      }
+    </div>
+  </div>
+</body>
+</html>`;
+}
+
+app.get('/api/reminders/unsubscribe', (req, res) => {
+  const token = String(req.query.token ?? '').trim();
+  const row = token
+    ? (db
+        .prepare('SELECT id, name FROM users WHERE reminder_unsubscribe_token = ?')
+        .get(token) as { id: number; name: string } | undefined)
+    : undefined;
+
+  if (!row) {
+    res
+      .status(404)
+      .send(
+        renderUnsubscribePage({
+          title: 'الرابط غير صالح',
+          body: 'تعذر التحقق من رابط إلغاء الاشتراك. يمكنك تعديل تفضيلات التذكير مباشرة من صفحة ملفي ولوحتي داخل سُومي.',
+        })
+      );
+    return;
+  }
+
+  db.prepare('UPDATE users SET weekly_reminder_opt_in = 0 WHERE id = ?').run(row.id);
+  res.send(
+    renderUnsubscribePage({
+      title: 'تم إيقاف التذكير الأسبوعي',
+      body: 'تم إيقاف رسائل التذكير الأسبوعية لبريدك الإلكتروني بنجاح. يمكنك إعادة تفعيلها في أي وقت.',
+      actionLabel: 'إعادة التفعيل',
+      actionUrl: `/api/reminders/resubscribe?token=${encodeURIComponent(token)}`,
+    })
+  );
+});
+
+app.get('/api/reminders/resubscribe', (req, res) => {
+  const token = String(req.query.token ?? '').trim();
+  const row = token
+    ? (db
+        .prepare('SELECT id FROM users WHERE reminder_unsubscribe_token = ?')
+        .get(token) as { id: number } | undefined)
+    : undefined;
+
+  if (!row) {
+    res
+      .status(404)
+      .send(
+        renderUnsubscribePage({
+          title: 'الرابط غير صالح',
+          body: 'تعذر التحقق من الرابط. يمكنك تفعيل التذكير الأسبوعي من صفحة ملفي ولوحتي.',
+        })
+      );
+    return;
+  }
+
+  db.prepare('UPDATE users SET weekly_reminder_opt_in = 1 WHERE id = ?').run(row.id);
+  res.send(
+    renderUnsubscribePage({
+      title: 'تم إعادة تفعيل التذكير الأسبوعي',
+      body: 'يسعدنا استمرار رحلتك معنا! ستصلك رسالة تذكير هادئة واحدة أسبوعياً لمتابعة التدريب.',
+    })
+  );
 });
 
 app.delete('/api/account', (req: AuthedRequest, res) => {
@@ -873,4 +1015,5 @@ wss.on('connection', (ws, req) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Sumi API & Live WebSocket server listening on http://0.0.0.0:${PORT}`);
+  startWeeklyReminderScheduler();
 });

@@ -12,6 +12,8 @@ import {
   LogIn,
   Trash2,
   AlertTriangle,
+  Mail,
+  Send,
 } from 'lucide-react';
 import {
   HIRAGANA_COUNT,
@@ -104,6 +106,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [savingReminder, setSavingReminder] = useState(false);
+  const [sendingTestMail, setSendingTestMail] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const deleteKeyword = isEn ? 'DELETE' : 'حذف';
 
@@ -216,6 +224,65 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       );
     } finally {
       setDeletingAccount(false);
+    }
+  };
+
+  const handleToggleWeeklyReminder = async () => {
+    if (!user || savingReminder) return;
+    const nextOptIn = !(user.weeklyReminderOptIn ?? true);
+    setSavingReminder(true);
+    setReminderNotice(null);
+    try {
+      const res = await api.updateProfile({ weeklyReminderOptIn: nextOptIn });
+      onUserUpdated(res.user);
+      setReminderNotice({
+        type: 'success',
+        text: nextOptIn
+          ? L(
+              'تم تفعيل التذكير الأسبوعي بالبريد الإلكتروني.',
+              'Weekly practice reminder emails are now enabled.'
+            )
+          : L(
+              'تم إيقاف التذكير الأسبوعي بالبريد الإلكتروني.',
+              'Weekly practice reminder emails are now paused.'
+            ),
+      });
+    } catch (err) {
+      setReminderNotice({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : L('تعذر حفظ التفضيل، يرجى المحاولة مرة أخرى.', 'Could not save preference.'),
+      });
+    } finally {
+      setSavingReminder(false);
+    }
+  };
+
+  const handleSendTestReminder = async () => {
+    if (!user || sendingTestMail) return;
+    setSendingTestMail(true);
+    setReminderNotice(null);
+    try {
+      await api.sendTestReminderEmail();
+      setReminderNotice({
+        type: 'success',
+        text: L(
+          `تم إرسال رسالة تذكير تجريبية إلى ${user.email}. تحققي من صندوق الوارد.`,
+          `A test reminder email was sent to ${user.email}. Check your inbox!`
+        ),
+      });
+    } catch (err) {
+      setReminderNotice({
+        type: 'error',
+        text:
+          err instanceof Error
+            ? err.message
+            : L('تعذر إرسال الرسالة التجريبية.', 'Could not send test email.'),
+      });
+    } finally {
+      setSendingTestMail(false);
     }
   };
 
@@ -917,6 +984,64 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             )}
           </div>
         </div>
+      </div>
+
+      {/* Weekly Email Reminder Preferences Card */}
+      <div className="bg-white border border-washi-border rounded-3xl p-5 sm:p-6 shadow-xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h3 className="font-bold text-navy text-base flex items-center gap-2">
+              <Mail className="w-4 h-4 text-vermilion" />
+              <span>{L('التذكير الأسبوعي بالبريد الإلكتروني', 'Weekly Practice Reminder Email')}</span>
+            </h3>
+            <p className="text-xs text-ink-muted leading-relaxed max-w-xl">
+              {L(
+                'رسالة هادئة واحدة كل يوم أحد الساعة 6:00 مساءً بتوقيت السعودية تلخّص تقدّمك وتذكّرك بممارسة الكتابة عبر بريدك المسجّل.',
+                'One calm email every Sunday at 6:00 PM Riyadh time summarizing your mastery progress and nudging you to practice.'
+              )}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              disabled={savingReminder}
+              onClick={handleToggleWeeklyReminder}
+              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
+                (user.weeklyReminderOptIn ?? true)
+                  ? 'bg-navy text-white border-navy hover:bg-navy-dark'
+                  : 'bg-washi text-ink-muted border-washi-border hover:text-navy'
+              }`}
+            >
+              {(user.weeklyReminderOptIn ?? true)
+                ? L('مفعّل · اضغط للإيقاف', 'Enabled · Click to Pause')
+                : L('متوقف · اضغط للتفعيل', 'Paused · Click to Enable')}
+            </button>
+            <button
+              type="button"
+              disabled={sendingTestMail}
+              onClick={handleSendTestReminder}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-washi border border-washi-border text-navy text-xs font-semibold hover:bg-washi-deep disabled:opacity-50 transition"
+            >
+              <Send className="w-3.5 h-3.5 text-vermilion" />
+              <span>
+                {sendingTestMail
+                  ? L('جاري الإرسال...', 'Sending...')
+                  : L('إرسال رسالة تجريبية', 'Send Test Email')}
+              </span>
+            </button>
+          </div>
+        </div>
+        {reminderNotice && (
+          <div
+            className={`text-xs px-3.5 py-2 rounded-xl border ${
+              reminderNotice.type === 'success'
+                ? 'bg-washi/80 border-navy/20 text-navy'
+                : 'bg-vermilion-soft/70 border-vermilion/30 text-vermilion-dark'
+            }`}
+          >
+            {reminderNotice.text}
+          </div>
+        )}
       </div>
 
       {/* Account Management / Delete Account Card */}

@@ -112,9 +112,18 @@ db.exec(`
     winner_name TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS email_reminder_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    week_key TEXT NOT NULL UNIQUE,
+    sent_count INTEGER NOT NULL DEFAULT 0,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    triggered_by TEXT NOT NULL DEFAULT 'scheduler',
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
 `);
 
-// Safe migration for existing databases created before gender / OAuth support
+// Safe migration for existing databases created before gender / OAuth / email reminder support
 try {
   db.exec(`ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT 'female'`);
 } catch {
@@ -129,6 +138,31 @@ try {
   db.exec(`ALTER TABLE users ADD COLUMN google_id TEXT`);
 } catch {
   // Column already exists
+}
+try {
+  db.exec(`ALTER TABLE users ADD COLUMN weekly_reminder_opt_in INTEGER NOT NULL DEFAULT 1`);
+} catch {
+  // Column already exists
+}
+try {
+  db.exec(`ALTER TABLE users ADD COLUMN reminder_unsubscribe_token TEXT`);
+} catch {
+  // Column already exists
+}
+try {
+  db.exec(`ALTER TABLE users ADD COLUMN last_reminder_sent_at TEXT`);
+} catch {
+  // Column already exists
+}
+
+export function ensureUnsubscribeToken(userId: number): string {
+  const existing = db
+    .prepare('SELECT reminder_unsubscribe_token as token FROM users WHERE id = ?')
+    .get(userId) as { token?: string | null } | undefined;
+  if (existing?.token) return existing.token;
+  const token = crypto.randomBytes(24).toString('hex');
+  db.prepare('UPDATE users SET reminder_unsubscribe_token = ? WHERE id = ?').run(token, userId);
+  return token;
 }
 // Sync any old cumulative mastery values to personal-best accuracy
 db.exec(
@@ -207,6 +241,7 @@ export interface SafeUser {
   rankJp: string;
   nextRankPoints: number | null;
   masteredCount: number;
+  weeklyReminderOptIn: boolean;
   createdAt: string;
 }
 
@@ -236,6 +271,7 @@ export function formatSafeUser(row: Record<string, unknown>): SafeUser {
     rankJp: rank.jp,
     nextRankPoints: rank.nextPoints,
     masteredCount: Number(masteredRow?.cnt ?? 0),
+    weeklyReminderOptIn: Number(row.weekly_reminder_opt_in ?? 1) !== 0,
     createdAt: String(row.created_at ?? ''),
   };
 }
