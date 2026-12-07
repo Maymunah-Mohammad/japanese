@@ -6,7 +6,17 @@ import { useGender } from '../lib/gender';
 
 export const LeaderboardPage: React.FC = () => {
   const { g } = useGender();
-  const [period, setPeriod] = useState<'weekly' | 'all'>('weekly');
+  const [period, setPeriod] = useState<'weekly' | 'all'>(() =>
+    new URLSearchParams(window.location.search).get('period') === 'all' ? 'all' : 'weekly'
+  );
+
+  useEffect(() => {
+    if (window.location.pathname !== '/leaderboard') return;
+    const nextUrl = period === 'all' ? '/leaderboard?period=all' : '/leaderboard';
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [period]);
   const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(true);
 

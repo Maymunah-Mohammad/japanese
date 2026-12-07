@@ -78,18 +78,37 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   onGoToAuth,
 }) => {
   const { gender, g } = useGender();
-  const initialKana = initialChar ? KANA_BY_CHAR.get(initialChar) : null;
-  const [selectedScript, setSelectedScript] = useState<KanaScript>(
-    initialKana?.script ?? 'hiragana'
-  );
-  const [activeGroupId, setActiveGroupId] = useState<string | null>(
-    initialKana?.groupId ?? null
-  );
-  const [activeCharIdx, setActiveCharIdx] = useState<number>(() => {
-    if (!initialKana) return 0;
-    const grp = KANA_GROUPS.find((g) => g.id === initialKana.groupId);
-    return Math.max(0, grp?.chars.indexOf(initialKana.char) ?? 0);
-  });
+  const initialLessonState = useMemo(() => {
+    const params = new URLSearchParams(window.location.search);
+    const charParam = initialChar ?? params.get('char');
+    const kanaFromChar = charParam ? KANA_BY_CHAR.get(charParam) : null;
+    if (kanaFromChar) {
+      const grp = KANA_GROUPS.find((grpItem) => grpItem.id === kanaFromChar.groupId);
+      return {
+        script: kanaFromChar.script,
+        groupId: kanaFromChar.groupId,
+        charIdx: Math.max(0, grp?.chars.indexOf(kanaFromChar.char) ?? 0),
+      };
+    }
+    const groupParam = params.get('group');
+    const grpFromParam = groupParam ? KANA_GROUPS.find((grpItem) => grpItem.id === groupParam) : null;
+    if (grpFromParam) {
+      return {
+        script: grpFromParam.script,
+        groupId: grpFromParam.id,
+        charIdx: 0,
+      };
+    }
+    const scriptParam = params.get('script');
+    return {
+      script: (scriptParam === 'katakana' ? 'katakana' : 'hiragana') as KanaScript,
+      groupId: null as string | null,
+      charIdx: 0,
+    };
+  }, [initialChar]);
+  const [selectedScript, setSelectedScript] = useState<KanaScript>(initialLessonState.script);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(initialLessonState.groupId);
+  const [activeCharIdx, setActiveCharIdx] = useState<number>(initialLessonState.charIdx);
   const [traceTarget, setTraceTarget] = useState<5 | 7>(5);
   const [stepperByChar, setStepperByChar] = useState<Record<string, CharStepperState>>({});
   const [canvasResetSignal, setCanvasResetSignal] = useState(0);
@@ -146,6 +165,22 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   );
 
   const currentKana = groupChars[activeCharIdx] ?? null;
+
+  useEffect(() => {
+    if (window.location.pathname !== '/lessons') return;
+    const params = new URLSearchParams();
+    if (activeGroupId && currentKana) {
+      params.set('group', activeGroupId);
+      params.set('char', currentKana.char);
+    } else if (selectedScript === 'katakana') {
+      params.set('script', 'katakana');
+    }
+    const query = params.toString();
+    const nextUrl = query ? `/lessons?${query}` : '/lessons';
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [selectedScript, activeGroupId, currentKana]);
 
   const currentStepper: CharStepperState = currentKana
     ? (stepperByChar[currentKana.char] ?? createInitialStepper())

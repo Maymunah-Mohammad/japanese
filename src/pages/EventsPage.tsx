@@ -55,7 +55,17 @@ export const EventsPage: React.FC<EventsPageProps> = ({
   onRefreshUser,
 }) => {
   const { g } = useGender();
-  const [tab, setTab] = useState<'live' | 'goals'>('live');
+  const [tab, setTab] = useState<'live' | 'goals'>(() =>
+    new URLSearchParams(window.location.search).get('tab') === 'goals' ? 'goals' : 'live'
+  );
+
+  useEffect(() => {
+    if (window.location.pathname !== '/events') return;
+    const nextUrl = tab === 'goals' ? '/events?tab=goals' : '/events';
+    if (window.location.pathname + window.location.search !== nextUrl) {
+      window.history.replaceState({}, '', nextUrl);
+    }
+  }, [tab]);
   const [rooms, setRooms] = useState<LiveRoomSummary[]>([]);
   const [recentHistory, setRecentHistory] = useState<
     Array<{

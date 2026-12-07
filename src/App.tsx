@@ -27,15 +27,62 @@ import { GenderProvider } from './lib/gender';
 
 type SectionId = 'home' | 'lessons' | 'quiz' | 'events' | 'leaderboard' | 'profile' | 'auth';
 
+const ROUTE_SECTIONS: SectionId[] = ['lessons', 'quiz', 'events', 'leaderboard', 'profile', 'auth'];
+
+function getRouteFromLocation(): { section: SectionId; char: string | null } {
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '') as SectionId | '';
+  const params = new URLSearchParams(window.location.search);
+  const section: SectionId = ROUTE_SECTIONS.includes(path as SectionId)
+    ? (path as SectionId)
+    : 'home';
+  const char = section === 'lessons' ? params.get('char') : null;
+  return { section, char };
+}
+
+function buildSectionUrl(section: SectionId, char?: string | null): string {
+  const base = section === 'home' ? '/' : `/${section}`;
+  if (section === 'lessons' && char) {
+    return `${base}?char=${encodeURIComponent(char)}`;
+  }
+  return base;
+}
+
 export const App: React.FC = () => {
-  const [section, setSection] = useState<SectionId>('home');
+  const initialRoute = useMemo(() => getRouteFromLocation(), []);
+  const [section, setSection] = useState<SectionId>(initialRoute.section);
   const [user, setUser] = useState<User | null>(null);
+  const [authChecked, setAuthChecked] = useState(false);
   const [progress, setProgress] = useState<CharacterProgressItem[]>([]);
   const [recentLogs, setRecentLogs] = useState<PracticeLogItem[]>([]);
   const [seals, setSeals] = useState<UserSeal[]>([]);
-  const [selectedLessonChar, setSelectedLessonChar] = useState<string | null>(null);
+  const [selectedLessonChar, setSelectedLessonChar] = useState<string | null>(initialRoute.char);
+  const [lessonsResetKey, setLessonsResetKey] = useState(0);
   const [oauthError, setOauthError] = useState<string | null>(null);
   const [accountNotice, setAccountNotice] = useState<string | null>(null);
+
+  const navigate = useCallback(
+    (
+      nextSection: SectionId,
+      opts?: { char?: string | null; replace?: boolean; resetLessons?: boolean }
+    ) => {
+      const nextChar = nextSection === 'lessons' ? (opts?.char ?? null) : null;
+      setSection(nextSection);
+      setSelectedLessonChar(nextChar);
+      if (opts?.resetLessons) {
+        setLessonsResetKey((k) => k + 1);
+      }
+      const nextUrl = buildSectionUrl(nextSection, nextChar);
+      const currentUrl = window.location.pathname + window.location.search;
+      if (currentUrl !== nextUrl) {
+        if (opts?.replace) {
+          window.history.replaceState({}, '', nextUrl);
+        } else {
+          window.history.pushState({}, '', nextUrl);
+        }
+      }
+    },
+    []
+  );
 
   const loadAccountData = useCallback(async () => {
     try {
@@ -53,6 +100,8 @@ export const App: React.FC = () => {
       }
     } catch {
       // ignore initial offline error
+    } finally {
+      setAuthChecked(true);
     }
   }, []);
 
@@ -62,15 +111,26 @@ export const App: React.FC = () => {
     const loginProvider = params.get('login');
     if (authErr) {
       setOauthError(authErr);
-      setSection('auth');
-      window.history.replaceState({}, '', '/');
+      navigate('auth', { replace: true });
     } else if (loginProvider) {
       setOauthError(null);
-      setSection('lessons');
-      window.history.replaceState({}, '', '/');
+      navigate('lessons', { replace: true, resetLessons: true });
     }
     loadAccountData();
-  }, [loadAccountData]);
+  }, [loadAccountData, navigate]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = getRouteFromLocation();
+      setSection(next.section);
+      setSelectedLessonChar(next.char);
+      if (next.section === 'lessons') {
+        setLessonsResetKey((k) => k + 1);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const progressMap = useMemo(
     () => new Map(progress.map((p) => [p.charId, p])),
@@ -95,7 +155,7 @@ export const App: React.FC = () => {
     setProgress([]);
     setRecentLogs([]);
     setSeals([]);
-    setSection('home');
+    navigate('home');
   };
 
   const handleAccountDeleted = () => {
@@ -103,9 +163,8 @@ export const App: React.FC = () => {
     setProgress([]);
     setRecentLogs([]);
     setSeals([]);
-    setSelectedLessonChar(null);
     setAccountNotice('تم حذف حسابك وجميع بياناتك نهائياً بنجاح.');
-    setSection('home');
+    navigate('home', { replace: true });
   };
 
   const navItems: Array<{ id: SectionId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -125,7 +184,7 @@ export const App: React.FC = () => {
           {/* Logo */}
           <button
             type="button"
-            onClick={() => setSection('home')}
+            onClick={() => navigate('home')}
             className="flex items-center gap-2.5 group"
           >
             <img
@@ -139,7 +198,7 @@ export const App: React.FC = () => {
             </div>
           </button>
 
-          {/* Main 4 Navigation Tabs */}
+          {/* Main Navigation Tabs */}
           <nav className="hidden md:flex items-center gap-1 bg-washi/80 border border-washi-border rounded-2xl p-1">
             {navItems.map((item) => {
               const Icon = item.icon;
@@ -148,10 +207,9 @@ export const App: React.FC = () => {
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => {
-                    if (item.id === 'lessons') setSelectedLessonChar(null);
-                    setSection(item.id);
-                  }}
+                  onClick={() =>
+                    navigate(item.id, item.id === 'lessons' ? { char: null, resetLessons: true } : undefined)
+                  }
                   className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition ${
                     active
                       ? 'bg-navy text-white shadow-xs'
@@ -171,7 +229,7 @@ export const App: React.FC = () => {
               <>
                 <button
                   type="button"
-                  onClick={() => setSection('profile')}
+                  onClick={() => navigate('profile')}
                   title="الملف التعريفي ولوحتي"
                   className={`flex items-center gap-2 rounded-2xl pl-3 pr-1.5 py-1 border transition ${
                     section === 'profile'
@@ -199,7 +257,7 @@ export const App: React.FC = () => {
             ) : (
               <button
                 type="button"
-                onClick={() => setSection('auth')}
+                onClick={() => navigate('auth')}
                 className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition ${
                   section === 'auth'
                     ? 'bg-vermilion text-white'
@@ -229,25 +287,21 @@ export const App: React.FC = () => {
           </div>
         )}
 
-        {(section === 'home' || section === 'profile') && (
+        {section === 'profile' && !authChecked ? (
+          <div className="py-16 text-center text-sm text-ink-muted">جاري تحميل ملفك التعريفي...</div>
+        ) : (section === 'home' || section === 'profile') && (
           <DashboardPage
             view={section}
             user={user}
             progressMap={progressMap}
             recentLogs={recentLogs}
             seals={seals}
-            onPracticeChar={(ch) => {
-              setSelectedLessonChar(ch);
-              setSection('lessons');
-            }}
-            onGoToLessons={() => {
-              setSelectedLessonChar(null);
-              setSection('lessons');
-            }}
-            onGoToQuiz={() => setSection('quiz')}
-            onGoToProfile={() => setSection('profile')}
-            onGoToEvents={() => setSection('events')}
-            onGoToAuth={() => setSection('auth')}
+            onPracticeChar={(ch) => navigate('lessons', { char: ch, resetLessons: true })}
+            onGoToLessons={() => navigate('lessons', { char: null, resetLessons: true })}
+            onGoToQuiz={() => navigate('quiz')}
+            onGoToProfile={() => navigate('profile')}
+            onGoToEvents={() => navigate('events')}
+            onGoToAuth={() => navigate('auth')}
             onUserUpdated={(u) => setUser(u)}
             onAccountDeleted={handleAccountDeleted}
           />
@@ -255,12 +309,12 @@ export const App: React.FC = () => {
 
         {section === 'lessons' && (
           <LessonsPage
-            key={selectedLessonChar ?? 'overview'}
+            key={`${lessonsResetKey}-${selectedLessonChar ?? 'overview'}`}
             user={user}
             progressMap={progressMap}
             initialChar={selectedLessonChar}
             onPracticeSaved={handlePracticeSaved}
-            onGoToAuth={() => setSection('auth')}
+            onGoToAuth={() => navigate('auth')}
           />
         )}
 
@@ -275,10 +329,7 @@ export const App: React.FC = () => {
         {section === 'events' && (
           <EventsPage
             user={user}
-            onGoToLessons={() => {
-              setSelectedLessonChar(null);
-              setSection('lessons');
-            }}
+            onGoToLessons={() => navigate('lessons', { char: null, resetLessons: true })}
             onRefreshUser={loadAccountData}
           />
         )}
@@ -293,8 +344,7 @@ export const App: React.FC = () => {
               setAccountNotice(null);
               setUser(loggedUser);
               await loadAccountData();
-              setSelectedLessonChar(null);
-              setSection('lessons');
+              navigate('lessons', { char: null, resetLessons: true });
             }}
           />
         )}
@@ -315,10 +365,9 @@ export const App: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  if (item.id === 'lessons') setSelectedLessonChar(null);
-                  setSection(item.id);
-                }}
+                onClick={() =>
+                  navigate(item.id, item.id === 'lessons' ? { char: null, resetLessons: true } : undefined)
+                }
                 className={`flex flex-col items-center gap-0.5 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition ${
                   active ? 'text-vermilion bg-vermilion-soft/60' : 'text-ink-muted'
                 }`}
