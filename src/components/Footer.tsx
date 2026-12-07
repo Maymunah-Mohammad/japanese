@@ -3,7 +3,7 @@ import { ShieldCheck, FileText, ExternalLink, X } from 'lucide-react';
 
 type LegalDoc = 'privacy' | 'terms' | null;
 
-const PORTFOLIO_URL = 'https://maymunah-aldeghaither-portfolio.up.railway.app/';
+const LINKEDIN_URL = 'https://www.linkedin.com/in/maymunah-aldeghaither-1a6700201';
 
 export const Footer: React.FC = () => {
   const [openDoc, setOpenDoc] = useState<LegalDoc>(null);
@@ -80,12 +80,12 @@ export const Footer: React.FC = () => {
               <strong className="font-bold text-navy">ميمونة الدغيثر</strong>
               <span className="text-washi-border">·</span>
               <a
-                href={PORTFOLIO_URL}
+                href={LINKEDIN_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-semibold text-navy hover:text-vermilion underline underline-offset-4 transition"
               >
-                <span>ملف الأعمال</span>
+                <span>LinkedIn</span>
                 <ExternalLink className="w-3 h-3 opacity-75" />
               </a>
             </span>
