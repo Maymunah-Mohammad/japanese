@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sumiGrad" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#F5EFE6" />
+      <stop offset="48%" stop-color="#C83E37" />
+      <stop offset="100%" stop-color="#162447" />
+    </linearGradient>
+    <radialGradient id="softGlow" cx="30%" cy="25%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#162447" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="244" fill="url(#sumiGrad)" />
+  <circle cx="256" cy="256" r="244" fill="url(#softGlow)" />
+  <circle cx="256" cy="256" r="236" fill="none" stroke="#F5EFE6" stroke-opacity="0.28" stroke-width="10" />
+</svg>
