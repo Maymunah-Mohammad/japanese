@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
+  Brain,
   Radio,
   Trophy,
   User as UserIcon,
@@ -16,6 +17,7 @@ import {
 } from './lib/api';
 import { DashboardPage } from './pages/DashboardPage';
 import { LessonsPage } from './pages/LessonsPage';
+import { QuizPage } from './pages/QuizPage';
 import { EventsPage } from './pages/EventsPage';
 import { LeaderboardPage } from './pages/LeaderboardPage';
 import { AuthPage } from './pages/AuthPage';
@@ -23,7 +25,7 @@ import { HankoBadge } from './components/HankoBadge';
 import { Footer } from './components/Footer';
 import { GenderProvider } from './lib/gender';
 
-type SectionId = 'dashboard' | 'lessons' | 'events' | 'leaderboard' | 'auth';
+type SectionId = 'dashboard' | 'lessons' | 'quiz' | 'events' | 'leaderboard' | 'auth';
 
 export const App: React.FC = () => {
   const [section, setSection] = useState<SectionId>('dashboard');
@@ -98,6 +100,7 @@ export const App: React.FC = () => {
   const navItems: Array<{ id: SectionId; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     { id: 'dashboard', label: 'لوحتي', icon: UserIcon },
     { id: 'lessons', label: 'الدروس', icon: BookOpen },
+    { id: 'quiz', label: 'اختبر نفسك', icon: Brain },
     { id: 'events', label: 'الفعاليات', icon: Radio },
     { id: 'leaderboard', label: 'الصدارة', icon: Trophy },
   ];
@@ -225,6 +228,14 @@ export const App: React.FC = () => {
             initialChar={selectedLessonChar}
             onPracticeSaved={handlePracticeSaved}
             onGoToAuth={() => setSection('auth')}
+          />
+        )}
+
+        {section === 'quiz' && (
+          <QuizPage
+            user={user}
+            progressMap={progressMap}
+            onPracticeSaved={handlePracticeSaved}
           />
         )}
 

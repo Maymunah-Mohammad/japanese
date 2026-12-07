@@ -15,7 +15,6 @@ import {
   AlertTriangle,
   BarChart2,
   Lock,
-  Infinity as InfinityIcon,
   RotateCcw,
 } from 'lucide-react';
 import {
@@ -29,7 +28,7 @@ import { speakJapanese } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender, adaptCurricularText } from '../lib/gender';
 
-type StepperStage = 'trace' | 'memory' | 'free';
+type StepperStage = 'trace' | 'memory';
 
 interface CharStepperState {
   stage: StepperStage;
@@ -37,7 +36,6 @@ interface CharStepperState {
   memoryAttemptsUsed: number;
   memoryPassed: boolean;
   returningToLastTrace: boolean;
-  freeCount: number;
 }
 
 const TRACE_PASS_SCORE = 90;
@@ -51,7 +49,6 @@ function createInitialStepper(): CharStepperState {
     memoryAttemptsUsed: 0,
     memoryPassed: false,
     returningToLastTrace: false,
-    freeCount: 0,
   };
 }
 
@@ -301,18 +298,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         setStepperNotice({
           type: 'success',
           text: g(
-            `أبدعتِ! نجحتِ في اختبار الذاكرة بدقة ${res.accuracy}% — فُتحت لكِ الآن مرحلة «الخط الحر» اللانهائي!`,
-            `أبدعت! نجحت في اختبار الذاكرة بدقة ${res.accuracy}% — فُتحت لك الآن مرحلة «الخط الحر» اللانهائي!`
+            `أبدعتِ! نجحتِ في اختبار الذاكرة بدقة ${res.accuracy}% وأتممتِ هذا الحرف بنجاح — يمكنكِ الانتقال للحرف التالي أو إعادة التمرين.`,
+            `أبدعت! نجحت في اختبار الذاكرة بدقة ${res.accuracy}% وأتممت هذا الحرف بنجاح — يمكنك الانتقال للحرف التالي أو إعادة التمرين.`
           ),
         });
-        transitionTimerRef.current = window.setTimeout(() => {
-          updateCurrentStepper(charKey, (prev) => ({
-            ...prev,
-            stage: 'free',
-            memoryPassed: true,
-          }));
-          setCanvasResetSignal((s) => s + 1);
-        }, 1450);
       } else {
         const nextUsed = st.memoryAttemptsUsed + 1;
         const remaining = MEMORY_MAX_ATTEMPTS - nextUsed;
@@ -356,18 +345,6 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           }, 1850);
         }
       }
-    } else if (st.stage === 'free') {
-      updateCurrentStepper(charKey, (prev) => ({
-        ...prev,
-        freeCount: prev.freeCount + 1,
-      }));
-      setStepperNotice({
-        type: 'success',
-        text: g(
-          `تم تقييم كتابتك في الخط الحر (الإجمالي: ${st.freeCount + 1}) — اكتبي بقدر ما تشائين!`,
-          `تم تقييم كتابتك في الخط الحر (الإجمالي: ${st.freeCount + 1}) — اكتب بقدر ما تشاء!`
-        ),
-      });
     }
 
     try {
@@ -837,11 +814,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             )}
           </div>
 
-          {/* Right/Left Main Canvas Column with 3-Stage Learning Stepper */}
+          {/* Right/Left Main Canvas Column with 2-Stage Learning Stepper */}
           <div className="lg:col-span-7 bg-washi-deep/45 border border-washi-border rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-4">
-            {/* 3-Stage Stepper Header */}
+            {/* 2-Stage Stepper Header */}
             <div className="w-full bg-white border border-washi-border rounded-2xl p-3 shadow-xs space-y-3">
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-2 gap-2.5">
                 {(
                   [
                     {
@@ -858,7 +835,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       stepNum: '٢',
                       label: 'اختبار الذاكرة',
                       sub: currentStepper.memoryPassed
-                        ? 'ناجح ✓'
+                        ? 'مكتمل ✓'
                         : `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} محاولات`,
                       icon: Brain,
                       unlocked:
@@ -866,18 +843,6 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         currentStepper.stage === 'memory' ||
                         currentStepper.memoryPassed,
                       done: currentStepper.memoryPassed,
-                    },
-                    {
-                      id: 'free' as const,
-                      stepNum: '٣',
-                      label: 'الخط الحر',
-                      sub:
-                        currentStepper.freeCount > 0
-                          ? `∞ (${currentStepper.freeCount})`
-                          : '∞ لا نهائي',
-                      icon: Feather,
-                      unlocked: currentStepper.memoryPassed || currentStepper.stage === 'free',
-                      done: false,
                     },
                   ]
                 ).map((step) => {
@@ -1004,7 +969,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   <div className="text-xs sm:text-sm text-navy">
                     {g('اكتبي', 'اكتب')} حرف <strong>«{currentKana.arabic}» ({currentKana.romaji})</strong> من ذاكرتك بدون النظر للنموذج.
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <span className="text-[11px] font-bold text-ink-muted">المحاولات:</span>
                     <div className="flex items-center gap-1.5">
                       {Array.from({ length: MEMORY_MAX_ATTEMPTS }).map((_, idx) => {
@@ -1026,34 +991,22 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         );
                       })}
                     </div>
+                    {currentStepper.memoryPassed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          clearPendingTransition();
+                          setStepperNotice(null);
+                          updateCurrentStepper(currentKana.char, () => createInitialStepper());
+                          setCanvasResetSignal((s) => s + 1);
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-navy"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        <span>إعادة</span>
+                      </button>
+                    )}
                   </div>
-                </div>
-              )}
-
-              {currentStepper.stage === 'free' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
-                  <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-navy">
-                    <InfinityIcon className="w-4 h-4 text-vermilion" />
-                    <span>
-                      {g(
-                        'مرحلة الخط الحر مفتوحة — تدرّبي بعدد لا نهائي من المرات!',
-                        'مرحلة الخط الحر مفتوحة — تدرّب بعدد لا نهائي من المرات!'
-                      )}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearPendingTransition();
-                      setStepperNotice(null);
-                      updateCurrentStepper(currentKana.char, () => createInitialStepper());
-                      setCanvasResetSignal((s) => s + 1);
-                    }}
-                    className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-navy"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    <span>إعادة المراحل</span>
-                  </button>
                 </div>
               )}
             </div>

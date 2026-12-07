@@ -47,6 +47,8 @@ interface WritingCanvasProps {
   compact?: boolean;
   resetSignal?: number;
   guideOpacity?: number;
+  /** Number of reference strokes to reveal as progressive hints in memory mode (0 = hidden) */
+  revealedHintStrokes?: number;
   onComplete?: (result: {
     accuracy: number;
     strokesCount: number;
@@ -94,6 +96,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   compact = false,
   resetSignal = 0,
   guideOpacity,
+  revealedHintStrokes = 0,
   onComplete,
   submitLabel,
 }) => {
@@ -558,11 +561,77 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </div>
         )}
 
-        {/* Guided Stroke Order SVG Overlay (Trace mode & Stroke Animation) */}
+        {/* Guided Stroke Order SVG Overlay (Trace mode, Progressive Memory Hints & Stroke Animation) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
+          {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
+          {mode === 'memory' &&
+            revealedHintStrokes > 0 &&
+            kana.strokes.slice(0, revealedHintStrokes).map((st, idx) => {
+              const isLatestHint = idx === revealedHintStrokes - 1;
+              let hintAngle = 0;
+              if (st.length >= 2) {
+                hintAngle = (Math.atan2(st[1][1] - st[0][1], st[1][0] - st[0][0]) * 180) / Math.PI;
+              }
+              return (
+                <g key={`hint-${idx}-${revealedHintStrokes}`}>
+                  <path
+                    d={pointsToSmoothSvgPath(st)}
+                    fill="none"
+                    stroke={isLatestHint ? '#C83E37' : '#162447'}
+                    strokeOpacity={isLatestHint ? 0.72 : 0.28}
+                    strokeWidth={isLatestHint ? 2.8 : 1.8}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeDasharray={isLatestHint ? 'none' : '3 2.5'}
+                    pathLength={100}
+                    style={
+                      isLatestHint
+                        ? {
+                            strokeDasharray: 100,
+                            strokeDashoffset: 0,
+                            animation: 'sumiStrokeDraw 0.75s ease-out forwards',
+                          }
+                        : undefined
+                    }
+                  />
+                  {isLatestHint && (
+                    <g
+                      transform={`translate(${st[0][0]}, ${st[0][1]}) rotate(${hintAngle})`}
+                    >
+                      <path
+                        d="M 5 0 L 11 0 M 8.5 -2.5 L 11.5 0 L 8.5 2.5"
+                        fill="none"
+                        stroke="#C83E37"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </g>
+                  )}
+                  <circle
+                    cx={st[0][0]}
+                    cy={st[0][1]}
+                    r={isLatestHint ? '4.2' : '3.2'}
+                    fill={isLatestHint ? '#C83E37' : '#162447'}
+                    fillOpacity={isLatestHint ? 1 : 0.65}
+                  />
+                  <text
+                    x={st[0][0]}
+                    y={st[0][1] + (isLatestHint ? 1.5 : 1.2)}
+                    textAnchor="middle"
+                    fill="#FFFFFF"
+                    fontSize={isLatestHint ? '4.5' : '3.6'}
+                    fontWeight="700"
+                  >
+                    {idx + 1}
+                  </text>
+                </g>
+              );
+            })}
+
           {/* Faint preview of remaining strokes in trace mode */}
           {mode === 'trace' &&
             kana.strokes.map((st, idx) => {
