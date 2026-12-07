@@ -197,10 +197,6 @@ export const Footer: React.FC = () => {
                   <li>Please use respectful display names and keep Q&A posts and shared drawings polite and welcoming.</li>
                   <li>Offensive or inappropriate content is not permitted in interactive sessions.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">3. Official Emblems</h4>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  Displayed national initiative emblems (Year of AI and Saudi Made) belong to their respective official entities.
-                </p>
               </div>
             ) : (
               <div className="space-y-3 text-sm text-ink leading-relaxed">
@@ -216,10 +212,6 @@ export const Footer: React.FC = () => {
                   <li>يُرجى الالتزام بالاحترام واللباقة عند اختيار اسم الحساب والمشاركة في حائط الأسئلة والجلسات المباشرة.</li>
                   <li>يُمنع إرسال أي محتوى مسيء أو غير لائق داخل الجلسات التفاعلية أو الرسومات المشتركة.</li>
                 </ul>
-                <h4 className="font-bold text-navy pt-1">3. الشعارات الرسمية</h4>
-                <p className="text-xs sm:text-sm text-ink-muted">
-                  تعود ملكية الشعارات الوطنية المعروضة (عام الذكاء الاصطناعي وصنع في السعودية) لجهاتها الرسمية.
-                </p>
               </div>
             )}
 
