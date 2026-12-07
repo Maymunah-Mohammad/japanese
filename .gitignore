@@ -3,5 +3,6 @@ dist/
 /data/
 .env
 .env.local
+client_secret_*.json
 .DS_Store
 *.log
