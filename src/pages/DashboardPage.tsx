@@ -106,6 +106,24 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     }
   };
 
+  const handleQuickGenderSwitch = async (nextGender: UserGender) => {
+    if (!user || nextGender === gender) return;
+    setGender(nextGender);
+    setEditGender(nextGender);
+    try {
+      const res = await api.updateProfile({
+        name: user.name,
+        bio: user.bio,
+        hankoText: user.hankoText,
+        hankoColor: user.hankoColor,
+        gender: nextGender,
+      });
+      onUserUpdated(res.user);
+    } catch {
+      // keep local gender state
+    }
+  };
+
   // Home Landing Page (shown on "الرئيسية", or when guest opens profile)
   if (view === 'home' || !user) {
     return (
@@ -115,34 +133,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             墨道
           </div>
           <div className="relative z-10 max-w-2xl space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
-                <Feather className="w-3.5 h-3.5" />
-                <span>مُصمّم لقلم الآيباد والكتابة الهادئة</span>
-              </div>
-              {!user && (
-                <div className="inline-flex items-center bg-navy-dark/70 border border-white/15 rounded-xl p-1 text-xs font-bold">
-                  {(
-                    [
-                      { id: 'female' as const, label: 'أنثى (هي)' },
-                      { id: 'male' as const, label: 'ذكر (هو)' },
-                    ]
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setGender(opt.id)}
-                      className={`px-3 py-1 rounded-lg transition ${
-                        gender === opt.id
-                          ? 'bg-washi text-navy'
-                          : 'text-washi/75 hover:text-white'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+            <div className="inline-flex items-center gap-2 text-xs font-semibold bg-vermilion px-3 py-1 rounded-full">
+              <Feather className="w-3.5 h-3.5" />
+              <span>مُصمّم لقلم الآيباد والكتابة الهادئة</span>
             </div>
             <h1 className="text-3xl sm:text-4xl font-bold leading-tight">
               {user
@@ -282,7 +275,32 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2 self-start md:self-center">
+          <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
+            {/* Quick One-Tap Gender Switcher (هي / هو) */}
+            <div
+              className="inline-flex items-center bg-navy-dark/75 border border-white/15 rounded-xl p-1 text-xs font-bold"
+              title="تبديل صيغة المخاطب"
+            >
+              {(
+                [
+                  { id: 'female' as const, label: 'هي' },
+                  { id: 'male' as const, label: 'هو' },
+                ]
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleQuickGenderSwitch(opt.id)}
+                  className={`px-3 py-1.5 rounded-lg transition ${
+                    gender === opt.id
+                      ? 'bg-washi text-navy shadow-2xs'
+                      : 'text-washi/75 hover:text-white'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <button
               type="button"
               onClick={openEditor}
