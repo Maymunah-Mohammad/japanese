@@ -397,6 +397,18 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     if (!currentKana) return;
     clearPendingTransition();
     updateCurrentStepper(currentKana.char, () => createInitialStepper());
+    setSessionStats((prev) => {
+      const existing = prev[currentKana.char];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [currentKana.char]: {
+          ...existing,
+          directionMistakes: 0,
+          retryMistakes: 0,
+        },
+      };
+    });
     setCanvasResetSignal((s) => s + 1);
     setStepperNotice({
       type: 'info',
@@ -414,6 +426,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   const replayCurrentLesson = () => {
     clearPendingTransition();
     setStepperByChar({});
+    setSessionStats((prev) => {
+      const next: Record<string, CharSessionStat> = {};
+      for (const [k, stat] of Object.entries(prev)) {
+        next[k] = { ...stat, directionMistakes: 0, retryMistakes: 0 };
+      }
+      return next;
+    });
     setActiveCharIdx(0);
     setResultsFocused(false);
     setRewardBanner(null);
@@ -458,6 +477,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
         retryMistakes: 0,
         didMemory: false,
       };
+      const latestDirMistakes = res.directionMistakes ?? 0;
+      const latestRetryMistakes = res.retryMistakes ?? 0;
+      const cleanImprovement =
+        res.accuracy >= 80 && latestDirMistakes === 0 && latestRetryMistakes <= 1;
+
       return {
         ...prev,
         [charKey]: {
@@ -465,8 +489,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           bestAccuracy: Math.max(existing.bestAccuracy, res.accuracy),
           lastAccuracy: res.accuracy,
           accuracySum: existing.accuracySum + res.accuracy,
-          directionMistakes: existing.directionMistakes + (res.directionMistakes ?? 0),
-          retryMistakes: existing.retryMistakes + (res.retryMistakes ?? 0),
+          // Forgive earlier session mistakes once the learner demonstrates clean accuracy
+          directionMistakes: cleanImprovement ? 0 : latestDirMistakes,
+          retryMistakes: cleanImprovement ? 0 : latestRetryMistakes,
           didMemory: existing.didMemory || activeStage === 'memory',
         },
       };
@@ -674,14 +699,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
       const saved = progressMap.get(k.char);
       const sess = sessionStats[k.char];
       const practiced = Boolean(sess || (saved && saved.attempts > 0));
-      const accuracy = sess
-        ? Math.round(sess.accuracySum / sess.attempts)
-        : saved?.bestAccuracy ?? 0;
       const bestAccuracy = Math.max(sess?.bestAccuracy ?? 0, saved?.bestAccuracy ?? 0);
+      // Show genuine best achieved accuracy so any improvement immediately reflects upward
+      const accuracy = bestAccuracy;
       const directionMistakes = sess?.directionMistakes ?? 0;
       const retryMistakes = sess?.retryMistakes ?? 0;
       const didMemory = Boolean(sess?.didMemory);
-      const mastered = Boolean(saved?.mastered || (sess && sess.bestAccuracy >= 82));
+      const mastered = Boolean(saved?.mastered || bestAccuracy >= 85);
 
       return {
         kana: k,
