@@ -929,6 +929,240 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           </div>
         )}
 
+        {/* Full-Width 2-Stage Learning Stepper (above both Character Info & Writing Canvas columns) */}
+        <div className="bg-white border border-washi-border rounded-3xl p-4 shadow-xs space-y-3">
+          <div className="grid grid-cols-2 gap-2.5">
+            {(
+              [
+                {
+                  id: 'trace' as const,
+                  stepNum: '1',
+                  label: L('التتبع والتعلم', 'Trace & Learn'),
+                  sub: `${Math.min(currentStepper.traceDone, traceTarget)} / ${traceTarget}`,
+                  icon: BookOpen,
+                  unlocked: true,
+                  done: currentStepper.traceDone >= traceTarget && currentStepper.stage !== 'trace',
+                },
+                {
+                  id: 'memory' as const,
+                  stepNum: '2',
+                  label: L('اختبار الذاكرة', 'Memory Test'),
+                  sub: currentStepper.memoryPassed
+                    ? L('مكتمل ✓', 'Passed ✓')
+                    : L(
+                        `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} محاولات`,
+                        `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} tries`
+                      ),
+                  icon: Brain,
+                  unlocked:
+                    currentStepper.traceDone >= traceTarget ||
+                    currentStepper.stage === 'memory' ||
+                    currentStepper.memoryPassed,
+                  done: currentStepper.memoryPassed,
+                },
+              ]
+            ).map((step) => {
+              const Icon = step.icon;
+              const isActive = currentStepper.stage === step.id;
+              return (
+                <button
+                  key={step.id}
+                  type="button"
+                  disabled={!step.unlocked}
+                  onClick={() => {
+                    if (!step.unlocked) return;
+                    clearPendingTransition();
+                    setStepperNotice(null);
+                    updateCurrentStepper(currentKana.char, (prev) => ({
+                      ...prev,
+                      stage: step.id,
+                      traceDone:
+                        step.id === 'trace' && prev.traceDone >= traceTarget
+                          ? traceTarget - 1
+                          : prev.traceDone,
+                    }));
+                    setCanvasResetSignal((s) => s + 1);
+                    if (step.id === 'memory') {
+                      speakText(currentKana.char, getScriptSpeechLocale(currentKana.script));
+                    }
+                  }}
+                  className={`relative flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2.5 px-2.5 py-2.5 rounded-2xl border text-center transition ${
+                    isActive
+                      ? 'bg-navy text-white border-navy shadow-xs'
+                      : step.done
+                        ? 'bg-vermilion-soft/60 text-navy border-vermilion/30 hover:bg-vermilion-soft'
+                        : step.unlocked
+                          ? 'bg-washi/60 text-navy border-washi-border hover:bg-washi-deep'
+                          : 'bg-washi/35 text-ink-muted/60 border-washi-border/70 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold leading-tight">
+                    {!step.unlocked ? (
+                      <Lock className="w-3.5 h-3.5 shrink-0" />
+                    ) : step.done && !isActive ? (
+                      <CheckCircle2 className="w-3.5 h-3.5 text-vermilion shrink-0" />
+                    ) : (
+                      <Icon className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>
+                      {step.stepNum}. {step.label}
+                    </span>
+                  </div>
+                  <span
+                    dir="ltr"
+                    className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                      isActive ? 'bg-white/15 text-washi' : 'bg-white/70 text-ink-muted'
+                    }`}
+                  >
+                    {step.sub}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Dynamic Stage Progress Sub-Bar */}
+          {currentStepper.stage === 'trace' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold text-navy">
+                  {currentStepper.returningToLastTrace
+                    ? L(
+                        'مراجعة الخطوة الأخيرة قبل العودة لاختبار الذاكرة:',
+                        'Quick trace review before returning to Memory Test:'
+                      )
+                    : L('التكرار المتتالي:', 'Consecutive traces:')}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {Array.from({ length: traceTarget }).map((_, idx) => {
+                    const completed = idx < currentStepper.traceDone;
+                    const activeDot = idx === currentStepper.traceDone;
+                    return (
+                      <span
+                        key={idx}
+                        className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center transition ${
+                          completed
+                            ? 'bg-navy text-white'
+                            : activeDot
+                              ? 'bg-vermilion text-white ring-2 ring-vermilion/30'
+                              : 'bg-washi text-ink-muted border border-washi-border'
+                        }`}
+                      >
+                        {completed ? '✓' : idx + 1}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+              {/* Choose 5 or 7 consecutive traces + 90% precision rule */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-vermilion-soft text-vermilion-dark border border-vermilion/25">
+                  {L('شرط الانتقال: 90%+', 'Pass: 90%+')}
+                </span>
+                <div className="inline-flex items-center bg-washi rounded-xl p-0.5 border border-washi-border text-[11px] font-bold">
+                  {([5, 7] as const).map((cnt) => (
+                    <button
+                      key={cnt}
+                      type="button"
+                      onClick={() => {
+                        setTraceTarget(cnt);
+                        updateCurrentStepper(currentKana.char, (prev) => ({
+                          ...prev,
+                          traceDone: Math.min(prev.traceDone, cnt - 1),
+                        }));
+                      }}
+                      className={`px-2.5 py-1 rounded-lg transition ${
+                        traceTarget === cnt
+                          ? 'bg-navy text-white'
+                          : 'text-ink-muted hover:text-navy'
+                      }`}
+                    >
+                      {cnt === 5 ? L('5 مرات', '5 reps') : L('7 مرات', '7 reps')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {currentStepper.stage === 'memory' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
+              <div className="text-xs sm:text-sm text-navy">
+                {isEn ? (
+                  <>
+                    Write <strong className="uppercase">"{currentKana.romaji}"</strong> from
+                    memory without the guide.
+                  </>
+                ) : (
+                  <>
+                    {g('اكتبي', 'اكتب')} حرف{' '}
+                    <strong>
+                      «{currentKana.arabic}» ({currentKana.romaji})
+                    </strong>{' '}
+                    من ذاكرتك بدون النظر للنموذج.
+                  </>
+                )}
+              </div>
+              <div className="flex items-center gap-2.5">
+                <span className="text-[11px] font-bold text-ink-muted">
+                  {L('المحاولات:', 'Attempts:')}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  {Array.from({ length: MEMORY_MAX_ATTEMPTS }).map((_, idx) => {
+                    const used = idx < currentStepper.memoryAttemptsUsed;
+                    const passed = currentStepper.memoryPassed && idx === currentStepper.memoryAttemptsUsed;
+                    return (
+                      <span
+                        key={idx}
+                        className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center border transition ${
+                          passed
+                            ? 'bg-navy text-white border-navy'
+                            : used
+                              ? 'bg-vermilion-soft text-vermilion border-vermilion/40'
+                              : 'bg-washi text-navy border-navy/30'
+                        }`}
+                      >
+                        {passed ? '✓' : used ? '✕' : idx + 1}
+                      </span>
+                    );
+                  })}
+                </div>
+                {currentStepper.memoryPassed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      clearPendingTransition();
+                      setStepperNotice(null);
+                      updateCurrentStepper(currentKana.char, () => createInitialStepper());
+                      setCanvasResetSignal((s) => s + 1);
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-navy"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>{L('إعادة', 'Reset')}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Stepper Coaching / Transition Notice */}
+        {stepperNotice && (
+          <div
+            className={`w-full px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold border flex items-center gap-2 ${
+              stepperNotice.type === 'success'
+                ? 'bg-navy text-white border-navy'
+                : stepperNotice.type === 'warn'
+                  ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
+                  : 'bg-white text-navy border-navy/20'
+            }`}
+          >
+            <Sparkles className="w-4 h-4 shrink-0 text-vermilion" />
+            <span>{stepperNotice.text}</span>
+          </div>
+        )}
+
         {/* Main 2-Column iPad Landscape Layout: Info & Guide | Apple Pencil Canvas */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Character Lesson Card */}
@@ -1239,7 +1473,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             )}
           </div>
 
-          {/* Right/Left Main Canvas Column: 1) Actions -> 2) Brush/Ink -> 3) Canvas -> 4) Trace/Memory Stepper */}
+          {/* Main Writing Canvas Column: 1) Canvas -> 2) Brush/Ink -> 3) Action Buttons */}
           <div className="lg:col-span-7 bg-washi-deep/45 border border-washi-border rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-4">
             <WritingCanvas
               kana={currentKana}
@@ -1252,244 +1486,6 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }
               onComplete={handlePracticeComplete}
             />
-
-            {/* Stepper Coaching / Transition Notice */}
-            {stepperNotice && (
-              <div
-                className={`w-full max-w-[440px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold border flex items-center gap-2 ${
-                  stepperNotice.type === 'success'
-                    ? 'bg-navy text-white border-navy'
-                    : stepperNotice.type === 'warn'
-                      ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
-                      : 'bg-white text-navy border-navy/20'
-                }`}
-              >
-                <Sparkles
-                  className={`w-4 h-4 shrink-0 ${
-                    stepperNotice.type === 'success' ? 'text-vermilion' : 'text-vermilion'
-                  }`}
-                />
-                <span>{stepperNotice.text}</span>
-              </div>
-            )}
-
-            {/* 2-Stage Stepper Controls (Trace & Learn / Memory Test) below the canvas */}
-            <div className="w-full bg-white border border-washi-border rounded-2xl p-3 shadow-xs space-y-3">
-              <div className="grid grid-cols-2 gap-2.5">
-                {(
-                  [
-                    {
-                      id: 'trace' as const,
-                      stepNum: '1',
-                      label: L('التتبع والتعلم', 'Trace & Learn'),
-                      sub: `${Math.min(currentStepper.traceDone, traceTarget)} / ${traceTarget}`,
-                      icon: BookOpen,
-                      unlocked: true,
-                      done: currentStepper.traceDone >= traceTarget && currentStepper.stage !== 'trace',
-                    },
-                    {
-                      id: 'memory' as const,
-                      stepNum: '2',
-                      label: L('اختبار الذاكرة', 'Memory Test'),
-                      sub: currentStepper.memoryPassed
-                        ? L('مكتمل ✓', 'Passed ✓')
-                        : L(
-                            `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} محاولات`,
-                            `${MEMORY_MAX_ATTEMPTS - currentStepper.memoryAttemptsUsed} tries`
-                          ),
-                      icon: Brain,
-                      unlocked:
-                        currentStepper.traceDone >= traceTarget ||
-                        currentStepper.stage === 'memory' ||
-                        currentStepper.memoryPassed,
-                      done: currentStepper.memoryPassed,
-                    },
-                  ]
-                ).map((step) => {
-                  const Icon = step.icon;
-                  const isActive = currentStepper.stage === step.id;
-                  return (
-                    <button
-                      key={step.id}
-                      type="button"
-                      disabled={!step.unlocked}
-                      onClick={() => {
-                        if (!step.unlocked) return;
-                        clearPendingTransition();
-                        setStepperNotice(null);
-                        updateCurrentStepper(currentKana.char, (prev) => ({
-                          ...prev,
-                          stage: step.id,
-                          traceDone:
-                            step.id === 'trace' && prev.traceDone >= traceTarget
-                              ? traceTarget - 1
-                              : prev.traceDone,
-                        }));
-                        setCanvasResetSignal((s) => s + 1);
-                        if (step.id === 'memory') {
-                          speakText(currentKana.char, getScriptSpeechLocale(currentKana.script));
-                        }
-                      }}
-                      className={`relative flex flex-col items-center justify-center gap-1 px-1.5 sm:px-2.5 py-2.5 rounded-xl border text-center transition ${
-                        isActive
-                          ? 'bg-navy text-white border-navy shadow-xs'
-                          : step.done
-                            ? 'bg-vermilion-soft/60 text-navy border-vermilion/30 hover:bg-vermilion-soft'
-                            : step.unlocked
-                              ? 'bg-washi/60 text-navy border-washi-border hover:bg-washi-deep'
-                              : 'bg-washi/35 text-ink-muted/60 border-washi-border/70 cursor-not-allowed'
-                      }`}
-                    >
-                      <div className="flex items-center justify-center gap-1 text-[11px] sm:text-xs font-bold leading-tight">
-                        {!step.unlocked ? (
-                          <Lock className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                        ) : step.done && !isActive ? (
-                          <CheckCircle2 className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-vermilion shrink-0" />
-                        ) : (
-                          <Icon className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0" />
-                        )}
-                        <span>
-                          {step.stepNum}. {step.label}
-                        </span>
-                      </div>
-                      <span
-                        dir="ltr"
-                        className={`text-[10px] font-semibold ${
-                          isActive ? 'text-washi/85' : 'text-ink-muted'
-                        }`}
-                      >
-                        {step.sub}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Dynamic Stage Progress Sub-Bar */}
-              {currentStepper.stage === 'trace' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold text-navy">
-                      {currentStepper.returningToLastTrace
-                        ? L(
-                            'مراجعة الخطوة الأخيرة قبل العودة لاختبار الذاكرة:',
-                            'Quick trace review before returning to Memory Test:'
-                          )
-                        : L('التكرار المتتالي:', 'Consecutive traces:')}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: traceTarget }).map((_, idx) => {
-                        const completed = idx < currentStepper.traceDone;
-                        const activeDot = idx === currentStepper.traceDone;
-                        return (
-                          <span
-                            key={idx}
-                            className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center transition ${
-                              completed
-                                ? 'bg-navy text-white'
-                                : activeDot
-                                  ? 'bg-vermilion text-white ring-2 ring-vermilion/30'
-                                  : 'bg-washi text-ink-muted border border-washi-border'
-                            }`}
-                          >
-                            {completed ? '✓' : idx + 1}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {/* Choose 5 or 7 consecutive traces + 90% precision rule */}
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-bold px-2 py-1 rounded-lg bg-vermilion-soft text-vermilion-dark border border-vermilion/25">
-                      {L('شرط الانتقال: 90%+', 'Pass: 90%+')}
-                    </span>
-                    <div className="inline-flex items-center bg-washi rounded-xl p-0.5 border border-washi-border text-[11px] font-bold">
-                      {([5, 7] as const).map((cnt) => (
-                        <button
-                          key={cnt}
-                          type="button"
-                          onClick={() => {
-                            setTraceTarget(cnt);
-                            updateCurrentStepper(currentKana.char, (prev) => ({
-                              ...prev,
-                              traceDone: Math.min(prev.traceDone, cnt - 1),
-                            }));
-                          }}
-                          className={`px-2.5 py-1 rounded-lg transition ${
-                            traceTarget === cnt
-                              ? 'bg-navy text-white'
-                              : 'text-ink-muted hover:text-navy'
-                          }`}
-                        >
-                          {cnt === 5 ? L('5 مرات', '5 reps') : L('7 مرات', '7 reps')}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {currentStepper.stage === 'memory' && (
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-washi-border">
-                  <div className="text-xs sm:text-sm text-navy">
-                    {isEn ? (
-                      <>
-                        Write <strong className="uppercase">"{currentKana.romaji}"</strong> from
-                        memory without the guide.
-                      </>
-                    ) : (
-                      <>
-                        {g('اكتبي', 'اكتب')} حرف{' '}
-                        <strong>
-                          «{currentKana.arabic}» ({currentKana.romaji})
-                        </strong>{' '}
-                        من ذاكرتك بدون النظر للنموذج.
-                      </>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-[11px] font-bold text-ink-muted">
-                      {L('المحاولات:', 'Attempts:')}
-                    </span>
-                    <div className="flex items-center gap-1.5">
-                      {Array.from({ length: MEMORY_MAX_ATTEMPTS }).map((_, idx) => {
-                        const used = idx < currentStepper.memoryAttemptsUsed;
-                        const passed = currentStepper.memoryPassed && idx === currentStepper.memoryAttemptsUsed;
-                        return (
-                          <span
-                            key={idx}
-                            className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center border transition ${
-                              passed
-                                ? 'bg-navy text-white border-navy'
-                                : used
-                                  ? 'bg-vermilion-soft text-vermilion border-vermilion/40'
-                                  : 'bg-washi text-navy border-navy/30'
-                            }`}
-                          >
-                            {passed ? '✓' : used ? '✕' : idx + 1}
-                          </span>
-                        );
-                      })}
-                    </div>
-                    {currentStepper.memoryPassed && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          clearPendingTransition();
-                          setStepperNotice(null);
-                          updateCurrentStepper(currentKana.char, () => createInitialStepper());
-                          setCanvasResetSignal((s) => s + 1);
-                        }}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-ink-muted hover:text-navy"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        <span>{L('إعادة', 'Reset')}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
           </div>
         </div>
 
