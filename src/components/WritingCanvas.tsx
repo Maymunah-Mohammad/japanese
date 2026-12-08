@@ -494,7 +494,98 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   return (
     <div className="flex flex-col items-center w-full gap-3">
-      {/* Top Writing Toolbar */}
+      {/* 1. Top Action Controls: Clear, Undo, Stroke Order (+ Memory/Free actions) */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleClear}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-washi/70 border border-washi-border text-xs sm:text-sm font-medium text-ink hover:bg-washi-deep transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>{L('مسح', 'Clear')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={strokes.length === 0}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-washi/70 border border-washi-border text-xs sm:text-sm font-medium text-ink disabled:opacity-40 hover:bg-washi-deep transition"
+          >
+            <Undo2 className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>{L('تراجع', 'Undo')}</span>
+          </button>
+          {mode !== 'live' && mode !== 'memory' && (
+            <button
+              type="button"
+              onClick={playStrokeAnimation}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy/10 text-navy border border-navy/15 text-xs sm:text-sm font-medium hover:bg-navy hover:text-white transition"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>{L('حركة الخطوط', 'Stroke Order')}</span>
+            </button>
+          )}
+        </div>
+
+        {(mode === 'memory' || mode === 'live') && (
+          <button
+            type="button"
+            onClick={handleEvaluateMemoryOrLive}
+            disabled={strokes.length === 0}
+            className="flex items-center gap-2 px-4 py-1.5 rounded-xl bg-vermilion text-white text-xs sm:text-sm font-semibold shadow-sm hover:bg-vermilion-dark disabled:opacity-45 transition"
+          >
+            <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            <span>{submitLabel || L('تحقق من كتابتي', 'Check Writing')}</span>
+          </button>
+        )}
+
+        {mode === 'free' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowGlyphGuide((v) => !v)}
+              className="px-3 py-1.5 rounded-xl bg-washi/70 border border-washi-border text-xs font-medium text-navy hover:bg-washi-deep transition"
+            >
+              {showGlyphGuide
+                ? L('إخفاء الحرف الشفاف', 'Hide Guide')
+                : L('إظهار الحرف الشفاف', 'Show Guide')}
+            </button>
+            <button
+              type="button"
+              disabled={strokes.length === 0}
+              onClick={() => {
+                const evaluation = evaluateFullCharacter(
+                  strokes.map((s) => s.norm),
+                  kana.strokes,
+                  gender,
+                  lang,
+                  lastPointerType ?? undefined
+                );
+                const snap = exportSnapshot();
+                onComplete?.({
+                  accuracy: evaluation.accuracy,
+                  strokesCount: strokes.length,
+                  dataUrl: snap,
+                  feedbackAr: evaluation.feedbackAr,
+                });
+                handleClear();
+                setFeedback({
+                  type: 'success',
+                  text: L(
+                    `تم تقييم خطك (الدقة ${evaluation.accuracy}%) — الورقة جاهزة لمحاولة جديدة!`,
+                    `Evaluated (${evaluation.accuracy}% accuracy) — sheet ready for a new try!`
+                  ),
+                });
+              }}
+              className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion disabled:opacity-40 transition"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>{L('تقييم وورقة جديدة', 'Evaluate & Next Sheet')}</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* 2. Writing Tools Toolbar: Brush, Ink Colors, Apple Pencil Only & Grid */}
       <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
         {/* Brush types */}
         <div className="flex items-center gap-1">
@@ -879,101 +970,6 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           <span>{feedback.text}</span>
         </div>
       )}
-
-      {/* Bottom Action Controls */}
-      <div
-        className={`w-full ${
-          compact ? 'max-w-[340px]' : 'max-w-[440px]'
-        } flex flex-wrap items-center justify-between gap-2`}
-      >
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleClear}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink hover:bg-washi-deep transition"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>{L('مسح', 'Clear')}</span>
-          </button>
-          <button
-            type="button"
-            onClick={handleUndo}
-            disabled={strokes.length === 0}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white border border-washi-border text-sm font-medium text-ink disabled:opacity-40 hover:bg-washi-deep transition"
-          >
-            <Undo2 className="w-4 h-4" />
-            <span>{L('تراجع', 'Undo')}</span>
-          </button>
-          {mode !== 'live' && mode !== 'memory' && (
-            <button
-              type="button"
-              onClick={playStrokeAnimation}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy/10 text-navy border border-navy/15 text-sm font-medium hover:bg-navy hover:text-white transition"
-            >
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span>{L('حركة الخطوط', 'Stroke Order')}</span>
-            </button>
-          )}
-        </div>
-
-        {(mode === 'memory' || mode === 'live') && (
-          <button
-            type="button"
-            onClick={handleEvaluateMemoryOrLive}
-            disabled={strokes.length === 0}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-vermilion text-white text-sm font-semibold shadow-sm hover:bg-vermilion-dark disabled:opacity-45 transition"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>{submitLabel || L('تحقق من كتابتي', 'Check Writing')}</span>
-          </button>
-        )}
-
-        {mode === 'free' && (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setShowGlyphGuide((v) => !v)}
-              className="px-3 py-2 rounded-xl bg-white border border-washi-border text-xs font-medium text-navy hover:bg-washi-deep transition"
-            >
-              {showGlyphGuide
-                ? L('إخفاء الحرف الشفاف', 'Hide Guide')
-                : L('إظهار الحرف الشفاف', 'Show Guide')}
-            </button>
-            <button
-              type="button"
-              disabled={strokes.length === 0}
-              onClick={() => {
-                const evaluation = evaluateFullCharacter(
-                  strokes.map((s) => s.norm),
-                  kana.strokes,
-                  gender,
-                  lang,
-                  lastPointerType ?? undefined
-                );
-                const snap = exportSnapshot();
-                onComplete?.({
-                  accuracy: evaluation.accuracy,
-                  strokesCount: strokes.length,
-                  dataUrl: snap,
-                  feedbackAr: evaluation.feedbackAr,
-                });
-                handleClear();
-                setFeedback({
-                  type: 'success',
-                  text: L(
-                    `تم تقييم خطك (الدقة ${evaluation.accuracy}%) — الورقة جاهزة لمحاولة جديدة!`,
-                    `Evaluated (${evaluation.accuracy}% accuracy) — sheet ready for a new try!`
-                  ),
-                });
-              }}
-              className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-navy text-white text-xs font-bold hover:bg-vermilion disabled:opacity-40 transition"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{L('تقييم وورقة جديدة', 'Evaluate & Next Sheet')}</span>
-            </button>
-          </div>
-        )}
-      </div>
     </div>
   );
 };

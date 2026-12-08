@@ -1239,9 +1239,41 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             )}
           </div>
 
-          {/* Right/Left Main Canvas Column with 2-Stage Learning Stepper */}
+          {/* Right/Left Main Canvas Column: 1) Actions -> 2) Brush/Ink -> 3) Canvas -> 4) Trace/Memory Stepper */}
           <div className="lg:col-span-7 bg-washi-deep/45 border border-washi-border rounded-3xl p-4 sm:p-6 flex flex-col items-center gap-4">
-            {/* 2-Stage Stepper Header */}
+            <WritingCanvas
+              kana={currentKana}
+              mode={currentStepper.stage}
+              resetSignal={canvasResetSignal}
+              guideOpacity={
+                currentStepper.stage === 'trace'
+                  ? Math.max(0.045, 0.11 - (currentStepper.traceDone / traceTarget) * 0.065)
+                  : 0.08
+              }
+              onComplete={handlePracticeComplete}
+            />
+
+            {/* Stepper Coaching / Transition Notice */}
+            {stepperNotice && (
+              <div
+                className={`w-full max-w-[440px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold border flex items-center gap-2 ${
+                  stepperNotice.type === 'success'
+                    ? 'bg-navy text-white border-navy'
+                    : stepperNotice.type === 'warn'
+                      ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
+                      : 'bg-white text-navy border-navy/20'
+                }`}
+              >
+                <Sparkles
+                  className={`w-4 h-4 shrink-0 ${
+                    stepperNotice.type === 'success' ? 'text-vermilion' : 'text-vermilion'
+                  }`}
+                />
+                <span>{stepperNotice.text}</span>
+              </div>
+            )}
+
+            {/* 2-Stage Stepper Controls (Trace & Learn / Memory Test) below the canvas */}
             <div className="w-full bg-white border border-washi-border rounded-2xl p-3 shadow-xs space-y-3">
               <div className="grid grid-cols-2 gap-2.5">
                 {(
@@ -1458,38 +1490,6 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Stepper Coaching / Transition Notice */}
-            {stepperNotice && (
-              <div
-                className={`w-full max-w-[440px] px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold border flex items-center gap-2 ${
-                  stepperNotice.type === 'success'
-                    ? 'bg-navy text-white border-navy'
-                    : stepperNotice.type === 'warn'
-                      ? 'bg-vermilion-soft text-vermilion-dark border-vermilion/35'
-                      : 'bg-white text-navy border-navy/20'
-                }`}
-              >
-                <Sparkles
-                  className={`w-4 h-4 shrink-0 ${
-                    stepperNotice.type === 'success' ? 'text-vermilion' : 'text-vermilion'
-                  }`}
-                />
-                <span>{stepperNotice.text}</span>
-              </div>
-            )}
-
-            <WritingCanvas
-              kana={currentKana}
-              mode={currentStepper.stage}
-              resetSignal={canvasResetSignal}
-              guideOpacity={
-                currentStepper.stage === 'trace'
-                  ? Math.max(0.045, 0.11 - (currentStepper.traceDone / traceTarget) * 0.065)
-                  : 0.08
-              }
-              onComplete={handlePracticeComplete}
-            />
           </div>
         </div>
 
