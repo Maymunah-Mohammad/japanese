@@ -838,10 +838,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
       weaknessNotes.push(
         L(
           g(
-            'جرّبي الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.',
-            'جرّب الانتقال لوضع «اختبار الذاكرة» لقياس تثبيت الحروف بدون الخط الشفاف.'
+            'جرّبي الانتقال لوضع «غيبي» يسار لوحة الرسم (يُفتح تلقائياً بعد 5 تكرارات تتبع، أو مباشرةً للحروف المتقنة مسبقاً) لقياس تثبيت الحرف بدون الخط الشفاف.',
+            'جرّب الانتقال لوضع «غيبي» يسار لوحة الرسم (يُفتح تلقائياً بعد 5 تكرارات تتبع، أو مباشرةً للحروف المتقنة مسبقاً) لقياس تثبيت الحرف بدون الخط الشفاف.'
           ),
-          'Try "Memory Test" mode to verify recall without the faded guide.'
+          'Try "Test" mode on the left of the canvas (unlocks after 5 trace reps, or immediately for already-mastered characters) to check recall without the guide.'
         )
       );
     }
@@ -1374,7 +1374,8 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     const memoryUnlocked =
                       currentStepper.traceDone >= traceTarget ||
                       currentStepper.stage === 'memory' ||
-                      currentStepper.memoryPassed;
+                      currentStepper.memoryPassed ||
+                      Boolean(prog?.mastered);
                     return (
                       <div className="w-full flex flex-col items-center gap-2">
                         <button
