@@ -1252,9 +1252,9 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }
               onComplete={handlePracticeComplete}
               leftRail={
-                <div className="w-12 sm:w-14 bg-white border border-washi-border rounded-2xl py-2.5 px-1.5 shadow-xs flex flex-col items-center justify-between gap-2">
+                <div className="w-[78px] sm:w-[92px] bg-white border border-washi-border rounded-2xl py-3 px-2 shadow-xs flex flex-col items-center justify-between gap-2.5">
                   {/* Vertical Stage 1: Trace Repetitions (1..5) */}
-                  <div className="flex flex-col items-center gap-1.5">
+                  <div className="w-full flex flex-col items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
@@ -1268,7 +1268,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         setCanvasResetSignal((s) => s + 1);
                       }}
                       title={L('التتبع والتعلم', 'Trace & Learn')}
-                      className={`w-full py-1 px-1 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold transition ${
+                      className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
                         currentStepper.stage === 'trace'
                           ? 'bg-navy text-white shadow-2xs'
                           : currentStepper.traceDone >= traceTarget
@@ -1276,10 +1276,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             : 'bg-washi/70 text-navy hover:bg-washi-deep'
                       }`}
                     >
-                      <BookOpen className="w-3.5 h-3.5" />
+                      <BookOpen className="w-3.5 h-3.5 shrink-0" />
                       <span>{L('تتبع', 'Trace')}</span>
                     </button>
-                    <div className="flex flex-col items-center gap-1">
+                    <div className="flex flex-col items-center gap-1.5">
                       {Array.from({ length: traceTarget }).map((_, idx) => {
                         const completed = idx < currentStepper.traceDone;
                         const activeDot =
@@ -1304,7 +1304,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                   </div>
 
                   {/* Subtle Divider */}
-                  <div className="w-7 h-px bg-washi-border" />
+                  <div className="w-10 h-px bg-washi-border" />
 
                   {/* Vertical Stage 2: Memory Test Attempts (1..3) */}
                   {(() => {
@@ -1313,7 +1313,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       currentStepper.stage === 'memory' ||
                       currentStepper.memoryPassed;
                     return (
-                      <div className="flex flex-col items-center gap-1.5">
+                      <div className="w-full flex flex-col items-center gap-2">
                         <button
                           type="button"
                           disabled={!memoryUnlocked}
@@ -1329,7 +1329,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             speakText(currentKana.char, getScriptSpeechLocale(currentKana.script));
                           }}
                           title={L('اختبار الذاكرة', 'Memory Test')}
-                          className={`w-full py-1 px-1 rounded-xl flex flex-col items-center gap-0.5 text-[10px] font-bold transition ${
+                          className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
                             currentStepper.stage === 'memory'
                               ? 'bg-navy text-white shadow-2xs'
                               : currentStepper.memoryPassed
@@ -1340,13 +1340,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                           }`}
                         >
                           {!memoryUnlocked ? (
-                            <Lock className="w-3.5 h-3.5" />
+                            <Lock className="w-3.5 h-3.5 shrink-0" />
                           ) : (
-                            <Brain className="w-3.5 h-3.5" />
+                            <Brain className="w-3.5 h-3.5 shrink-0" />
                           )}
                           <span>{L('غيبي', 'Test')}</span>
                         </button>
-                        <div className="flex flex-col items-center gap-1">
+                        <div className="flex flex-col items-center gap-1.5">
                           {Array.from({ length: MEMORY_MAX_ATTEMPTS }).map((_, idx) => {
                             const used = idx < currentStepper.memoryAttemptsUsed;
                             const passed =
