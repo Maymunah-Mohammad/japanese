@@ -82,6 +82,8 @@ interface WritingCanvasProps {
   guideOpacity?: number;
   /** Number of reference strokes to reveal as progressive hints in memory mode (0 = hidden) */
   revealedHintStrokes?: number;
+  /** Optional sleek vertical progress/controls rail rendered directly to the left of the canvas square */
+  leftRail?: React.ReactNode;
   onComplete?: (result: {
     accuracy: number;
     strokesCount: number;
@@ -130,11 +132,12 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   resetSignal = 0,
   guideOpacity,
   revealedHintStrokes = 0,
+  leftRail,
   onComplete,
   submitLabel,
 }) => {
   const { gender, g } = useGender();
-  const { lang, L } = useLang();
+  const { lang, isEn, L } = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activePointerTypeRef = useRef<string>('touch');
@@ -493,14 +496,27 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   }
 
   return (
-    <div className="flex flex-col items-center w-full gap-3">
-      {/* 1. Main Japanese Paper Writing Square */}
+    <div className="flex flex-col items-center w-full gap-2.5">
+      {/* 1. Main Japanese Paper Writing Square (+ optional vertical progress rail on its left) */}
       <div
-        ref={containerRef}
-        className={`relative w-full ${
-          compact ? 'max-w-[340px]' : 'max-w-[440px]'
-        } aspect-square bg-white rounded-3xl border-2 border-navy/15 shadow-sm overflow-hidden canvas-touch-lock`}
+        dir="ltr"
+        className="w-full flex items-stretch justify-center gap-2.5 sm:gap-3"
       >
+        {leftRail && (
+          <div dir={isEn ? 'ltr' : 'rtl'} className="shrink-0 flex">
+            {leftRail}
+          </div>
+        )}
+        <div
+          ref={containerRef}
+          className={`relative flex-1 min-w-0 ${
+            compact
+              ? 'max-w-[340px]'
+              : leftRail
+                ? 'max-w-[390px] sm:max-w-[400px]'
+                : 'max-w-[420px]'
+          } aspect-square bg-white rounded-3xl border-2 border-navy/15 shadow-sm overflow-hidden canvas-touch-lock`}
+        >
         {/* Japanese Crosshair Calligraphy Grid (十字リーダー) */}
         {showGrid && (
           <svg
@@ -766,6 +782,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {/* Inline Stroke Animation Keyframe */}
