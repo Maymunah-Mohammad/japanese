@@ -392,6 +392,45 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     scrollPageToTop();
   };
 
+  /** Restarts only the local trace/memory stepper for the current character without erasing any saved progress */
+  const replayCurrentCharacter = () => {
+    if (!currentKana) return;
+    clearPendingTransition();
+    updateCurrentStepper(currentKana.char, () => createInitialStepper());
+    setCanvasResetSignal((s) => s + 1);
+    setStepperNotice({
+      type: 'info',
+      text: L(
+        g(
+          `بدأتِ جولة جديدة لحرف ${currentKana.char} — بياناتكِ المحفوظة باقية كما هي وتتحدّث عند تحقيق دقة أعلى.`,
+          `بدأت جولة جديدة لحرف ${currentKana.char} — بياناتك المحفوظة باقية كما هي وتتحدّث عند تحقيق دقة أعلى.`
+        ),
+        `Started a fresh round for ${currentKana.char} — your saved progress stays intact and updates on higher accuracy.`
+      ),
+    });
+  };
+
+  /** Restarts the entire current lesson's trace/memory rounds from character #1 without erasing any saved data */
+  const replayCurrentLesson = () => {
+    clearPendingTransition();
+    setStepperByChar({});
+    setActiveCharIdx(0);
+    setResultsFocused(false);
+    setRewardBanner(null);
+    setCanvasResetSignal((s) => s + 1);
+    setStepperNotice({
+      type: 'info',
+      text: L(
+        g(
+          'تمت إعادة الدرس من الحرف الأول — تقدّمكِ ونقاطكِ المحفوظة باقية كما هي وتتحدّث تلقائياً.',
+          'تمت إعادة الدرس من الحرف الأول — تقدّمك ونقاطك المحفوظة باقية كما هي وتتحدّث تلقائياً.'
+        ),
+        'Lesson restarted from the first character — all your saved progress and points remain intact and update automatically.'
+      ),
+    });
+    scrollPageToTop();
+  };
+
   const handlePracticeComplete = async (res: {
     accuracy: number;
     strokesCount: number;
@@ -1383,16 +1422,15 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         {currentStepper.memoryPassed && (
                           <button
                             type="button"
-                            onClick={() => {
-                              clearPendingTransition();
-                              setStepperNotice(null);
-                              updateCurrentStepper(currentKana.char, () => createInitialStepper());
-                              setCanvasResetSignal((s) => s + 1);
-                            }}
-                            title={L('إعادة التمرين', 'Reset Practice')}
-                            className="p-1 rounded-lg text-ink-muted hover:text-navy hover:bg-washi transition"
+                            onClick={replayCurrentCharacter}
+                            title={L(
+                              'إعادة الحرف (بدون حذف البيانات المحفوظة)',
+                              'Replay character (keeps saved progress)'
+                            )}
+                            className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 rounded-xl bg-washi border border-washi-border text-[10px] sm:text-[11px] font-bold text-navy hover:bg-navy hover:text-white transition"
                           >
-                            <RotateCcw className="w-3 h-3" />
+                            <RotateCcw className="w-3 h-3 shrink-0" />
+                            <span>{L('إعادة', 'Replay')}</span>
                           </button>
                         )}
                       </div>
@@ -1405,7 +1443,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             {/* Transient Coaching / Stage Transition Notice (only appears briefly during transitions) */}
             {stepperNotice && (
               <div
-                className={`w-full px-3.5 py-2 rounded-2xl text-xs font-semibold border flex items-center gap-2 ${
+                className={`w-full px-3.5 py-2 rounded-2xl text-xs font-semibold border flex flex-wrap items-center justify-between gap-2 ${
                   stepperNotice.type === 'success'
                     ? 'bg-navy text-white border-navy'
                     : stepperNotice.type === 'warn'
@@ -1413,8 +1451,20 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       : 'bg-white text-navy border-navy/20'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0 text-vermilion" />
-                <span>{stepperNotice.text}</span>
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <Sparkles className="w-3.5 h-3.5 shrink-0 text-vermilion" />
+                  <span>{stepperNotice.text}</span>
+                </div>
+                {currentStepper.memoryPassed && (
+                  <button
+                    type="button"
+                    onClick={replayCurrentCharacter}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-white text-navy text-[11px] font-bold hover:bg-washi transition shrink-0"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>{L('إعادة الحرف', 'Replay Character')}</span>
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -1650,24 +1700,34 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                if (nextGroup) {
-                  openGroup(nextGroup.id, 0);
-                } else {
-                  setActiveGroupId(null);
-                }
-              }}
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-vermilion text-white text-sm font-bold hover:bg-vermilion-dark transition shadow-xs"
-            >
-              <span>
-                {nextGroup
-                  ? L('الانتقال للدرس التالي', 'Next Lesson')
-                  : L('العودة لكل الدروس', 'Back to All Lessons')}
-              </span>
-              <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                onClick={replayCurrentLesson}
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-washi border border-washi-border text-navy text-sm font-bold hover:bg-washi-deep transition"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>{L('إعادة الدرس', 'Replay Lesson')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (nextGroup) {
+                    openGroup(nextGroup.id, 0);
+                  } else {
+                    setActiveGroupId(null);
+                  }
+                }}
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-vermilion text-white text-sm font-bold hover:bg-vermilion-dark transition shadow-xs"
+              >
+                <span>
+                  {nextGroup
+                    ? L('الانتقال للدرس التالي', 'Next Lesson')
+                    : L('العودة لكل الدروس', 'Back to All Lessons')}
+                </span>
+                <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
           </div>
         </section>
       </div>
