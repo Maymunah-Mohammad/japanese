@@ -12,6 +12,8 @@ import {
   Hand,
   Undo2,
   Sparkles,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import {
   pointsToSmoothSvgPath,
@@ -165,7 +167,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const currentExpectedIdx = strokes.length;
   const isTraceComplete = mode === 'trace' && strokes.length >= kana.strokes.length;
 
-  // Reset when character, mode, or resetSignal changes
+  // Reset strokes when character, mode, or resetSignal changes
   useEffect(() => {
     setStrokes([]);
     setActivePoints(null);
@@ -175,9 +177,13 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     setFeedback(null);
     setMemoryRevealed(false);
     setAnimatingStrokeIdx(null);
+  }, [kana.char, mode, resetSignal]);
+
+  // Reset guide visibility only when switching character or mode (keeps user's hide-guide choice across reps)
+  useEffect(() => {
     if (mode === 'free') setShowGlyphGuide(false);
     else if (mode === 'trace') setShowGlyphGuide(true);
-  }, [kana.char, mode, resetSignal]);
+  }, [kana.char, mode]);
 
   // Animate stroke demonstration sequentially
   const playStrokeAnimation = useCallback(() => {
@@ -670,6 +676,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
           {/* Faint preview of remaining strokes in trace mode */}
           {mode === 'trace' &&
+            showGlyphGuide &&
             kana.strokes.map((st, idx) => {
               if (idx < currentExpectedIdx) return null;
               const isCurrent = idx === currentExpectedIdx;
@@ -718,7 +725,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             })}
 
           {/* Start Circle + Stroke Number + Direction Arrow for current stroke */}
-          {activeGuideStroke && animatingStrokeIdx === null && (
+          {activeGuideStroke && showGlyphGuide && animatingStrokeIdx === null && (
             <g>
               {/* Direction indicator line */}
               <g
@@ -841,6 +848,34 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             >
               <Play className="w-3.5 h-3.5 fill-current" />
               <span>{L('حركة الخطوط', 'Stroke Order')}</span>
+            </button>
+          )}
+          {mode === 'trace' && (
+            <button
+              type="button"
+              onClick={() => setShowGlyphGuide((v) => !v)}
+              title={
+                showGlyphGuide
+                  ? L('إخفاء الحرف الشفاف وخطوط التتبع للتدريب الغيبي', 'Hide faded character & trace guide')
+                  : L('إظهار الحرف الشفاف وخطوط التتبع', 'Show faded character & trace guide')
+              }
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs sm:text-sm font-medium transition ${
+                showGlyphGuide
+                  ? 'bg-washi/70 border-washi-border text-navy hover:bg-washi-deep'
+                  : 'bg-vermilion-soft text-vermilion-dark border-vermilion/35 hover:bg-vermilion hover:text-white'
+              }`}
+            >
+              {showGlyphGuide ? (
+                <>
+                  <EyeOff className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span>{L('إخفاء الدليل', 'Hide Guide')}</span>
+                </>
+              ) : (
+                <>
+                  <Eye className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                  <span>{L('إظهار الدليل', 'Show Guide')}</span>
+                </>
+              )}
             </button>
           )}
         </div>

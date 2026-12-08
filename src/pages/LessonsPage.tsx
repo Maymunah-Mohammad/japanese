@@ -838,10 +838,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
       weaknessNotes.push(
         L(
           g(
-            'جرّبي الانتقال لوضع «غيبي» يسار لوحة الرسم (يُفتح تلقائياً بعد 5 تكرارات تتبع، أو مباشرةً للحروف المتقنة مسبقاً) لقياس تثبيت الحرف بدون الخط الشفاف.',
-            'جرّب الانتقال لوضع «غيبي» يسار لوحة الرسم (يُفتح تلقائياً بعد 5 تكرارات تتبع، أو مباشرةً للحروف المتقنة مسبقاً) لقياس تثبيت الحرف بدون الخط الشفاف.'
+            'جرّبي الضغط على «إخفاء الدليل» أسفل اللوحة أو الانتقال لوضع «غيبي» لقياس تثبيت الحرف بدون النموذج الشفاف.',
+            'جرّب الضغط على «إخفاء الدليل» أسفل اللوحة أو الانتقال لوضع «غيبي» لقياس تثبيت الحرف بدون النموذج الشفاف.'
           ),
-          'Try "Test" mode on the left of the canvas (unlocks after 5 trace reps, or immediately for already-mastered characters) to check recall without the guide.'
+          'Try tapping "Hide Guide" below the canvas or switching to "Test" mode to verify recall without the faded guide.'
         )
       );
     }
@@ -1331,12 +1331,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         setCanvasResetSignal((s) => s + 1);
                       }}
                       title={L('التتبع والتعلم', 'Trace & Learn')}
-                      className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                      className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer transition ${
                         currentStepper.stage === 'trace'
-                          ? 'bg-navy text-white shadow-2xs'
+                          ? 'bg-navy text-white border-navy shadow-xs'
                           : currentStepper.traceDone >= traceTarget
-                            ? 'bg-vermilion-soft/70 text-navy hover:bg-vermilion-soft'
-                            : 'bg-washi/70 text-navy hover:bg-washi-deep'
+                            ? 'bg-vermilion-soft/70 text-navy border-vermilion/30 hover:bg-vermilion-soft shadow-2xs'
+                            : 'bg-washi/80 text-navy border-washi-border hover:bg-washi-deep shadow-2xs'
                       }`}
                     >
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -1393,14 +1393,14 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             speakText(currentKana.char, getScriptSpeechLocale(currentKana.script));
                           }}
                           title={L('اختبار الذاكرة', 'Memory Test')}
-                          className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
+                          className={`w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold whitespace-nowrap transition ${
                             currentStepper.stage === 'memory'
-                              ? 'bg-navy text-white shadow-2xs'
+                              ? 'bg-navy text-white border-navy shadow-xs cursor-pointer'
                               : currentStepper.memoryPassed
-                                ? 'bg-vermilion-soft/70 text-navy hover:bg-vermilion-soft'
+                                ? 'bg-vermilion-soft/70 text-navy border-vermilion/30 hover:bg-vermilion-soft shadow-2xs cursor-pointer'
                                 : memoryUnlocked
-                                  ? 'bg-washi/70 text-navy hover:bg-washi-deep'
-                                  : 'bg-washi/40 text-ink-muted/60 cursor-not-allowed'
+                                  ? 'bg-washi/80 text-navy border-navy/25 hover:bg-navy hover:text-white shadow-2xs cursor-pointer'
+                                  : 'bg-washi/40 text-ink-muted/60 border-washi-border/70 cursor-not-allowed'
                           }`}
                         >
                           {!memoryUnlocked ? (
