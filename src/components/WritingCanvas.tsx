@@ -34,6 +34,37 @@ interface RawPoint {
   x: number;
   y: number;
   pressure: number;
+  rawPressure?: number;
+}
+
+/**
+ * Calibrates Apple Pencil pressure so light-handed stylus writing still renders a rich,
+ * expressive brush stroke proportional to the guide channel (instead of a hairline needle).
+ */
+function mapStylusPressure(rawPressure: number): number {
+  const clamped = Math.max(0.05, Math.min(1, rawPressure || 0.5));
+  return 0.44 + Math.pow(clamped, 0.65) * 0.56;
+}
+
+/**
+ * Removes tiny near-zero-pressure lift-off flick artifacts emitted by iPadOS when lifting
+ * Apple Pencil off the glass, preserving the genuine intended stroke end.
+ */
+function trimStylusLiftTail(pts: RawPoint[]): RawPoint[] {
+  if (pts.length < 6) return pts;
+  let end = pts.length;
+  const maxTrim = Math.min(4, Math.floor(pts.length * 0.12));
+  let trimmed = 0;
+  while (trimmed < maxTrim && end > 4) {
+    const p = pts[end - 1];
+    if (p.rawPressure !== undefined && p.rawPressure < 0.04) {
+      end -= 1;
+      trimmed += 1;
+    } else {
+      break;
+    }
+  }
+  return pts.slice(0, end);
 }
 
 interface StoredStroke {
@@ -67,9 +98,9 @@ const BRUSH_PRESETS: Record<
   BrushKind,
   { label: string; size: number; thinning: number; smoothing: number; streamline: number; opacity: number }
 > = {
-  brush: { label: 'فرشاة سُومي', size: 17, thinning: 0.72, smoothing: 0.55, streamline: 0.52, opacity: 0.96 },
-  pen: { label: 'قلم حبر', size: 10, thinning: 0.22, smoothing: 0.5, streamline: 0.5, opacity: 1 },
-  pencil: { label: 'قلم رصاص', size: 8, thinning: 0.35, smoothing: 0.45, streamline: 0.45, opacity: 0.78 },
+  brush: { label: 'فرشاة سُومي', size: 19, thinning: 0.52, smoothing: 0.62, streamline: 0.58, opacity: 0.96 },
+  pen: { label: 'قلم حبر', size: 12, thinning: 0.18, smoothing: 0.58, streamline: 0.56, opacity: 1 },
+  pencil: { label: 'قلم رصاص', size: 9.5, thinning: 0.28, smoothing: 0.52, streamline: 0.5, opacity: 0.8 },
 };
 
 const INK_COLORS = [
@@ -106,6 +137,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const { lang, L } = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const activePointerTypeRef = useRef<string>('touch');
 
   const [brush, setBrush] = useState<BrushKind>('brush');
   const [inkColor, setInkColor] = useState<string>('#141414');
@@ -252,9 +284,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    // Apple Pencil provides genuine pressure (0..1); mouse defaults to 0.5
-    const pressure = e.pointerType === 'pen' ? Math.max(0.1, e.pressure || 0.5) : 0.5;
-    return { x, y, pressure };
+    if (e.pointerType === 'pen') {
+      return { x, y, pressure: mapStylusPressure(e.pressure), rawPressure: e.pressure };
+    }
+    return { x, y, pressure: 0.5 };
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -262,6 +295,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     if (mode === 'trace' && isTraceComplete) return;
     e.preventDefault();
     e.currentTarget.setPointerCapture(e.pointerId);
+    activePointerTypeRef.current = e.pointerType;
     setLastPointerType(e.pointerType);
     setAnimatingStrokeIdx(null);
     const pt = toCanvasCoords(e);
@@ -280,12 +314,32 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     const rect = e.currentTarget.getBoundingClientRect();
 
     if (coalesced && coalesced.length > 0) {
-      const additions: RawPoint[] = coalesced.map((ce) => ({
-        x: ce.clientX - rect.left,
-        y: ce.clientY - rect.top,
-        pressure: ce.pointerType === 'pen' ? Math.max(0.1, ce.pressure || 0.5) : 0.5,
-      }));
-      setActivePoints((prev) => (prev ? [...prev, ...additions] : additions));
+      const additions: RawPoint[] = coalesced.map((ce) =>
+        ce.pointerType === 'pen'
+          ? {
+              x: ce.clientX - rect.left,
+              y: ce.clientY - rect.top,
+              pressure: mapStylusPressure(ce.pressure),
+              rawPressure: ce.pressure,
+            }
+          : {
+              x: ce.clientX - rect.left,
+              y: ce.clientY - rect.top,
+              pressure: 0.5,
+            }
+      );
+      setActivePoints((prev) => {
+        if (!prev) return additions;
+        const next = [...prev];
+        for (const pt of additions) {
+          const last = next[next.length - 1];
+          // Skip sub-pixel duplicate samples to keep Apple Pencil curves silky and jitter-free
+          if (!last || Math.hypot(pt.x - last.x, pt.y - last.y) >= 1.1) {
+            next.push(pt);
+          }
+        }
+        return next;
+      });
     } else {
       const pt = toCanvasCoords(e);
       setActivePoints((prev) => (prev ? [...prev, pt] : [pt]));
@@ -297,8 +351,10 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     const rect = canvasRef.current?.getBoundingClientRect();
     const w = rect?.width || 360;
     const h = rect?.height || 360;
+    const pointerType = activePointerTypeRef.current;
 
-    const normPoints: StrokePoint[] = activePoints.map((p) => [
+    const cleanedRaw = pointerType === 'pen' ? trimStylusLiftTail(activePoints) : activePoints;
+    const normPoints: StrokePoint[] = cleanedRaw.map((p) => [
       (p.x / w) * 100,
       (p.y / h) * 100,
     ]);
@@ -309,11 +365,19 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         setActivePoints(null);
         return;
       }
-      const check = evaluateSingleStroke(normPoints, expected, false, 90, gender, lang);
+      const check = evaluateSingleStroke(
+        normPoints,
+        expected,
+        false,
+        90,
+        gender,
+        lang,
+        pointerType
+      );
       if (check.passed) {
         const nextStrokes: StoredStroke[] = [
           ...strokes,
-          { raw: activePoints, norm: normPoints, color: inkColor, brush },
+          { raw: cleanedRaw, norm: normPoints, color: inkColor, brush },
         ];
         const nextScores = [...strokeScores, check.score];
         setStrokes(nextStrokes);
@@ -358,7 +422,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     }
 
     // Memory / Free / Live modes: accept any stroke freely until user clicks verify/submit
-    setStrokes((prev) => [...prev, { raw: activePoints, norm: normPoints, color: inkColor, brush }]);
+    setStrokes((prev) => [...prev, { raw: cleanedRaw, norm: normPoints, color: inkColor, brush }]);
     setActivePoints(null);
     setFeedback(null);
   };
@@ -395,7 +459,8 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
       strokes.map((s) => s.norm),
       kana.strokes,
       gender,
-      lang
+      lang,
+      lastPointerType ?? undefined
     );
     setMemoryRevealed(true);
     setFeedback({
@@ -882,7 +947,8 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
                   strokes.map((s) => s.norm),
                   kana.strokes,
                   gender,
-                  lang
+                  lang,
+                  lastPointerType ?? undefined
                 );
                 const snap = exportSnapshot();
                 onComplete?.({

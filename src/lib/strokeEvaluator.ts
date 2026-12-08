@@ -57,6 +57,72 @@ export function resamplePolyline(pts: StrokePoint[], n = 20): StrokePoint[] {
 }
 
 /**
+ * Samples the EXACT quadratic Bézier curve rendered by pointsToSmoothSvgPath()
+ * so pinpoint Apple Pencil tracing along curved guides aligns 1:1 with scoring.
+ */
+export function sampleSmoothStroke(pts: StrokePoint[], segmentsPerCurve = 6): StrokePoint[] {
+  if (pts.length <= 2) return pts;
+  const out: StrokePoint[] = [pts[0]];
+  let currStart: StrokePoint = pts[0];
+
+  for (let i = 1; i < pts.length - 1; i++) {
+    const ctrl = pts[i];
+    const mid: StrokePoint = [
+      (pts[i][0] + pts[i + 1][0]) / 2,
+      (pts[i][1] + pts[i + 1][1]) / 2,
+    ];
+    for (let s = 1; s <= segmentsPerCurve; s++) {
+      const t = s / segmentsPerCurve;
+      const omt = 1 - t;
+      const x = omt * omt * currStart[0] + 2 * omt * t * ctrl[0] + t * t * mid[0];
+      const y = omt * omt * currStart[1] + 2 * omt * t * ctrl[1] + t * t * mid[1];
+      out.push([x, y]);
+    }
+    currStart = mid;
+  }
+
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+/** Gentle 3-point smoothing pass to eliminate high-frequency 240Hz Apple Pencil glass micro-jitter */
+function smoothDrawnStroke(pts: StrokePoint[]): StrokePoint[] {
+  if (pts.length <= 3) return pts;
+  const out: StrokePoint[] = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    out.push([
+      pts[i - 1][0] * 0.25 + pts[i][0] * 0.5 + pts[i + 1][0] * 0.25,
+      pts[i - 1][1] * 0.25 + pts[i][1] * 0.5 + pts[i + 1][1] * 0.25,
+    ]);
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
+/** Average bidirectional nearest-point distance between two resampled curves */
+function meanCurveDistance(a: StrokePoint[], b: StrokePoint[]): number {
+  let sumA = 0;
+  for (const pa of a) {
+    let best = Infinity;
+    for (const pb of b) {
+      const d = dist(pa, pb);
+      if (d < best) best = d;
+    }
+    sumA += best;
+  }
+  let sumB = 0;
+  for (const pb of b) {
+    let best = Infinity;
+    for (const pa of a) {
+      const d = dist(pb, pa);
+      if (d < best) best = d;
+    }
+    sumB += best;
+  }
+  return (sumA / a.length + sumB / b.length) / 2;
+}
+
+/**
  * Evaluates a single drawn stroke (normalized to 0..100) against the expected reference stroke.
  * Checks start point, stroke length coverage, direction (prevents backwards strokes!), and overall shape proximity.
  */
@@ -66,10 +132,12 @@ export function evaluateSingleStroke(
   lenient = false,
   minPassScore?: number,
   gender: UserGender = 'female',
-  lang: 'ar' | 'en' = 'ar'
+  lang: 'ar' | 'en' = 'ar',
+  pointerType?: string
 ): StrokeCheckResult {
   const g = (f: string, m: string) => (gender === 'male' ? m : f);
   const en = lang === 'en';
+  const isStylus = pointerType === 'pen';
 
   if (drawnNorm.length < 2) {
     return {
@@ -84,23 +152,28 @@ export function evaluateSingleStroke(
     };
   }
 
-  const userResampled = resamplePolyline(drawnNorm, 20);
-  const targetResampled = resamplePolyline(expectedNorm, 20);
-  const drawnLen = polylineLength(drawnNorm);
-  const expectedLen = polylineLength(expectedNorm);
+  // Smooth high-frequency Apple Pencil jitter & evaluate against the exact rendered smooth guide curve
+  const cleanedDrawn = isStylus ? smoothDrawnStroke(smoothDrawnStroke(drawnNorm)) : smoothDrawnStroke(drawnNorm);
+  const smoothExpected = sampleSmoothStroke(expectedNorm, 6);
+
+  const N = 24;
+  const userResampled = resamplePolyline(cleanedDrawn, N);
+  const targetResampled = resamplePolyline(smoothExpected, N);
+  const drawnLen = polylineLength(cleanedDrawn);
+  const expectedLen = polylineLength(smoothExpected);
 
   // Average pointwise distance in forward vs reversed direction
   let forwardErr = 0;
   let reverseErr = 0;
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < N; i++) {
     forwardErr += dist(userResampled[i], targetResampled[i]);
-    reverseErr += dist(userResampled[i], targetResampled[19 - i]);
+    reverseErr += dist(userResampled[i], targetResampled[N - 1 - i]);
   }
-  forwardErr /= 20;
-  reverseErr /= 20;
+  forwardErr /= N;
+  reverseErr /= N;
 
   const startDist = dist(userResampled[0], targetResampled[0]);
-  const endDist = dist(userResampled[19], targetResampled[19]);
+  const endDist = dist(userResampled[N - 1], targetResampled[N - 1]);
   const isClosedLoop =
     expectedNorm.length >= 5 &&
     dist(expectedNorm[0], expectedNorm[expectedNorm.length - 1]) < 4;
@@ -121,7 +194,8 @@ export function evaluateSingleStroke(
   }
 
   // Detect incomplete / way-too-short stroke
-  if (!lenient && expectedLen > 12 && drawnLen < expectedLen * 0.58) {
+  const minLengthRatio = isStylus ? 0.54 : 0.58;
+  if (!lenient && expectedLen > 12 && drawnLen < expectedLen * minLengthRatio) {
     const partialScore = Math.max(25, Math.min(74, Math.round((drawnLen / expectedLen) * 100)));
     return {
       passed: false,
@@ -135,15 +209,26 @@ export function evaluateSingleStroke(
     };
   }
 
-  // Compute fair precision score (0..100), slightly forgiving natural human curve wobble on long loops
-  const effectiveErr = isClosedLoop ? Math.min(forwardErr, reverseErr) : forwardErr;
-  const isComplexLoop = isClosedLoop || expectedNorm.length >= 6 || expectedLen > 95;
-  const tolerance = lenient ? 1.25 : isComplexLoop ? 1.18 : 1.0;
-  const shapePenalty = (effectiveErr / tolerance) * 1.85;
-  const anchorPenalty = isClosedLoop
-    ? 0
-    : ((startDist + endDist) / 2 / tolerance) * 0.6;
-  const rawScore = Math.max(10, Math.min(100, Math.round(106 - shapePenalty - anchorPenalty)));
+  // Blend true geometric curve proximity with directional order error so pinpoint Apple Pencil tracing
+  // along curved bends isn't unfairly penalized for natural speed/taper variations
+  const orderedErr = isClosedLoop ? Math.min(forwardErr, reverseErr) : forwardErr;
+  const curveErr = meanCurveDistance(userResampled, targetResampled);
+  const blendedErr = curveErr * 0.6 + orderedErr * 0.4;
+
+  // Comfortable channel dead-zone: staying within the guide channel width feels effortless for Apple Pencil
+  const deadZone = isStylus ? 1.5 : 0.9;
+  const adjustedErr = Math.max(0, blendedErr - deadZone);
+
+  const isComplexLoop = isClosedLoop || expectedNorm.length >= 5 || expectedLen > 82;
+  let tolerance = lenient ? 1.25 : isComplexLoop ? 1.18 : 1.04;
+  if (isStylus) {
+    tolerance *= 1.12;
+  }
+
+  const shapePenalty = (adjustedErr / tolerance) * 2.05;
+  const anchorExcess = Math.max(0, (startDist + endDist) / 2 - (isStylus ? 2.6 : 1.6));
+  const anchorPenalty = isClosedLoop ? 0 : (anchorExcess / tolerance) * 0.58;
+  const rawScore = Math.max(10, Math.min(100, Math.round(101 - shapePenalty - anchorPenalty)));
 
   const passThreshold = minPassScore ?? (lenient ? 52 : 90);
   if (rawScore >= passThreshold) {
@@ -193,7 +278,8 @@ export function evaluateFullCharacter(
   drawnStrokes: StrokePoint[][],
   expectedStrokes: StrokePoint[][],
   gender: UserGender = 'female',
-  lang: 'ar' | 'en' = 'ar'
+  lang: 'ar' | 'en' = 'ar',
+  pointerType?: string
 ): { accuracy: number; feedbackAr: string } {
   const g = (f: string, m: string) => (gender === 'male' ? m : f);
   const en = lang === 'en';
@@ -235,7 +321,8 @@ export function evaluateFullCharacter(
       true,
       undefined,
       gender,
-      lang
+      lang,
+      pointerType
     );
     sum += res.score;
   }
