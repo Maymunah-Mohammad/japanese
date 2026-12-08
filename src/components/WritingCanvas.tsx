@@ -813,91 +813,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         </div>
       )}
 
-      {/* 2. Writing Tools Toolbar: Brush, Ink Colors, Apple Pencil Only & Grid */}
-      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
-        {/* Brush types */}
-        <div className="flex items-center gap-1">
-          {(
-            [
-              { id: 'brush', icon: Feather, label: L('فرشاة', 'Brush') },
-              { id: 'pen', icon: PenTool, label: L('حبر', 'Ink') },
-              { id: 'pencil', icon: Pencil, label: L('رصاص', 'Pencil') },
-            ] as const
-          ).map((item) => {
-            const Icon = item.icon;
-            const active = brush === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setBrush(item.id)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
-                  active
-                    ? 'bg-navy text-white shadow-xs'
-                    : 'text-ink-muted hover:bg-washi hover:text-ink'
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Ink Colors */}
-        <div className="flex items-center gap-2">
-          {INK_COLORS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setInkColor(c.hex)}
-              title={L(c.labelAr, c.labelEn)}
-              className={`w-6 h-6 rounded-full border-2 transition ${
-                inkColor === c.hex ? 'scale-110 ring-2 ring-offset-2 ring-navy/40' : 'opacity-75 hover:opacity-100'
-              }`}
-              style={{ backgroundColor: c.hex, borderColor: '#FFFFFF' }}
-            />
-          ))}
-        </div>
-
-        {/* iPad & Grid Helpers */}
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setApplePencilOnly((v) => !v)}
-            title={L(
-              'منع لمس راحة اليد — يستجيب لقلم الآيباد فقط',
-              'Palm rejection — respond to Apple Pencil only'
-            )}
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition ${
-              applePencilOnly
-                ? 'bg-vermilion text-white border-vermilion'
-                : 'bg-washi/60 text-ink-muted border-washi-border hover:text-ink'
-            }`}
-          >
-            <Hand className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
-              {applePencilOnly
-                ? L('قلم الآيباد فقط', 'Pencil Only')
-                : L('قلم + لمس', 'Pen + Touch')}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowGrid((v) => !v)}
-            title={L('إظهار/إخفاء شبكة التوازن اليابانية', 'Toggle Japanese guide grid')}
-            className={`p-1.5 rounded-xl border transition ${
-              showGrid
-                ? 'bg-navy/10 text-navy border-navy/20'
-                : 'text-ink-muted border-washi-border hover:text-ink'
-            }`}
-          >
-            <Grid className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* 3. Action Controls: Clear, Undo, Stroke Order (+ Memory/Free actions) */}
+      {/* 2. Action Controls: Clear, Undo, Stroke Order (+ Memory/Free actions) */}
       <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -986,6 +902,90 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
             </button>
           </div>
         )}
+      </div>
+
+      {/* 3. Writing Tools Toolbar: Brush, Ink Colors, Apple Pencil Only & Grid */}
+      <div className="w-full flex flex-wrap items-center justify-between gap-2 bg-white border border-washi-border rounded-2xl px-3 py-2 shadow-xs">
+        {/* Brush types */}
+        <div className="flex items-center gap-1">
+          {(
+            [
+              { id: 'brush', icon: Feather, label: L('فرشاة', 'Brush') },
+              { id: 'pen', icon: PenTool, label: L('حبر', 'Ink') },
+              { id: 'pencil', icon: Pencil, label: L('رصاص', 'Pencil') },
+            ] as const
+          ).map((item) => {
+            const Icon = item.icon;
+            const active = brush === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setBrush(item.id)}
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium transition ${
+                  active
+                    ? 'bg-navy text-white shadow-xs'
+                    : 'text-ink-muted hover:bg-washi hover:text-ink'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Ink Colors */}
+        <div className="flex items-center gap-2">
+          {INK_COLORS.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setInkColor(c.hex)}
+              title={L(c.labelAr, c.labelEn)}
+              className={`w-6 h-6 rounded-full border-2 transition ${
+                inkColor === c.hex ? 'scale-110 ring-2 ring-offset-2 ring-navy/40' : 'opacity-75 hover:opacity-100'
+              }`}
+              style={{ backgroundColor: c.hex, borderColor: '#FFFFFF' }}
+            />
+          ))}
+        </div>
+
+        {/* iPad & Grid Helpers */}
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setApplePencilOnly((v) => !v)}
+            title={L(
+              'منع لمس راحة اليد — يستجيب لقلم الآيباد فقط',
+              'Palm rejection — respond to Apple Pencil only'
+            )}
+            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-medium border transition ${
+              applePencilOnly
+                ? 'bg-vermilion text-white border-vermilion'
+                : 'bg-washi/60 text-ink-muted border-washi-border hover:text-ink'
+            }`}
+          >
+            <Hand className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {applePencilOnly
+                ? L('قلم الآيباد فقط', 'Pencil Only')
+                : L('قلم + لمس', 'Pen + Touch')}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowGrid((v) => !v)}
+            title={L('إظهار/إخفاء شبكة التوازن اليابانية', 'Toggle Japanese guide grid')}
+            className={`p-1.5 rounded-xl border transition ${
+              showGrid
+                ? 'bg-navy/10 text-navy border-navy/20'
+                : 'text-ink-muted border-washi-border hover:text-ink'
+            }`}
+          >
+            <Grid className="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </div>
   );
