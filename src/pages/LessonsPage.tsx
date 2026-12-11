@@ -213,6 +213,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
   );
   const [activeGroupId, setActiveGroupId] = useState<string | null>(initialLessonState.groupId);
   const [activeCharIdx, setActiveCharIdx] = useState<number>(initialLessonState.charIdx);
+  const [highlightedGroupId, setHighlightedGroupId] = useState<string | null>(null);
   const prevGroupIdRef = useRef<string | null>(initialLessonState.groupId);
 
   const scrollPageToTop = () => {
@@ -224,11 +225,65 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     });
   };
 
+  /**
+   * Scrolls smoothly to the next uncompleted lesson in the given tab (e.g. stops right at Lesson 5
+   * when Lessons 1-4 are mastered), or scrolls to the top if on Lesson 1 or all lessons are mastered.
+   */
+  const scrollToNextLessonInTab = (tabId: LessonTabId) => {
+    let targetId: string | null = null;
+    if (tabId === 'similar') {
+      const simList = getSimilarGroupsForLang(learningLang).filter((sg) =>
+        similarFilter === 'all' ? true : sg.script === similarFilter
+      );
+      const nextIdx = simList.findIndex((sg) =>
+        sg.items.some((item) => !progressMap.get(item.char)?.mastered)
+      );
+      if (nextIdx > 0) {
+        targetId = simList[nextIdx].id;
+      }
+    } else {
+      const grpList = ALL_CURRICULUM_GROUPS.filter((grp) => grp.script === tabId);
+      const nextIdx = grpList.findIndex((grp) =>
+        grp.chars.some((c) => !progressMap.get(c)?.mastered)
+      );
+      if (nextIdx > 0) {
+        targetId = grpList[nextIdx].id;
+      }
+    }
+
+    if (!targetId) {
+      setHighlightedGroupId(null);
+      scrollPageToTop();
+      return;
+    }
+
+    const resolvedId = targetId;
+    setHighlightedGroupId(resolvedId);
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(`lesson-card-${resolvedId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } else {
+          window.scrollTo({ top: 0, left: 0, behavior: 'smooth' });
+        }
+      });
+    });
+    window.setTimeout(() => {
+      setHighlightedGroupId((curr) => (curr === resolvedId ? null : curr));
+    }, 2200);
+  };
+
   useEffect(() => {
     if (prevGroupIdRef.current !== activeGroupId) {
       prevGroupIdRef.current = activeGroupId;
-      scrollPageToTop();
+      if (activeGroupId === null) {
+        scrollToNextLessonInTab(selectedTab);
+      } else {
+        scrollPageToTop();
+      }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeGroupId]);
 
   const handleSwitchLearningLang = (nextCourse: LearningLang) => {
@@ -2080,7 +2135,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               return (
                 <div
                   key={sg.id}
-                  className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4"
+                  id={`lesson-card-${sg.id}`}
+                  className={`bg-white border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4 scroll-mt-24 ${
+                    highlightedGroupId === sg.id
+                      ? 'border-vermilion/55 ring-2 ring-vermilion/25'
+                      : 'border-washi-border'
+                  }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -2225,7 +2285,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             return (
               <div
                 key={group.id}
-                className="bg-white border border-washi-border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4"
+                id={`lesson-card-${group.id}`}
+                className={`bg-white border rounded-3xl p-5 shadow-xs hover:border-navy/35 transition flex flex-col justify-between gap-4 scroll-mt-24 ${
+                  highlightedGroupId === group.id
+                    ? 'border-vermilion/55 ring-2 ring-vermilion/25'
+                    : 'border-washi-border'
+                }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -2376,7 +2441,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 type="button"
                 onClick={() => {
                   setSelectedTab(prevTab.id);
-                  scrollPageToTop();
+                  scrollToNextLessonInTab(prevTab.id);
                 }}
                 className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white border border-washi-border text-navy text-sm font-bold hover:bg-washi-deep transition shadow-xs"
               >
@@ -2397,7 +2462,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                 type="button"
                 onClick={() => {
                   setSelectedTab(nextTab.id);
-                  scrollPageToTop();
+                  scrollToNextLessonInTab(nextTab.id);
                 }}
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-navy text-white text-sm font-bold hover:bg-vermilion transition shadow-xs"
               >
