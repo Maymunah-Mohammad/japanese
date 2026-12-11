@@ -2342,6 +2342,77 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
           })}
         </div>
       )}
+
+      {/* Bottom Section Navigation Bar (Previous on Right, Next on Left in RTL) */}
+      {(() => {
+        const tabsOrder: Array<{ id: LessonTabId; labelAr: string; labelEn: string }> =
+          learningLang === 'ko'
+            ? [
+                { id: 'hangul_consonants', labelAr: 'الحروف الساكنة', labelEn: 'Consonants' },
+                { id: 'hangul_vowels', labelAr: 'الحروف المتحركة', labelEn: 'Vowels' },
+                { id: 'similar', labelAr: 'المتشابهة بالشكل', labelEn: 'Visually Similar' },
+              ]
+            : learningLang === 'zh'
+              ? [
+                  { id: 'hanzi', labelAr: 'رموز HSK 1', labelEn: 'HSK 1 Hanzi' },
+                  { id: 'similar', labelAr: 'المتشابهة بالشكل', labelEn: 'Visually Similar' },
+                ]
+              : [
+                  { id: 'hiragana', labelAr: 'الهيراغانا', labelEn: 'Hiragana' },
+                  { id: 'katakana', labelAr: 'الكاتاكانا', labelEn: 'Katakana' },
+                  { id: 'similar', labelAr: 'المتشابهة بالشكل', labelEn: 'Visually Similar' },
+                ];
+
+        const curIdx = tabsOrder.findIndex((t) => t.id === selectedTab);
+        const prevTab = curIdx > 0 ? tabsOrder[curIdx - 1] : null;
+        const nextTab = curIdx >= 0 && curIdx < tabsOrder.length - 1 ? tabsOrder[curIdx + 1] : null;
+
+        if (!prevTab && !nextTab) return null;
+
+        return (
+          <div className="pt-4 border-t border-washi-border flex flex-wrap items-center justify-between gap-3">
+            {prevTab ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTab(prevTab.id);
+                  scrollPageToTop();
+                }}
+                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white border border-washi-border text-navy text-sm font-bold hover:bg-washi-deep transition shadow-xs"
+              >
+                <ChevronRight className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+                <span>
+                  {L(
+                    `${g('انتقلي', 'انتقل')} إلى ${prevTab.labelAr}`,
+                    `Back to ${prevTab.labelEn}`
+                  )}
+                </span>
+              </button>
+            ) : (
+              <div />
+            )}
+
+            {nextTab && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTab(nextTab.id);
+                  scrollPageToTop();
+                }}
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-navy text-white text-sm font-bold hover:bg-vermilion transition shadow-xs"
+              >
+                <span>
+                  {L(
+                    `${g('انتقلي', 'انتقل')} إلى ${nextTab.labelAr}`,
+                    `Go to ${nextTab.labelEn}`
+                  )}
+                </span>
+                <ChevronLeft className={`w-4 h-4 ${isEn ? 'rotate-180' : ''}`} />
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };
