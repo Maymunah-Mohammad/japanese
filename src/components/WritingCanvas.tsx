@@ -28,6 +28,7 @@ import {
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
+import { getFontFamilyForScript } from '../lib/calligraphyFont';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
 export type BrushKind = 'brush' | 'pen' | 'pencil';
@@ -86,6 +87,8 @@ interface WritingCanvasProps {
   revealedHintStrokes?: number;
   /** Optional sleek vertical progress/controls rail rendered directly to the left of the canvas square */
   leftRail?: React.ReactNode;
+  /** CSS font-family used for the faded ghost character so it matches the character card identically */
+  glyphFontFamily?: string;
   onComplete?: (result: {
     accuracy: number;
     strokesCount: number;
@@ -135,6 +138,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   guideOpacity,
   revealedHintStrokes = 0,
   leftRail,
+  glyphFontFamily,
   onComplete,
   submitLabel,
 }) => {
@@ -563,49 +567,51 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </svg>
         )}
 
-        {/* Stroke-Matched Vector Ghost Watermark & Guided Stroke Order Overlay (exact 0..100 alignment) */}
+        {/* Font-Matched Ghost Watermark & Guided Stroke Order Overlay (scaled in exact 0..100 coordinates) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
-          {/* Unified Ghost Character Underlay — rendered from the exact stroke paths so size & position match 100% */}
+          {/* Authentic Font Ghost Character — matches the character card font identically & scales to stroke bounds */}
           {((mode === 'trace' && showGlyphGuide) ||
             (mode === 'free' && showGlyphGuide) ||
             (mode === 'memory' && memoryRevealed)) && (() => {
-            const total = kana.strokes.length;
-            const baseGhostWidth = total >= 8 ? 5.6 : total >= 5 ? 6.6 : 7.8;
+            let minX = 100;
+            let maxX = 0;
+            let minY = 100;
+            let maxY = 0;
+            for (const st of kana.strokes) {
+              for (const [px, py] of st) {
+                if (px < minX) minX = px;
+                if (px > maxX) maxX = px;
+                if (py < minY) minY = py;
+                if (py > maxY) maxY = py;
+              }
+            }
+            const cx = minX <= maxX ? (minX + maxX) / 2 : 50;
+            const cy = minY <= maxY ? (minY + maxY) / 2 : 50;
+            const span = Math.max(maxX - minX, maxY - minY);
+            const glyphSize = Math.max(68, Math.min(86, Math.round(span * 1.18)));
             const ghostOpacity =
               mode === 'memory'
-                ? 0.28
-                : Math.min(0.24, Math.max(0.065, (guideOpacity ?? 0.09) * 1.55));
-            const markStartIdx =
-              kana.variant === 'dakuten'
-                ? total - 2
-                : kana.variant === 'handakuten'
-                  ? total - 1
-                  : total;
+                ? 0.24
+                : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45));
+            const resolvedFont =
+              glyphFontFamily || getFontFamilyForScript('textbook', kana.script);
+
             return (
-              <g opacity={ghostOpacity}>
-                {kana.strokes.map((st, idx) => {
-                  const isMark = idx >= markStartIdx;
-                  const sw = isMark
-                    ? kana.variant === 'handakuten'
-                      ? 3.8
-                      : 4.8
-                    : baseGhostWidth;
-                  return (
-                    <path
-                      key={`ghost-${idx}`}
-                      d={pointsToSmoothSvgPath(st)}
-                      fill="none"
-                      stroke={mode === 'memory' ? '#C83E37' : '#162447'}
-                      strokeWidth={sw}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  );
-                })}
-              </g>
+              <text
+                x={cx}
+                y={cy + 1.2}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={glyphSize}
+                fill={mode === 'memory' ? '#C83E37' : '#162447'}
+                fillOpacity={ghostOpacity}
+                style={{ fontFamily: resolvedFont, userSelect: 'none' }}
+              >
+                {kana.char}
+              </text>
             );
           })()}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}

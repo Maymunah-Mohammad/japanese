@@ -56,6 +56,13 @@ import {
   HANZI_ENGLISH_MEANINGS,
 } from '../lib/i18n';
 import { useLearningLang } from '../lib/learningLang';
+import {
+  CALLIGRAPHY_FONTS,
+  getFontFamilyForScript,
+  readStoredCalligraphyFont,
+  saveCalligraphyFont,
+  type CalligraphyFontId,
+} from '../lib/calligraphyFont';
 
 type StepperStage = 'trace' | 'memory';
 
@@ -293,6 +300,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
     setActiveGroupId(null);
   };
   const traceTarget = 5;
+  const [calligraphyFont, setCalligraphyFont] = useState<CalligraphyFontId>(() =>
+    readStoredCalligraphyFont()
+  );
+  const handleSelectCalligraphyFont = (fontId: CalligraphyFontId) => {
+    setCalligraphyFont(fontId);
+    saveCalligraphyFont(fontId);
+  };
   const [stepperByChar, setStepperByChar] = useState<Record<string, CharStepperState>>({});
   const [canvasResetSignal, setCanvasResetSignal] = useState(0);
   const [stepperNotice, setStepperNotice] = useState<{
@@ -1064,7 +1078,12 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <span className="font-jp-hand text-6xl text-navy leading-none">
+                      <span
+                        className="text-6xl text-navy leading-none"
+                        style={{
+                          fontFamily: getFontFamilyForScript(calligraphyFont, currentKana.script),
+                        }}
+                      >
                         {currentKana.char}
                       </span>
                     )}
@@ -1357,12 +1376,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             )}
           </div>
 
-          {/* Main Writing Canvas Column: Canvas + Vertical Progress Rail on its left -> Brush/Ink -> Actions */}
+          {/* Main Writing Canvas Column: Canvas + Vertical Font & Steps Rails on its left -> Actions -> Brush/Ink */}
           <div className="lg:col-span-7 bg-washi-deep/45 border border-washi-border rounded-3xl p-3.5 sm:p-5 flex flex-col items-center gap-3">
             <WritingCanvas
               kana={currentKana}
               mode={currentStepper.stage}
               resetSignal={canvasResetSignal}
+              glyphFontFamily={getFontFamilyForScript(calligraphyFont, currentKana.script)}
               guideOpacity={
                 currentStepper.stage === 'trace'
                   ? Math.max(0.045, 0.11 - (currentStepper.traceDone / traceTarget) * 0.065)
@@ -1370,7 +1390,53 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               }
               onComplete={handlePracticeComplete}
               leftRail={
-                <div className="w-[78px] sm:w-[92px] bg-white border border-washi-border rounded-2xl py-3 px-2 shadow-xs flex flex-col items-center justify-between gap-2.5">
+                <div className="flex items-stretch gap-2">
+                  {/* Vertical Calligraphy Font Switcher beside the steps rail (sm+ / iPad & Desktop) */}
+                  <div
+                    className="hidden sm:flex w-[64px] bg-white border border-washi-border rounded-2xl py-2.5 px-1.5 shadow-xs flex-col items-center justify-between gap-1.5"
+                    title={L('اختيار نوع الخط', 'Choose Calligraphy Font')}
+                  >
+                    <span className="text-[10px] font-bold text-ink-muted tracking-tight">
+                      {L('الخط', 'Font')}
+                    </span>
+                    <div className="w-full flex flex-col items-center gap-1.5 flex-1 justify-center">
+                      {CALLIGRAPHY_FONTS.map((f) => {
+                        const active = calligraphyFont === f.id;
+                        return (
+                          <button
+                            key={f.id}
+                            type="button"
+                            onClick={() => handleSelectCalligraphyFont(f.id)}
+                            title={L(f.descAr, f.descEn)}
+                            className={`w-full py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
+                              active
+                                ? 'bg-navy text-white border-navy shadow-xs'
+                                : 'bg-washi/65 text-navy border-washi-border hover:bg-washi-deep'
+                            }`}
+                          >
+                            <span
+                              className="text-xl leading-none"
+                              style={{
+                                fontFamily: getFontFamilyForScript(f.id, currentKana.script),
+                              }}
+                            >
+                              {currentKana.char}
+                            </span>
+                            <span
+                              className={`text-[9px] font-bold leading-tight ${
+                                active ? 'text-washi/90' : 'text-ink-muted'
+                              }`}
+                            >
+                              {L(f.labelAr, f.labelEn)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Vertical Steps Rail: Trace (1..5) & Memory Test (1..3) */}
+                  <div className="w-[76px] sm:w-[86px] bg-white border border-washi-border rounded-2xl py-3 px-2 shadow-xs flex flex-col items-center justify-between gap-2.5">
                   {/* Vertical Stage 1: Trace Repetitions (1..5) */}
                   <div className="w-full flex flex-col items-center gap-2">
                     <button
@@ -1516,9 +1582,44 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                       </div>
                     );
                   })()}
+                  </div>
                 </div>
               }
             />
+
+            {/* Compact mobile-only Calligraphy Font Switcher (on sm+ it sits vertically beside the Steps rail) */}
+            <div className="flex sm:hidden w-full items-center justify-between gap-1.5 bg-white border border-washi-border rounded-2xl px-2.5 py-2 shadow-xs">
+              <span className="text-[11px] font-bold text-ink-muted shrink-0">
+                {L('الخط:', 'Font:')}
+              </span>
+              <div className="flex items-center gap-1 flex-1 justify-end">
+                {CALLIGRAPHY_FONTS.map((f) => {
+                  const active = calligraphyFont === f.id;
+                  return (
+                    <button
+                      key={`mob-f-${f.id}`}
+                      type="button"
+                      onClick={() => handleSelectCalligraphyFont(f.id)}
+                      className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold inline-flex items-center gap-1 transition ${
+                        active
+                          ? 'bg-navy text-white border-navy'
+                          : 'bg-washi/65 text-navy border-washi-border'
+                      }`}
+                    >
+                      <span
+                        className="text-sm leading-none"
+                        style={{
+                          fontFamily: getFontFamilyForScript(f.id, currentKana.script),
+                        }}
+                      >
+                        {currentKana.char}
+                      </span>
+                      <span>{L(f.labelAr, f.labelEn)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {/* Transient Coaching / Stage Transition Notice (only appears briefly during transitions) */}
             {stepperNotice && (
