@@ -28,11 +28,6 @@ import {
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
-import {
-  getFontFamilyForScript,
-  getStrokesForFont,
-  type CalligraphyFontId,
-} from '../lib/calligraphyFont';
 import { clearFontInkBoxCache, fitStrokesToFontGlyph } from '../lib/fontStrokeFitter';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
@@ -92,8 +87,6 @@ interface WritingCanvasProps {
   revealedHintStrokes?: number;
   /** Optional sleek vertical progress/controls rail rendered directly to the left of the canvas square */
   leftRail?: React.ReactNode;
-  /** Calligraphic stroke style used for the ghost guide — matches the character card & stroke steps 100% */
-  calligraphyStyle?: CalligraphyFontId;
   onComplete?: (result: {
     accuracy: number;
     strokesCount: number;
@@ -143,7 +136,6 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   guideOpacity,
   revealedHintStrokes = 0,
   leftRail,
-  calligraphyStyle = 'textbook',
   onComplete,
   submitLabel,
 }) => {
@@ -179,7 +171,11 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     kana.script === 'hangul_consonants' || kana.script === 'hangul_vowels';
   const ghostFontSize = isHanzi ? 84 : isKorean ? 86 : 86;
   const ghostYPos = isHanzi ? 50.5 : 51;
-  const resolvedFontFamily = getFontFamilyForScript(calligraphyStyle, kana.script);
+  const resolvedFontFamily = isKorean
+    ? '"Gowun Dodum", "Klee One", "Apple SD Gothic Neo", sans-serif'
+    : isHanzi
+      ? '"Klee One", "Kaiti SC", "STKaiti", serif'
+      : '"Klee One", "Gowun Dodum", "Hiragino Kaku Gothic ProN", "Yu Mincho", serif';
 
   useEffect(() => {
     if (typeof document === 'undefined' || !('fonts' in document)) return;
@@ -200,21 +196,20 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   }, [resolvedFontFamily, ghostFontSize, kana.char]);
 
   const activeStrokes = useMemo(() => {
-    const fontTopologyStrokes = getStrokesForFont(kana, calligraphyStyle);
     return fitStrokesToFontGlyph({
       char: kana.char,
       fontFamily: resolvedFontFamily,
       fontSize: ghostFontSize,
       yPos: ghostYPos,
-      strokes: fontTopologyStrokes,
+      strokes: kana.strokes,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kana, calligraphyStyle, resolvedFontFamily, ghostFontSize, ghostYPos, fontsReadyVersion]);
+  }, [kana, resolvedFontFamily, ghostFontSize, ghostYPos, fontsReadyVersion]);
 
   const currentExpectedIdx = strokes.length;
   const isTraceComplete = mode === 'trace' && strokes.length >= activeStrokes.length;
 
-  // Reset strokes when character, mode, font style, or resetSignal changes
+  // Reset strokes when character, mode, or resetSignal changes
   useEffect(() => {
     setStrokes([]);
     setActivePoints(null);
@@ -224,7 +219,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     setFeedback(null);
     setMemoryRevealed(false);
     setAnimatingStrokeIdx(null);
-  }, [kana.char, mode, calligraphyStyle, resetSignal]);
+  }, [kana.char, mode, resetSignal]);
 
   // Reset guide visibility only when switching character or mode (keeps user's hide-guide choice across reps)
   useEffect(() => {
