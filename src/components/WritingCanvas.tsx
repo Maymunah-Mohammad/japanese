@@ -28,8 +28,7 @@ import {
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
-import type { CalligraphyFontId } from '../lib/calligraphyFont';
-import { CalligraphyGlyphPaths } from './CalligraphyGlyph';
+import { getFontFamilyForScript, type CalligraphyFontId } from '../lib/calligraphyFont';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
 export type BrushKind = 'brush' | 'pen' | 'pencil';
@@ -568,26 +567,41 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </svg>
         )}
 
-        {/* Stroke-Exact Calligraphic Ghost Guide & Numbered Stroke-Order Overlay (100% 1:1 alignment) */}
+        {/* Natural Font Ghost Watermark + Exact Textbook Stroke-Order Overlay (aligned on 0..100 em-square) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
-          {/* Styled Calligraphic Ghost Underlay — generated from the exact stroke steps so shape & count match 100% */}
+          {/* Real Natural Font Ghost Character — identical to the character card font & aligned with KanjiVG / MakeMeAHanzi paths */}
           {((mode === 'trace' && showGlyphGuide) ||
             (mode === 'free' && showGlyphGuide) ||
-            (mode === 'memory' && memoryRevealed)) && (
-            <CalligraphyGlyphPaths
-              kana={kana}
-              styleId={calligraphyStyle}
-              fill={mode === 'memory' ? '#C83E37' : '#162447'}
-              opacity={
-                mode === 'memory'
-                  ? 0.28
-                  : Math.min(0.24, Math.max(0.075, (guideOpacity ?? 0.095) * 1.65))
-              }
-            />
-          )}
+            (mode === 'memory' && memoryRevealed)) && (() => {
+            const isHanzi = kana.script === 'hanzi';
+            const isKorean =
+              kana.script === 'hangul_consonants' || kana.script === 'hangul_vowels';
+            const glyphSize = isHanzi ? 84 : isKorean ? 86 : 86;
+            const yPos = isHanzi ? 50.5 : 51;
+            const ghostOpacity =
+              mode === 'memory'
+                ? 0.24
+                : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45));
+            const resolvedFont = getFontFamilyForScript(calligraphyStyle, kana.script);
+
+            return (
+              <text
+                x="50"
+                y={yPos}
+                textAnchor="middle"
+                dominantBaseline="central"
+                fontSize={glyphSize}
+                fill={mode === 'memory' ? '#C83E37' : '#162447'}
+                fillOpacity={ghostOpacity}
+                style={{ fontFamily: resolvedFont, userSelect: 'none' }}
+              >
+                {kana.char}
+              </text>
+            );
+          })()}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
           {mode === 'memory' &&
             revealedHintStrokes > 0 &&

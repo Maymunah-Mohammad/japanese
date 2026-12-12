@@ -10,6 +10,7 @@ import {
 } from './kanaData';
 import { KOREAN_GROUPS, KOREAN_CHARS } from './koreanData';
 import { CHINESE_GROUPS, CHINESE_CHARS } from './chineseData';
+import { TEXTBOOK_STROKES } from './textbookStrokes';
 
 export const ALL_CURRICULUM_GROUPS: KanaGroup[] = [
   ...KANA_GROUPS,
@@ -21,7 +22,10 @@ export const ALL_CHARACTERS: KanaChar[] = [
   ...KANA_LIST,
   ...KOREAN_CHARS,
   ...CHINESE_CHARS,
-];
+].map((c) => {
+  const exact = TEXTBOOK_STROKES[c.char];
+  return exact ? { ...c, strokes: exact } : c;
+});
 
 export const CHAR_BY_GLYPH = new Map<string, KanaChar>(
   ALL_CHARACTERS.map((c) => [c.char, c])
