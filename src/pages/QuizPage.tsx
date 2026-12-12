@@ -19,7 +19,7 @@ import {
   type KanaChar,
   type LearningLang,
 } from '../data/kanaData';
-import { ALL_CHARACTERS, getCharsForLang } from '../data/curriculumRegistry';
+import { ALL_CHARACTERS, getCharsForLang, HANZI_COUNT } from '../data/curriculumRegistry';
 import { WritingCanvas } from '../components/WritingCanvas';
 import { LearningLangBar } from '../components/LearningLangBar';
 import { BotanicalDecor } from '../components/BotanicalDecor';
@@ -153,17 +153,36 @@ export const QuizPage: React.FC<QuizPageProps> = ({
       case 'ko_all':
         return getCharsForLang('ko');
       case 'zh_numbers':
-        return ALL_CHARACTERS.filter((k) => k.groupId === 'zh-numbers');
+        return ALL_CHARACTERS.filter(
+          (k) =>
+            k.groupId === 'zh-numbers' ||
+            k.groupId === 'zh-time' ||
+            k.groupId === 'zh-calendar'
+        );
       case 'zh_nature':
         return ALL_CHARACTERS.filter(
-          (k) => k.groupId === 'zh-nature' || k.groupId === 'zh-people'
+          (k) =>
+            k.groupId === 'zh-nature' ||
+            k.groupId === 'zh-people' ||
+            k.groupId === 'zh-family' ||
+            k.groupId === 'zh-direction' ||
+            k.groupId === 'zh-position'
         );
       case 'zh_daily':
         return ALL_CHARACTERS.filter(
           (k) =>
-            k.groupId === 'zh-direction' ||
             k.groupId === 'zh-daily' ||
-            k.groupId === 'zh-common'
+            k.groupId === 'zh-common' ||
+            k.groupId === 'zh-pronouns' ||
+            k.groupId === 'zh-particles' ||
+            k.groupId === 'zh-courtesy' ||
+            k.groupId === 'zh-verbs1' ||
+            k.groupId === 'zh-verbs2' ||
+            k.groupId === 'zh-modals' ||
+            k.groupId === 'zh-food' ||
+            k.groupId === 'zh-places' ||
+            k.groupId === 'zh-tech' ||
+            k.groupId === 'zh-travel'
         );
       case 'zh_all':
         return getCharsForLang('zh');
@@ -694,26 +713,26 @@ export const QuizPage: React.FC<QuizPageProps> = ({
         ? [
             {
               id: 'zh_numbers',
-              title: L('الأرقام الصينية (一–十)', 'Chinese Numbers (一–十)'),
-              sub: L('أول 10 رموز مثالية للمبتدئين', 'First 10 essential Hanzi'),
+              title: L('الأرقام والوقت والتقويم', 'Numbers, Time & Calendar'),
+              sub: L('الأرقام (一–十) والأيام والساعات والعمر', 'Numbers (一–十), days, hours & age'),
               count: getPool('zh_numbers').length,
             },
             {
               id: 'zh_nature',
-              title: L('الطبيعة والإنسان (日・山・人)', 'Nature & People (日・山・人)'),
-              sub: L('الجذور التصويرية الأساسية', 'Core pictographic radicals'),
+              title: L('الطبيعة والناس والاتجاهات', 'Nature, Family & Positions'),
+              sub: L('الجذور التصويرية والعائلة والطقس والجهات', 'Core radicals, family, weather & directions'),
               count: getPool('zh_nature').length,
             },
             {
               id: 'zh_daily',
-              title: L('الحياة اليومية والضمائر', 'Daily Life & Core Verbs'),
-              sub: L('كلمات HSK 1 الأكثر استخداماً', 'High-frequency HSK 1 characters'),
+              title: L('الأفعال والحياة اليومية والسفر', 'Verbs, Daily Life & Travel'),
+              sub: L('الضمائر والأفعال والطعام والأماكن والمحادثة', 'Pronouns, verbs, dining, places & conversation'),
               count: getPool('zh_daily').length,
             },
             {
               id: 'zh_all',
-              title: L('كل رموز HSK 1 (50 رمزاً)', 'All HSK 1 Essentials (50)'),
-              sub: L('اختبار شامل للهانزي الأساسي', 'Complete HSK 1 Hanzi deck'),
+              title: L(`كل رموز HSK 1 (${HANZI_COUNT} رمزاً)`, `All HSK 1 Hanzi (${HANZI_COUNT})`),
+              sub: L('اختبار شامل لكامل منهج HSK 1', 'Complete HSK 1 Hanzi deck'),
               count: getPool('zh_all').length,
             },
           ]

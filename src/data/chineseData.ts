@@ -1,4 +1,8 @@
 import type { KanaChar, KanaGroup } from './kanaData';
+import {
+  CHINESE_HSK1_EXTRA_CHARS,
+  CHINESE_HSK1_EXTRA_GROUPS,
+} from './chineseHsk1Extra';
 
 export const CHINESE_GROUPS: KanaGroup[] = [
   {
@@ -55,6 +59,7 @@ export const CHINESE_GROUPS: KanaGroup[] = [
     jpLabel: '常用',
     chars: ['你', '我', '他', '不', '是', '有', '来', '去'],
   },
+  ...CHINESE_HSK1_EXTRA_GROUPS,
 ];
 
 export const CHINESE_CHARS: KanaChar[] = [
@@ -632,4 +637,5 @@ export const CHINESE_CHARS: KanaChar[] = [
       [[66, 62], [80, 80]],
     ],
   },
+  ...CHINESE_HSK1_EXTRA_CHARS,
 ];

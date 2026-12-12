@@ -1856,10 +1856,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
             title: L('دوجو الكتابة الصينية (هانزي HSK 1)', 'Chinese Hanzi Writing Dojo (HSK 1)'),
             desc: L(
               g(
-                'ابدئي بأهم 50 رمزاً صينياً للمبتدئين مقسّمة حسب المواضيع (الأرقام، الطبيعة، الإنسان، الحياة اليومية) مع النطق بالبينيين.',
-                'ابدأ بأهم 50 رمزاً صينياً للمبتدئين مقسّمة حسب المواضيع (الأرقام، الطبيعة، الإنسان، الحياة اليومية) مع النطق بالبينيين.'
+                `تعلّمي جميع رموز المستوى الأول HSK 1 (${HANZI_COUNT} رمزاً في 20 درساً) مقسّمة حسب المواضيع مع النطق بالبينيين وترتيب الخطوط الصحيح.`,
+                `تعلّم جميع رموز المستوى الأول HSK 1 (${HANZI_COUNT} رمزاً في 20 درساً) مقسّمة حسب المواضيع مع النطق بالبينيين وترتيب الخطوط الصحيح.`
               ),
-              'Master 50 essential beginner Hanzi organized by theme (Numbers, Nature, People, Daily Life) with Pinyin and audio.'
+              `Master all ${HANZI_COUNT} HSK 1 Chinese Hanzi across 20 themed lessons with Pinyin, audio, and textbook stroke order.`
             ),
           }
         : {

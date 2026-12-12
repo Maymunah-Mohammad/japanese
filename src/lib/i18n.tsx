@@ -1,5 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { KanaChar, KanaGroup } from '../data/kanaData';
+import {
+  CHINESE_HSK1_EXTRA_EN_MEANINGS,
+  CHINESE_HSK1_EXTRA_EXAMPLE_EN,
+} from '../data/chineseHsk1Extra';
 
 export type AppLang = 'ar' | 'en';
 
@@ -311,6 +315,7 @@ const EXAMPLE_EN_MAP: Record<string, string> = {
   'لا يوجد': 'Not have / None',
   'يعود': 'Come back',
   'يرجع': 'Go back',
+  ...CHINESE_HSK1_EXTRA_EXAMPLE_EN,
 };
 
 export function localizeExampleMeaning(arMeaning: string, lang: AppLang): string {
@@ -356,6 +361,20 @@ const GROUP_EN_MAP: Record<string, { title: string; subtitle: string }> = {
   'zh-direction': { title: 'Size & Directions', subtitle: 'Everyday spatial and descriptive HSK 1 characters' },
   'zh-daily': { title: 'Daily Life & Study', subtitle: 'High-frequency HSK 1 characters for everyday words' },
   'zh-common': { title: 'Pronouns & Core Verbs', subtitle: 'Key characters to start building Chinese sentences' },
+  'zh-pronouns': { title: 'Pronouns & Questions', subtitle: 'Core HSK 1 pronouns and question words (who, what, where)' },
+  'zh-particles': { title: 'Grammar Particles & Modifiers', subtitle: 'Essential particles for sentences, questions, and negation' },
+  'zh-time': { title: 'Time, Days & Hours', subtitle: 'Today, yesterday, tomorrow, hours, and minutes' },
+  'zh-calendar': { title: 'Calendar, Age & Quantities', subtitle: 'Days of the week, age, zero, many, and few' },
+  'zh-family': { title: 'Family, Titles & Professions', subtitle: 'Parents, friends, teachers, classmates, and doctors' },
+  'zh-courtesy': { title: 'Greetings & Politeness', subtitle: 'Thanking, apologizing, welcoming, and saying goodbye' },
+  'zh-verbs1': { title: 'Communication & Study Verbs', subtitle: 'See, listen, speak, read, write, and meet' },
+  'zh-verbs2': { title: 'Daily Action Verbs', subtitle: 'Work, sit, live, return, exit, open, call, and buy' },
+  'zh-modals': { title: 'Modals & Feelings', subtitle: 'Ability, wishes, joy, sleep, and asking how things are' },
+  'zh-food': { title: 'Food, Drink & Dining', subtitle: 'Eating, drinking, tea, rice, apples, cups, and restaurants' },
+  'zh-places': { title: 'Places & Institutions', subtitle: 'Countries, cities, schools, hospitals, shops, and stations' },
+  'zh-position': { title: 'Positions, Weather & Pets', subtitle: 'Front, back, east, west, cold, hot, rain, dogs, and cats' },
+  'zh-tech': { title: 'Home, Tech & Clothing', subtitle: 'Computers, TV, movies, phones, furniture, and clothes' },
+  'zh-travel': { title: 'Travel, Language & Money', subtitle: 'Planes, taxis, money, Chinese language, beauty, and names' },
 };
 
 export function localizeGroupTitle(group: KanaGroup, lang: AppLang): string {
@@ -381,6 +400,7 @@ export const HANZI_ENGLISH_MEANINGS: Record<string, string> = {
   '书': 'Book', '友': 'Friend', '家': 'Home / Family', '车': 'Car / Vehicle',
   '你': 'You', '我': 'I / Me', '他': 'He / Him', '不': 'Not / No',
   '是': 'To be / Yes', '有': 'Have / Exist', '来': 'Come', '去': 'Go',
+  ...CHINESE_HSK1_EXTRA_EN_MEANINGS,
 };
 
 export function localizeKanaTip(kana: KanaChar, lang: AppLang): string {
