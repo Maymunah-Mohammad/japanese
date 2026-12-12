@@ -142,6 +142,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const { gender, g } = useGender();
   const { lang, isEn, L } = useLang();
   const containerRef = useRef<HTMLDivElement>(null);
+  const ghostCanvasRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activePointerTypeRef = useRef<string>('touch');
 
@@ -177,6 +178,8 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
       ? '"Klee One", "Kaiti SC", "STKaiti", serif'
       : '"Klee One", "Gowun Dodum", "Hiragino Kaku Gothic ProN", "Yu Mincho", serif';
 
+  const primaryFontName = isKorean ? '"Gowun Dodum"' : '"Klee One"';
+
   useEffect(() => {
     if (typeof document === 'undefined' || !('fonts' in document)) return;
     let cancelled = false;
@@ -187,13 +190,16 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     };
     document.fonts.ready.then(bump).catch(() => {});
     document.fonts
-      .load(`400 ${ghostFontSize}px ${resolvedFontFamily}`, kana.char)
+      .load(`400 ${ghostFontSize}px ${primaryFontName}`, kana.char)
       .then(bump)
       .catch(() => {});
+    const onLoadingDone = () => bump();
+    document.fonts.addEventListener?.('loadingdone', onLoadingDone);
     return () => {
       cancelled = true;
+      document.fonts.removeEventListener?.('loadingdone', onLoadingDone);
     };
-  }, [resolvedFontFamily, ghostFontSize, kana.char]);
+  }, [primaryFontName, ghostFontSize, kana.char]);
 
   const activeStrokes = useMemo(() => {
     return fitStrokesToFontGlyph({
@@ -299,15 +305,71 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     ctx.restore();
   }, [strokes, activePoints, inkColor, brush]);
 
+  const shouldShowGhost =
+    (mode === 'trace' && showGlyphGuide) ||
+    (mode === 'free' && showGlyphGuide) ||
+    (mode === 'memory' && memoryRevealed);
+
+  const redrawGhostCanvas = useCallback(() => {
+    const ghostCanvas = ghostCanvasRef.current;
+    if (!ghostCanvas) return;
+    const rect = ghostCanvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+
+    const dpr = Math.max(window.devicePixelRatio || 1, 2);
+    const targetW = Math.round(rect.width * dpr);
+    const targetH = Math.round(rect.height * dpr);
+    if (ghostCanvas.width !== targetW || ghostCanvas.height !== targetH) {
+      ghostCanvas.width = targetW;
+      ghostCanvas.height = targetH;
+    }
+
+    const ctx = ghostCanvas.getContext('2d');
+    if (!ctx) return;
+    ctx.save();
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, rect.width, rect.height);
+
+    if (shouldShowGhost) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `400 ${(ghostFontSize / 100) * rect.width}px ${resolvedFontFamily}`;
+      ctx.fillStyle = mode === 'memory' ? '#C83E37' : '#162447';
+      ctx.globalAlpha =
+        mode === 'memory'
+          ? 0.24
+          : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45));
+      ctx.fillText(kana.char, rect.width * 0.5, rect.height * (ghostYPos / 100));
+    }
+
+    ctx.restore();
+  }, [
+    shouldShowGhost,
+    kana.char,
+    ghostFontSize,
+    ghostYPos,
+    resolvedFontFamily,
+    mode,
+    guideOpacity,
+    fontsReadyVersion,
+  ]);
+
   useEffect(() => {
     redrawCanvas();
   }, [redrawCanvas]);
 
   useEffect(() => {
-    const onResize = () => redrawCanvas();
+    redrawGhostCanvas();
+  }, [redrawGhostCanvas]);
+
+  useEffect(() => {
+    const onResize = () => {
+      redrawCanvas();
+      redrawGhostCanvas();
+    };
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
-  }, [redrawCanvas]);
+  }, [redrawCanvas, redrawGhostCanvas]);
 
   const exportSnapshot = useCallback((): string => {
     const src = canvasRef.current;
@@ -605,32 +667,17 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </svg>
         )}
 
-        {/* Natural Font Ghost Watermark + Exact Textbook Stroke-Order Overlay (aligned on 0..100 em-square) */}
+        {/* Crisp Canvas-2D Ghost Watermark — identical text engine & baseline to fontStrokeFitter for 0px drift */}
+        <canvas
+          ref={ghostCanvasRef}
+          className="absolute inset-0 w-full h-full pointer-events-none"
+        />
+
+        {/* Exact Medial-Axis Matched Stroke-Order Overlay (aligned 1:1 on 0..100 square) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
-          {/* Real Natural Font Ghost Character — identical to the character card font & matched to activeStrokes */}
-          {((mode === 'trace' && showGlyphGuide) ||
-            (mode === 'free' && showGlyphGuide) ||
-            (mode === 'memory' && memoryRevealed)) && (
-            <text
-              x="50"
-              y={ghostYPos}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={ghostFontSize}
-              fill={mode === 'memory' ? '#C83E37' : '#162447'}
-              fillOpacity={
-                mode === 'memory'
-                  ? 0.24
-                  : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45))
-              }
-              style={{ fontFamily: resolvedFontFamily, userSelect: 'none' }}
-            >
-              {kana.char}
-            </text>
-          )}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
           {mode === 'memory' &&
             revealedHintStrokes > 0 &&
