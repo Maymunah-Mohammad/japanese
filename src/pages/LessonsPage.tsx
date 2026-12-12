@@ -59,6 +59,7 @@ import { useLearningLang } from '../lib/learningLang';
 import {
   CALLIGRAPHY_FONTS,
   getFontFamilyForScript,
+  getStrokesForFont,
   readStoredCalligraphyFont,
   saveCalligraphyFont,
   type CalligraphyFontId,
@@ -1133,7 +1134,10 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     </div>
                     <p className="text-xs text-ink-muted mt-1">
                       {L('عدد الخطوط:', 'Strokes:')}{' '}
-                      <strong className="text-navy">{currentKana.strokes.length}</strong> ·{' '}
+                      <strong className="text-navy">
+                        {getStrokesForFont(currentKana, calligraphyFont).length}
+                      </strong>{' '}
+                      ·{' '}
                       {currentKana.script === 'hiragana'
                         ? L('هيراغانا', 'Hiragana')
                         : currentKana.script === 'katakana'
@@ -1399,7 +1403,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                     <span className="text-[10px] font-bold text-ink-muted tracking-tight">
                       {L('الخط', 'Style')}
                     </span>
-                    <div className="w-full flex flex-col items-center gap-1.5 flex-1 justify-center">
+                    <div className="w-full flex flex-col items-center gap-2 flex-1 justify-center">
                       {CALLIGRAPHY_FONTS.map((f) => {
                         const active = calligraphyFont === f.id;
                         return (
@@ -1408,7 +1412,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                             type="button"
                             onClick={() => handleSelectCalligraphyFont(f.id)}
                             title={L(f.descAr, f.descEn)}
-                            className={`w-full py-1.5 px-1 rounded-xl border flex flex-col items-center justify-center gap-0.5 cursor-pointer transition ${
+                            className={`w-full py-2 px-1 rounded-xl border flex flex-col items-center justify-center gap-1 cursor-pointer transition ${
                               active
                                 ? 'bg-navy text-white border-navy shadow-xs'
                                 : 'bg-washi/65 text-navy border-washi-border hover:bg-washi-deep'

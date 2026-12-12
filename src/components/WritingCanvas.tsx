@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { getStroke } from 'perfect-freehand';
 import {
   RotateCcw,
@@ -28,7 +28,12 @@ import {
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
-import { getFontFamilyForScript, type CalligraphyFontId } from '../lib/calligraphyFont';
+import {
+  getFontFamilyForScript,
+  getStrokesForFont,
+  type CalligraphyFontId,
+} from '../lib/calligraphyFont';
+import { clearFontInkBoxCache, fitStrokesToFontGlyph } from '../lib/fontStrokeFitter';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
 export type BrushKind = 'brush' | 'pen' | 'pencil';
@@ -167,11 +172,49 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   const [memoryRevealed, setMemoryRevealed] = useState(false);
   const [animatingStrokeIdx, setAnimatingStrokeIdx] = useState<number | null>(null);
   const [lastPointerType, setLastPointerType] = useState<string | null>(null);
+  const [fontsReadyVersion, setFontsReadyVersion] = useState(0);
+
+  const isHanzi = kana.script === 'hanzi';
+  const isKorean =
+    kana.script === 'hangul_consonants' || kana.script === 'hangul_vowels';
+  const ghostFontSize = isHanzi ? 84 : isKorean ? 86 : 86;
+  const ghostYPos = isHanzi ? 50.5 : 51;
+  const resolvedFontFamily = getFontFamilyForScript(calligraphyStyle, kana.script);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || !('fonts' in document)) return;
+    let cancelled = false;
+    const bump = () => {
+      if (cancelled) return;
+      clearFontInkBoxCache();
+      setFontsReadyVersion((v) => v + 1);
+    };
+    document.fonts.ready.then(bump).catch(() => {});
+    document.fonts
+      .load(`400 ${ghostFontSize}px ${resolvedFontFamily}`, kana.char)
+      .then(bump)
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedFontFamily, ghostFontSize, kana.char]);
+
+  const activeStrokes = useMemo(() => {
+    const fontTopologyStrokes = getStrokesForFont(kana, calligraphyStyle);
+    return fitStrokesToFontGlyph({
+      char: kana.char,
+      fontFamily: resolvedFontFamily,
+      fontSize: ghostFontSize,
+      yPos: ghostYPos,
+      strokes: fontTopologyStrokes,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kana, calligraphyStyle, resolvedFontFamily, ghostFontSize, ghostYPos, fontsReadyVersion]);
 
   const currentExpectedIdx = strokes.length;
-  const isTraceComplete = mode === 'trace' && strokes.length >= kana.strokes.length;
+  const isTraceComplete = mode === 'trace' && strokes.length >= activeStrokes.length;
 
-  // Reset strokes when character, mode, or resetSignal changes
+  // Reset strokes when character, mode, font style, or resetSignal changes
   useEffect(() => {
     setStrokes([]);
     setActivePoints(null);
@@ -181,7 +224,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     setFeedback(null);
     setMemoryRevealed(false);
     setAnimatingStrokeIdx(null);
-  }, [kana.char, mode, resetSignal]);
+  }, [kana.char, mode, calligraphyStyle, resetSignal]);
 
   // Reset guide visibility only when switching character or mode (keeps user's hide-guide choice across reps)
   useEffect(() => {
@@ -196,7 +239,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   useEffect(() => {
     if (animatingStrokeIdx === null) return;
-    if (animatingStrokeIdx >= kana.strokes.length) {
+    if (animatingStrokeIdx >= activeStrokes.length) {
       const doneTimer = setTimeout(() => setAnimatingStrokeIdx(null), 500);
       return () => clearTimeout(doneTimer);
     }
@@ -204,7 +247,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
       setAnimatingStrokeIdx((prev) => (prev === null ? null : prev + 1));
     }, 950);
     return () => clearTimeout(nextTimer);
-  }, [animatingStrokeIdx, kana.strokes.length]);
+  }, [animatingStrokeIdx, activeStrokes.length]);
 
   // Render strokes onto high-DPI HTML5 canvas
   const redrawCanvas = useCallback(() => {
@@ -373,7 +416,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     ]);
 
     if (mode === 'trace') {
-      const expected = kana.strokes[currentExpectedIdx];
+      const expected = activeStrokes[currentExpectedIdx];
       if (!expected) {
         setActivePoints(null);
         return;
@@ -397,7 +440,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         setStrokeScores(nextScores);
         setActivePoints(null);
 
-        if (nextStrokes.length >= kana.strokes.length) {
+        if (nextStrokes.length >= activeStrokes.length) {
           const avg = Math.round(nextScores.reduce((a, b) => a + b, 0) / nextScores.length);
           const msg = L(
             g(
@@ -470,7 +513,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
     }
     const evaluation = evaluateFullCharacter(
       strokes.map((s) => s.norm),
-      kana.strokes,
+      activeStrokes,
       gender,
       lang,
       lastPointerType ?? undefined
@@ -497,7 +540,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
   // Compute directional arrow for active expected stroke in Trace mode
   const activeGuideStroke =
-    mode === 'trace' && !isTraceComplete ? kana.strokes[currentExpectedIdx] : null;
+    mode === 'trace' && !isTraceComplete ? activeStrokes[currentExpectedIdx] : null;
   let arrowAngleDeg = 0;
   if (activeGuideStroke && activeGuideStroke.length >= 2) {
     const [x0, y0] = activeGuideStroke[0];
@@ -572,40 +615,31 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
-          {/* Real Natural Font Ghost Character — identical to the character card font & aligned with KanjiVG / MakeMeAHanzi paths */}
+          {/* Real Natural Font Ghost Character — identical to the character card font & matched to activeStrokes */}
           {((mode === 'trace' && showGlyphGuide) ||
             (mode === 'free' && showGlyphGuide) ||
-            (mode === 'memory' && memoryRevealed)) && (() => {
-            const isHanzi = kana.script === 'hanzi';
-            const isKorean =
-              kana.script === 'hangul_consonants' || kana.script === 'hangul_vowels';
-            const glyphSize = isHanzi ? 84 : isKorean ? 86 : 86;
-            const yPos = isHanzi ? 50.5 : 51;
-            const ghostOpacity =
-              mode === 'memory'
-                ? 0.24
-                : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45));
-            const resolvedFont = getFontFamilyForScript(calligraphyStyle, kana.script);
-
-            return (
-              <text
-                x="50"
-                y={yPos}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={glyphSize}
-                fill={mode === 'memory' ? '#C83E37' : '#162447'}
-                fillOpacity={ghostOpacity}
-                style={{ fontFamily: resolvedFont, userSelect: 'none' }}
-              >
-                {kana.char}
-              </text>
-            );
-          })()}
+            (mode === 'memory' && memoryRevealed)) && (
+            <text
+              x="50"
+              y={ghostYPos}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={ghostFontSize}
+              fill={mode === 'memory' ? '#C83E37' : '#162447'}
+              fillOpacity={
+                mode === 'memory'
+                  ? 0.24
+                  : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45))
+              }
+              style={{ fontFamily: resolvedFontFamily, userSelect: 'none' }}
+            >
+              {kana.char}
+            </text>
+          )}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
           {mode === 'memory' &&
             revealedHintStrokes > 0 &&
-            kana.strokes.slice(0, revealedHintStrokes).map((st, idx) => {
+            activeStrokes.slice(0, revealedHintStrokes).map((st, idx) => {
               const isLatestHint = idx === revealedHintStrokes - 1;
               let hintAngle = 0;
               if (st.length >= 2) {
@@ -671,7 +705,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           {/* Faint preview of remaining strokes in trace mode */}
           {mode === 'trace' &&
             showGlyphGuide &&
-            kana.strokes.map((st, idx) => {
+            activeStrokes.map((st, idx) => {
               if (idx < currentExpectedIdx) return null;
               const isCurrent = idx === currentExpectedIdx;
               return (
@@ -691,7 +725,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
 
           {/* Animated stroke demonstration */}
           {animatingStrokeIdx !== null &&
-            kana.strokes.map((st, idx) => {
+            activeStrokes.map((st, idx) => {
               if (idx > animatingStrokeIdx) return null;
               const isPlaying = idx === animatingStrokeIdx;
               return (
@@ -768,7 +802,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
         {/* Corner Stroke Counter Badge */}
         <div className="absolute top-3 left-3 pointer-events-none flex items-center gap-1.5 bg-washi/90 backdrop-blur-xs border border-washi-border px-2.5 py-1 rounded-full text-[11px] font-medium text-navy">
           <span>
-            {L('الخطوط:', 'Strokes:')} {strokes.length} / {kana.strokes.length}
+            {L('الخطوط:', 'Strokes:')} {strokes.length} / {activeStrokes.length}
           </span>
           {lastPointerType === 'pen' && (
             <span className="text-vermilion font-semibold">{L('• قلم', '• Pencil')}</span>
@@ -903,7 +937,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
               onClick={() => {
                 const evaluation = evaluateFullCharacter(
                   strokes.map((s) => s.norm),
-                  kana.strokes,
+                  activeStrokes,
                   gender,
                   lang,
                   lastPointerType ?? undefined

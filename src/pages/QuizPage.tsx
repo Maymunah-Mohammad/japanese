@@ -28,6 +28,11 @@ import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender } from '../lib/gender';
 import { useLang, localizeExampleMeaning, HANZI_ENGLISH_MEANINGS } from '../lib/i18n';
 import { useLearningLang } from '../lib/learningLang';
+import {
+  getFontFamilyForScript,
+  getStrokesForFont,
+  readStoredCalligraphyFont,
+} from '../lib/calligraphyFont';
 
 type QuizScope =
   | 'h_basic'
@@ -81,6 +86,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
   const [scope, setScope] = useState<QuizScope>(() => defaultScopeForLang(learningLang));
   const [deckSize, setDeckSize] = useState<5 | 10 | 15>(5);
   const [autoAudio, setAutoAudio] = useState(true);
+  const calligraphyFont = useMemo(() => readStoredCalligraphyFont(), []);
 
   const handleSwitchCourse = (nextCourse: LearningLang) => {
     setLearningLang(nextCourse);
@@ -199,7 +205,8 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   const handleRevealNextStrokeHint = () => {
     if (!currentCard) return;
-    if (hintStrokes < currentCard.strokes.length) {
+    const totalStrokes = getStrokesForFont(currentCard, calligraphyFont).length;
+    if (hintStrokes < totalStrokes) {
       setHintStrokes((h) => h + 1);
     }
   };
@@ -401,7 +408,8 @@ export const QuizPage: React.FC<QuizPageProps> = ({
 
   // ---------------- ACTIVE FLASHCARD TEST STAGE ----------------
   if (currentCard) {
-    const hintsExhausted = hintStrokes >= currentCard.strokes.length;
+    const activeStrokeCount = getStrokesForFont(currentCard, calligraphyFont).length;
+    const hintsExhausted = hintStrokes >= activeStrokeCount;
     const progressPct = Math.round(((cardIdx + (cardResult ? 1 : 0)) / deck.length) * 100);
 
     return (
@@ -481,7 +489,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                 </div>
                 <span className="text-xs font-semibold text-ink-muted">
                   {L('عدد الخطوط:', 'Strokes:')}{' '}
-                  <strong className="text-navy">{currentCard.strokes.length}</strong>
+                  <strong className="text-navy">{activeStrokeCount}</strong>
                 </span>
               </div>
 
@@ -545,7 +553,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                       <span>{L('مساعدة ترتيب الخطوط', 'Stroke Order Hint')}</span>
                     </span>
                     <span className="font-bold text-navy" dir="ltr">
-                      {hintStrokes} / {currentCard.strokes.length}
+                      {hintStrokes} / {activeStrokeCount}
                     </span>
                   </div>
                   <button
@@ -608,7 +616,14 @@ export const QuizPage: React.FC<QuizPageProps> = ({
                           {L('الحرف الصحيح والمثال', 'Correct Character & Example')}
                         </div>
                         <div className="flex items-baseline gap-2 mt-0.5">
-                          <span className="font-jp-hand text-3xl font-bold">{currentCard.char}</span>
+                          <span
+                            className="text-3xl font-bold"
+                            style={{
+                              fontFamily: getFontFamilyForScript(calligraphyFont, currentCard.script),
+                            }}
+                          >
+                            {currentCard.char}
+                          </span>
                           <span className="text-xs opacity-90">
                             {currentCard.example.jp} —{' '}
                             {localizeExampleMeaning(currentCard.example.ar, lang)}
@@ -655,6 +670,7 @@ export const QuizPage: React.FC<QuizPageProps> = ({
               kana={currentCard}
               mode="memory"
               resetSignal={canvasReset}
+              calligraphyStyle={calligraphyFont}
               revealedHintStrokes={hintStrokes}
               submitLabel={L('تحقق من كتابتي', 'Check Writing')}
               onComplete={handleCardEvaluated}
