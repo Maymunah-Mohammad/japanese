@@ -28,7 +28,8 @@ import {
 } from '../lib/strokeEvaluator';
 import { useGender } from '../lib/gender';
 import { useLang } from '../lib/i18n';
-import { getFontFamilyForScript } from '../lib/calligraphyFont';
+import type { CalligraphyFontId } from '../lib/calligraphyFont';
+import { CalligraphyGlyphPaths } from './CalligraphyGlyph';
 
 export type WritingMode = 'trace' | 'memory' | 'free' | 'live';
 export type BrushKind = 'brush' | 'pen' | 'pencil';
@@ -87,8 +88,8 @@ interface WritingCanvasProps {
   revealedHintStrokes?: number;
   /** Optional sleek vertical progress/controls rail rendered directly to the left of the canvas square */
   leftRail?: React.ReactNode;
-  /** CSS font-family used for the faded ghost character so it matches the character card identically */
-  glyphFontFamily?: string;
+  /** Calligraphic stroke style used for the ghost guide — matches the character card & stroke steps 100% */
+  calligraphyStyle?: CalligraphyFontId;
   onComplete?: (result: {
     accuracy: number;
     strokesCount: number;
@@ -138,7 +139,7 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
   guideOpacity,
   revealedHintStrokes = 0,
   leftRail,
-  glyphFontFamily,
+  calligraphyStyle = 'textbook',
   onComplete,
   submitLabel,
 }) => {
@@ -567,53 +568,26 @@ export const WritingCanvas: React.FC<WritingCanvasProps> = ({
           </svg>
         )}
 
-        {/* Font-Matched Ghost Watermark & Guided Stroke Order Overlay (scaled in exact 0..100 coordinates) */}
+        {/* Stroke-Exact Calligraphic Ghost Guide & Numbered Stroke-Order Overlay (100% 1:1 alignment) */}
         <svg
           className="absolute inset-0 w-full h-full pointer-events-none"
           viewBox="0 0 100 100"
         >
-          {/* Authentic Font Ghost Character — matches the character card font identically & scales to stroke bounds */}
+          {/* Styled Calligraphic Ghost Underlay — generated from the exact stroke steps so shape & count match 100% */}
           {((mode === 'trace' && showGlyphGuide) ||
             (mode === 'free' && showGlyphGuide) ||
-            (mode === 'memory' && memoryRevealed)) && (() => {
-            let minX = 100;
-            let maxX = 0;
-            let minY = 100;
-            let maxY = 0;
-            for (const st of kana.strokes) {
-              for (const [px, py] of st) {
-                if (px < minX) minX = px;
-                if (px > maxX) maxX = px;
-                if (py < minY) minY = py;
-                if (py > maxY) maxY = py;
+            (mode === 'memory' && memoryRevealed)) && (
+            <CalligraphyGlyphPaths
+              kana={kana}
+              styleId={calligraphyStyle}
+              fill={mode === 'memory' ? '#C83E37' : '#162447'}
+              opacity={
+                mode === 'memory'
+                  ? 0.28
+                  : Math.min(0.24, Math.max(0.075, (guideOpacity ?? 0.095) * 1.65))
               }
-            }
-            const cx = minX <= maxX ? (minX + maxX) / 2 : 50;
-            const cy = minY <= maxY ? (minY + maxY) / 2 : 50;
-            const span = Math.max(maxX - minX, maxY - minY);
-            const glyphSize = Math.max(68, Math.min(86, Math.round(span * 1.18)));
-            const ghostOpacity =
-              mode === 'memory'
-                ? 0.24
-                : Math.min(0.22, Math.max(0.065, (guideOpacity ?? 0.095) * 1.45));
-            const resolvedFont =
-              glyphFontFamily || getFontFamilyForScript('textbook', kana.script);
-
-            return (
-              <text
-                x={cx}
-                y={cy + 1.2}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={glyphSize}
-                fill={mode === 'memory' ? '#C83E37' : '#162447'}
-                fillOpacity={ghostOpacity}
-                style={{ fontFamily: resolvedFont, userSelect: 'none' }}
-              >
-                {kana.char}
-              </text>
-            );
-          })()}
+            />
+          )}
           {/* Progressive One-Stroke-at-a-Time Hints in Memory / Quiz Mode */}
           {mode === 'memory' &&
             revealedHintStrokes > 0 &&

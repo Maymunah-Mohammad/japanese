@@ -43,6 +43,7 @@ import {
 import { WritingCanvas } from '../components/WritingCanvas';
 import { LearningLangBar } from '../components/LearningLangBar';
 import { BotanicalDecor } from '../components/BotanicalDecor';
+import { CalligraphyGlyph } from '../components/CalligraphyGlyph';
 import { speakText } from '../lib/strokeEvaluator';
 import { api, type CharacterProgressItem, type User } from '../lib/api';
 import { useGender, adaptCurricularText } from '../lib/gender';
@@ -58,7 +59,6 @@ import {
 import { useLearningLang } from '../lib/learningLang';
 import {
   CALLIGRAPHY_FONTS,
-  getFontFamilyForScript,
   readStoredCalligraphyFont,
   saveCalligraphyFont,
   type CalligraphyFontId,
@@ -1078,14 +1078,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                         </span>
                       </div>
                     ) : (
-                      <span
-                        className="text-6xl text-navy leading-none"
-                        style={{
-                          fontFamily: getFontFamilyForScript(calligraphyFont, currentKana.script),
-                        }}
-                      >
-                        {currentKana.char}
-                      </span>
+                      <CalligraphyGlyph
+                        kana={currentKana}
+                        styleId={calligraphyFont}
+                        className="w-20 h-20 text-navy"
+                      />
                     )}
                   </div>
                   <div>
@@ -1382,7 +1379,7 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               kana={currentKana}
               mode={currentStepper.stage}
               resetSignal={canvasResetSignal}
-              glyphFontFamily={getFontFamilyForScript(calligraphyFont, currentKana.script)}
+              calligraphyStyle={calligraphyFont}
               guideOpacity={
                 currentStepper.stage === 'trace'
                   ? Math.max(0.045, 0.11 - (currentStepper.traceDone / traceTarget) * 0.065)
@@ -1391,13 +1388,13 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
               onComplete={handlePracticeComplete}
               leftRail={
                 <div className="flex items-stretch gap-2">
-                  {/* Vertical Calligraphy Font Switcher beside the steps rail (sm+ / iPad & Desktop) */}
+                  {/* Vertical Calligraphy Style Switcher beside the steps rail (sm+ / iPad & Desktop) */}
                   <div
                     className="hidden sm:flex w-[64px] bg-white border border-washi-border rounded-2xl py-2.5 px-1.5 shadow-xs flex-col items-center justify-between gap-1.5"
-                    title={L('اختيار نوع الخط', 'Choose Calligraphy Font')}
+                    title={L('اختيار أسلوب الخط', 'Choose Calligraphy Style')}
                   >
                     <span className="text-[10px] font-bold text-ink-muted tracking-tight">
-                      {L('الخط', 'Font')}
+                      {L('الخط', 'Style')}
                     </span>
                     <div className="w-full flex flex-col items-center gap-1.5 flex-1 justify-center">
                       {CALLIGRAPHY_FONTS.map((f) => {
@@ -1414,14 +1411,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                                 : 'bg-washi/65 text-navy border-washi-border hover:bg-washi-deep'
                             }`}
                           >
-                            <span
-                              className="text-xl leading-none"
-                              style={{
-                                fontFamily: getFontFamilyForScript(f.id, currentKana.script),
-                              }}
-                            >
-                              {currentKana.char}
-                            </span>
+                            <CalligraphyGlyph
+                              kana={currentKana}
+                              styleId={f.id}
+                              className="w-7 h-7"
+                            />
                             <span
                               className={`text-[9px] font-bold leading-tight ${
                                 active ? 'text-washi/90' : 'text-ink-muted'
@@ -1606,14 +1600,11 @@ export const LessonsPage: React.FC<LessonsPageProps> = ({
                           : 'bg-washi/65 text-navy border-washi-border'
                       }`}
                     >
-                      <span
-                        className="text-sm leading-none"
-                        style={{
-                          fontFamily: getFontFamilyForScript(f.id, currentKana.script),
-                        }}
-                      >
-                        {currentKana.char}
-                      </span>
+                      <CalligraphyGlyph
+                        kana={currentKana}
+                        styleId={f.id}
+                        className="w-4 h-4"
+                      />
                       <span>{L(f.labelAr, f.labelEn)}</span>
                     </button>
                   );
